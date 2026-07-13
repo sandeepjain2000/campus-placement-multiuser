@@ -3,20 +3,10 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { getOrCreateStudentProfileId } from '@/lib/studentServer';
-import { buildCvDownloadFileName, isStudentCvsTableReady } from '@/lib/studentCv';
-import { createDownloadUrlForKey, isS3Configured } from '@/lib/s3';
+import { isStudentCvsTableReady } from '@/lib/studentCv';
+import { isCvDownloadRequest, presignStudentCvFile } from '@/lib/studentCvPresign';
 
-function extractS3Key(fileUrl) {
-  try {
-    const u = new URL(String(fileUrl || ''));
-    const key = decodeURIComponent((u.pathname || '').replace(/^\/+/, ''));
-    return key || null;
-  } catch {
-    return null;
-  }
-}
-
-export async function handleStudentCvViewGet(cvId) {
+export async function handleStudentCvViewGet(cvId, request) {
   const session = await getServerSession(authOptions);
   if (!session?.user || session.user.role !== 'student') {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -47,16 +37,16 @@ export async function handleStudentCvViewGet(cvId) {
     return NextResponse.json({ error: 'CV not found' }, { status: 404 });
   }
 
-  if (!isS3Configured()) {
-    return NextResponse.json({ error: 'File storage not configured' }, { status: 503 });
+  try {
+    const mode = isCvDownloadRequest(request) ? 'download' : 'view';
+    const { downloadUrl } = await presignStudentCvFile({
+      fileUrl: row.file_url,
+      label: row.label,
+      fileExtension: row.file_extension,
+      mode,
+    });
+    return NextResponse.redirect(downloadUrl);
+  } catch (e) {
+    return NextResponse.json({ error: e.message || 'Could not open CV' }, { status: 503 });
   }
-
-  const key = extractS3Key(row.file_url);
-  if (!key) {
-    return NextResponse.json({ error: 'Invalid file location' }, { status: 400 });
-  }
-
-  const downloadFileName = buildCvDownloadFileName(row.label, row.file_extension);
-  const { downloadUrl } = await createDownloadUrlForKey(key, 60 * 30, { downloadFileName });
-  return NextResponse.redirect(downloadUrl);
 }
