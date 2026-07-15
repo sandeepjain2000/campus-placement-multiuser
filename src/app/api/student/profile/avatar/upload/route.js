@@ -9,9 +9,14 @@ import {
   validateStudentAvatarBuffer,
   validateStudentAvatarFile,
 } from '@/lib/studentAvatarUpload';
+import { formatValidationError } from '@/lib/validationErrorCode';
 
 function buildAvatarViewUrl(fileUrl) {
   return toSignedViewUrl(fileUrl) || String(fileUrl || '').trim();
+}
+
+function storageErr(message) {
+  return formatValidationError('student.photo', message);
 }
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +38,7 @@ async function __platform_POST(req) {
     if (!isS3Configured()) {
       return NextResponse.json(
         {
-          error: 'Cloud storage not configured',
+          error: storageErr('Cloud storage not configured'),
           hint: 'Set AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and S3_BUCKET_NAME on the server.',
         },
         { status: 503 },
@@ -43,7 +48,7 @@ async function __platform_POST(req) {
     const formData = await req.formData();
     const file = formData.get('file');
     if (!file || typeof file === 'string') {
-      return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
+      return NextResponse.json({ error: storageErr('No file selected.') }, { status: 400 });
     }
 
     const meta = validateStudentAvatarFile({
@@ -57,7 +62,7 @@ async function __platform_POST(req) {
 
     const userId = session.user.id || session.user.sub;
     if (!userId) {
-      return NextResponse.json({ error: 'Session user id missing' }, { status: 401 });
+      return NextResponse.json({ error: storageErr('Session user id missing.') }, { status: 401 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -79,21 +84,24 @@ async function __platform_POST(req) {
     );
 
     if (!upd.rows[0]) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return NextResponse.json({ error: storageErr('User not found.') }, { status: 404 });
     }
 
     return NextResponse.json({
       avatar_url: upd.rows[0].avatar_url,
       fileUrl: uploaded.fileUrl,
       viewUrl: buildAvatarViewUrl(upd.rows[0].avatar_url),
+      storage: 's3',
+      bucket: uploaded.bucket,
+      key: uploaded.key,
     });
   } catch (e) {
     console.error('POST /api/student/profile/avatar/upload', e);
     const msg = String(e?.message || '');
     if (msg.includes('S3 is not configured')) {
-      return NextResponse.json({ error: 'Cloud storage not configured', hint: msg }, { status: 503 });
+      return NextResponse.json({ error: storageErr('Cloud storage not configured'), hint: msg }, { status: 503 });
     }
-    return NextResponse.json({ error: describeStorageError(e) }, { status: 500 });
+    return NextResponse.json({ error: storageErr(describeStorageError(e)) }, { status: 500 });
   }
 }
 
