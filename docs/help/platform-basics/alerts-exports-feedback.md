@@ -4,10 +4,16 @@
 > **Source:** help  
 > **Audience:** all
 
-Alerts — central inbox for notifications (bell). Check regularly for deadlines and status changes.
+Alerts
+Open the bell (or Alerts in the menu) for time-sensitive messages: partnership updates, interview slots, offer notifications, and similar events. Clear or act on items regularly so deadlines are not missed. Alerts are role-specific—you only see what applies to your account.
 
-Help (sparkle button) — ask natural-language questions; answers are generated from indexed help documentation, developer QA notes, and FAQs. After major doc updates, admins run npm run qa:sync-help-knowledge (requires OPENAI_API_KEY for best semantic search).
+Help
+Use the sparkle / Help control to browse these articles or ask a natural-language question. Answers come from indexed help docs and developer QA notes. After major documentation updates, operators run: npm run qa:sync-help-knowledge (OPENAI_API_KEY improves semantic search).
 
-My data export — request downloadable exports of your data where the product supports it (GDPR-style self-service).
+My data export
+Request a downloadable copy of your data where the product supports self-service export (privacy / GDPR-style). Follow on-screen instructions; generation may take a short time. Some exports download in the browser only and are not emailed unless a separate mail feature says so.
 
-Feedback — send product feedback from the Feedback entry in your menu; college and super-admin teams may have separate inboxes for triage.
+Feedback
+Use Feedback (or Feedback inbox for admins) to report bugs, UX friction, or ideas. Include role, page URL, and approximate time. College and super-admin teams may triage separate inboxes.
+
+Tip: for “something is broken,” pair Feedback with a screenshot and whether the issue is reproducible after refresh.

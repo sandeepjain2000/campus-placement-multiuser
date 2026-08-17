@@ -4,14 +4,32 @@
 > **Source:** help  
 > **Audience:** all
 
-Cannot apply to a drive — check deadlines, eligibility (CGPA / branch), drive status, and whether your profile is verified.
+Cannot apply to a drive
+Check: application deadline; drive open status (approved/scheduled); CGPA/branch/batch eligibility; profile verified; My CVs verified if required; not already applied; no placement lock after accepting an offer.
 
-Employer: no campus — complete partnership approval and select an active campus.
+Internship apply blocked after Select elsewhere
+FCFS / single selected internship rule. You already hold a selected internship; other applies are blocked until rules/process release you.
 
-Assessment CSV rejected — confirm round labels are saved in Assessment map; use Export CSV column layout; check roll numbers exist in the campus master list.
+Employer sees no campus / empty student export
+Partnership not approved, or Active campus wrong, or college has not approved the drive/listing visibility.
 
-Cannot find Upload offers (CSV) in the sidebar — open Offers and use the upload link on that page.
+Assessment CSV rejected
+Re-export fresh file; do not alter id columns; use allowed hiring_result values only; ensure roll numbers exist on campus. Assessment map is not required for hiring_result upload. Fix rows on the import review screen before Accept.
 
-Missing data — refresh the page; if the API failed, try again later. Persistent errors may indicate maintenance or configuration.
+Student appears on Unavailable (FCFS)
+Another employer already Select’d on that track. Coordinate with the college; do not expect a second Select to succeed.
 
-Still stuck — use Feedback from your dashboard or contact your placement office / platform support with your role, page URL, and approximate time of the issue.
+Offers CSV not in sidebar
+Open Offers and use the upload link on that page.
+
+Student cannot accept offer
+Offer not pending (already accepted/rejected/revoked/expired); past deadline (410); max offers reached; or acceptance window after first accept expired.
+
+Emails arrive only in test inboxes
+Super Admin Test environment = Yes and/or OUTBOUND_EMAIL_OVERRIDE is set. Turn off for real recipients and confirm in Email logs.
+
+Page blank or data missing
+Hard refresh; retry once; note time and URL. Persistent failures may be maintenance or a platform error—use Feedback or error-log channels.
+
+Still stuck
+Feedback with role, URL, approximate time, and exact error text—or contact your TPO / platform support. Include whether the issue reproduces in a private browser window.

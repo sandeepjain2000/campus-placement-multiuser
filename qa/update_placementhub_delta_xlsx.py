@@ -1,4 +1,4 @@
-"""Write Status / Actual Result / Executed At into docs/PlacementHub-Test-Cases-Delta-Post-Gen.xlsx."""
+"""Write Status / Actual Result / Executed At into docs/test-cases/PlacementHub-Test-Cases-Delta-Post-Gen.xlsx."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,7 @@ from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 ROOT = Path(__file__).resolve().parents[1]
-XLSX = ROOT / "docs" / "PlacementHub-Test-Cases-Delta-Post-Gen.xlsx"
+XLSX = ROOT / "docs" / "test-cases" / "PlacementHub-Test-Cases-Delta-Post-Gen.xlsx"
 RESULTS = ROOT / "qa" / "data" / "placementhub_delta_results.json"
 
 STATUS_FILLS = {

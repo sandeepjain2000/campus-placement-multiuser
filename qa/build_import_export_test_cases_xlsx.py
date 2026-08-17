@@ -1,4 +1,4 @@
-"""Generate docs/PlacementHub-Test-Cases-Import-Export.xlsx"""
+"""Generate docs/test-cases/PlacementHub-Test-Cases-Import-Export.xlsx"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -9,7 +9,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.hyperlink import Hyperlink
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "PlacementHub-Test-Cases-Import-Export.xlsx"
+OUT = ROOT / "docs" / "test-cases" / "PlacementHub-Test-Cases-Import-Export.xlsx"
 
 HEADERS = [
     "TC ID",

@@ -1,15 +1,28 @@
-# Calendar, events, guest faculty, rules, reports
+# Calendar, marketplace, rules, reports, internship outcomes
 
 > **Section:** College admins (TPO)  
 > **Source:** help  
-> **Audience:** college
+> **Audience:** college, placement_committee
 
-Calendar & Events — publish campus placement and engagement events.
+Calendar and Events
+Publish placement calendar entries; import/export ICS where available. Drive approve may warn when a drive date clashes with calendar items.
 
-Guest faculty & lectures — track guest engagements tied to placement.
+Guest faculty and lectures
+Track guest engagements so rooms and marketing stay aligned with drive weeks.
 
-Placement Rules — CGPA thresholds, offer limits, and season constraints.
+Marketplace
+Order services from the platform catalog when enabled for colleges.
 
-Infrastructure — rooms, labs, or logistics your placement office tracks.
+Placement Rules
+Document and set CGPA floors, backlog limits, max offers per student, acceptance windows, and FCFS behaviour for internship / placement / jobs tracks. These rules power apply gates and offer accept errors students see.
 
-Reports & Audit reports — export operational and compliance views where available.
+Internship outcomes
+Use Internship Progress Reviews, Guides, PPO, and Internship Results to monitor post-apply internship quality—not only the initial select.
+
+Infrastructure
+Record rooms/labs/logistics your office manages.
+
+Reports and Audit reports
+Export season metrics and compliance views for leadership. Prefer product reports over manual spreadsheets when data already lives in PlacementHub.
+
+Tip: change FCFS mid-season only with a written office decision—employers rely on Unavailable lists.

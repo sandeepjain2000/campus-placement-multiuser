@@ -1,19 +1,28 @@
-# Assessments, interviews, applications, offers
+# Assessments, interviews, applications, offers, FCFS
 
 > **Section:** Employers  
 > **Source:** help  
 > **Audience:** employer
 
-Assessment map — configure display names for round_1…round_5 per opportunity type (Internship, Jobs, Drive, Projects). CSV upload and Assessment Update Online use these labels automatically.
+Applications
+Filter and review candidates who applied. Statuses move through applied → shortlisted → in_progress → selected / rejected / withdrawn / on_hold depending on your updates and hiring results.
 
-Assessment uploads (CSV) — tabbed by opportunity type. Use Export CSV on each tab to download all applications (same columns for re-upload). Upload CSV with no column-mapping dialog; each row targets a job, drive, or program via job_id / placement_drive_id.
+Assessment map
+Optional legacy screen for round display names. Modern hiring_result workflows (CSV / online) do not require the map.
 
-Assessment Update Online — edit round results inline in a tabbed application table (alternative to export → edit → upload).
+Assessment uploads (CSV) and Assessment Update Online
+Choose opportunity tab, campus, and target. Export fills campus students for the academic year; set hiring_result to Shortlist, Reject, Select, Decline, or Withdraw (blank = no decision). Upload or save online; fix staging errors before accept. Submit locks further edits on that path. See the detailed CSV article for the full sequence.
 
-Hiring Results Dashboard — read-only consolidated view of assessment outcomes by tab; export available. Employers do not edit rows here.
+Hiring Results Dashboard
+Read consolidated draft vs submitted results; export for internal review. College sees the same data read-only under Hiring Assessment.
 
-Interview Scheduling — propose or confirm slots; students see updates on their side.
+Interviews
+Schedule or confirm slots; students see them under My Interviews and Alerts.
 
-Applications — review the candidate pipeline with filters.
+FCFS — Shortlisted / Unavailable
+When the campus enables FCFS, the first Select on a track (internship, placement/drives, or jobs) claims the student for other employers on that track. Open Shortlisted / Unavailable (FCFS) before forcing another Select.
 
-Offers — record outcomes individually. Bulk offers CSV opens from the Offers page (link on that screen); it is not a separate sidebar menu item.
+Offers and Offer Templates
+Create formal offers after selection (pending). Students accept/decline. Use Offer Templates for reusable wording. Bulk CSV is linked from the Offers page itself—not a sidebar item. You can revoke pending offers; reopening terminal statuses back to pending is available where the product allows.
+
+Tip: Select is powerful—confirm FCFS impact before submitting hiring results.

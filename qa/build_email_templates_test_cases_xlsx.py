@@ -1,4 +1,4 @@
-"""Generate docs/PlacementHub-Test-Cases-Email-Templates.xlsx"""
+"""Generate docs/test-cases/PlacementHub-Test-Cases-Email-Templates.xlsx"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,7 +8,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "PlacementHub-Test-Cases-Email-Templates.xlsx"
+OUT = ROOT / "docs" / "test-cases" / "PlacementHub-Test-Cases-Email-Templates.xlsx"
 
 HEADERS = [
     "TC ID",

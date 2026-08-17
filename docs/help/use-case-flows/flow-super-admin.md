@@ -4,13 +4,16 @@
 > **Source:** help  
 > **Audience:** all
 
-Goal: onboard organizations, keep accounts healthy, and maintain global configuration.
+Goal: onboard tenants safely, keep accounts healthy, and control global email and feature configuration.
 
-1. Monitor the Dashboard for cross-tenant health and backlog.
-2. Maintain Colleges and Employers records as your commercial or pilot process requires.
-3. Work Onboard colleges & employers: activate college and employer accounts that require platform approval before first login.
-4. Support Users (search, fixes, lockouts) and triage the Feedback inbox.
-5. Review Audit reports when investigating incidents or compliance questions.
-6. Adjust Settings for SMTP, storage, feature flags, and other global parameters.
+Step-by-step
+1. Monitor Dashboard for backlog (pending registrations, feedback, health signals).
+2. Maintain Colleges and Employers master records as your commercial or pilot process requires.
+3. Onboard colleges & employers: activate or reject signups that need platform approval before first productive login.
+4. Users: search accounts, unblock lockouts, and correct obvious data issues with an audit trail in mind.
+5. Email templates: edit platform system templates carefully. Saves retain baseline + version history so colleges can restore a prior system wording later.
+6. Email logs: investigate bounces and delivery using provider request ids (e.g. ZeptoMail) when present.
+7. Marketplace: manage providers, services, and orders if the catalog is live.
+8. Settings: configure outbound email (ZeptoMail/SMTP). Keep Test environment = Yes during QA so mail is forced to test inboxes; set No (and clear OUTBOUND_EMAIL_OVERRIDE if set) for real recipient delivery. Document major flag changes for ops.
 
-Tip: changes here affect every tenant — document major setting updates for your ops team.
+Tip: every Settings change can affect all tenants—prefer staged rollouts and Email logs verification after template edits.

@@ -10,6 +10,7 @@ Markdown in this repo is grouped by purpose. **Root-level** `PRODUCT.md`, `DESIG
 | [`DESIGN.md`](../DESIGN.md) | UI / design system principles |
 | [`AGENTS.md`](../AGENTS.md) | Agent / contributor conventions |
 | [`product/`](product/) | Feature overview & flows |
+| [`test-cases/`](test-cases/) | PlacementHub Excel/CSV test case suites |
 | [`help/`](help/) | In-app help export (sync via `npm run qa:sync-help-knowledge`) |
 | [`archive/`](archive/) | Unrelated or legacy one-off documents (`.md`, `.txt`, `.docx`) |
 | [`qa/docs/`](../qa/docs/) | Manual QA playbooks & guided runner docs |
@@ -33,6 +34,8 @@ See **[help/README.md](help/README.md)** for role-based help synced from `src/co
 ## QA testing
 
 See **[qa/docs/README.md](../qa/docs/README.md)** for guided runner quick start and CSV manual test playbook.
+
+Test case workbooks: **[test-cases/](test-cases/)** (main suite, delta, import/export, email templates, workflow/negative).
 
 ## Diagrams
 

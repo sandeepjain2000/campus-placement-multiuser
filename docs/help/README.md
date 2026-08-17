@@ -22,7 +22,7 @@ This refreshes these files and the database index used by **Help → Ask a quest
 | `use-case-flows/` | All roles |
 | `students/` | Students |
 | `employers/` | Employers |
-| `college-admins/` | College TPO |
+| `college-admins/` | College TPO (+ placement committee article) |
 | `super-admin/` | Super admin |
 | `accounts-security/` | All roles |
 | `troubleshooting/` | All roles |
