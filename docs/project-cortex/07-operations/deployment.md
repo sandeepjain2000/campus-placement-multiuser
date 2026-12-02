@@ -138,3 +138,14 @@ Plan + log: `09-work/2026-11-24-proxy-login-push/` (+ workspace `aws deploy/push
 - **AWS:** Path B staging build → rename-swap. Rollback `~/placementhub-old-20261124-0432` (kept prior `20261118-1218`; disk ~55% so prune skipped).
 - **InternSafar:** not restarted (PID `206368` unchanged).
 - **Vercel:** proxy login already live from earlier `deploy.bat`.
+
+## AWS Register in card + SA Students + sort fixes (2026-12-02) — executed
+
+Plan + log: `09-work/2026-12-02-students-register-push/` (+ workspace `aws deploy/push-2026-12-02-ph/` / `AWS-PUSH-PLAN-2026-12-02-ph.md`).
+
+- **AWS:** executed 2026-12-02 — git `b11d1dc` (Register link inside login card, Super Admin Students page + API, Newest/Oldest + Name sort wiring, filter menu widen, `createdAt` in list APIs). **No schema / no blank-fill.** Migration tip stays 118. Live AWS DB checked read-only twice (all columns the new code reads exist; 21 active users, 0 unverified).
+- **Rollback:** `~/placementhub-old-20261202-1135` (prior `20261124-0432` kept; disk 64% after, no prune needed).
+- **Build:** run detached (`nohup` + log) after a client interrupt left an orphaned `npm ci`; orphan stopped and staging rebuilt from scratch. Use this pattern for long builds.
+- **InternSafar:** not restarted (PID `206368`).
+- **Not verified:** signed-in Students list / sorts / Register placement (needs a genuine Super Admin sign-in, not a core account).
+- **Vercel:** not touched in this pass.

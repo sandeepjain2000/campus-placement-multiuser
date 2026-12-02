@@ -19,7 +19,7 @@ const PREPARE_MS = 600;
  * @param {string} [props.filenameBase] — dual mode stem
  * @param {number} [props.currentCount]
  * @param {number} [props.fullCount]
- * @param {(scope: 'current'|'full') => CsvPayload} [props.getRows]
+ * @param {(scope: 'current'|'full') => CsvPayload | Promise<CsvPayload>} [props.getRows]
  * @param {Array<{ id: string; label: string; filename: string; rowCount?: number; getRows: () => CsvPayload }>} [props.exportMenus]
  * @param {string} [props.className]
  * @param {'sm'|'md'} [props.size]
@@ -66,7 +66,8 @@ export function ExportCsvSplitButton({
     setMenuOpen(false);
     await new Promise((r) => setTimeout(r, PREPARE_MS));
     try {
-      const payload = typeof build === 'function' ? build() : null;
+      // `build` may return the payload or a Promise of it (server-paged lists fetch on export).
+      const payload = typeof build === 'function' ? await build() : null;
       if (!payload || !Array.isArray(payload.headers)) {
         throw new Error('Export data is not ready yet');
       }
