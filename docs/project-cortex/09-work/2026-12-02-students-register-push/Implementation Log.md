@@ -46,3 +46,24 @@ Plan: `Implementation Plan.md` (+ workspace `aws deploy/AWS-PUSH-PLAN-2026-12-02
 ## Process bug noted
 
 `GET /api/admin/students` caps at 5,000 rows with no notice. AWS has 11 active students today, so not a problem yet.
+
+## Pagination push (2026-12-02 evening, executed)
+
+Fixes the process bug above. The silent `LIMIT 5000` is gone.
+
+### Change (git `336a860`)
+
+- `GET /api/admin/students`: `page`, `limit` (default 50, max 100, same as admin Colleges / Employers), `sort` (whitelisted `name_asc` / `name_desc` / `date_desc` / `date_asc`, `sp.id` tie-break), `collegeId` (UUID, 400 if invalid), `q` (server search, LIKE wildcards escaped). `LIMIT … OFFSET …` + separate `COUNT(*)` with the same filters. Response `{ students, total, totalAll, page, limit, sort, colleges }`; `total` is the real filtered count, `totalAll` the unfiltered active count, `colleges` the filter options (colleges that have active students).
+- `src/app/dashboard/admin/students/page.js`: fetches one page (50) at a time; search (300 ms debounce), sort and College filter go to the server and reset to page 1; "Showing X–Y of N"; Previous / Next; jumps back if a page is past the end.
+- `ExportCsvSplitButton`: `getRows` may return a Promise. Students export walks every page (100 per request) for the filtered or full scope.
+
+### Verification
+
+- Lint clean; local `next build` passed.
+- Temp Jest test against the real route on the local DB (session mocked, every SQL asserted `SELECT`; deleted after): 8/8 — signed-out and wrong role 401; `total` = DB count (13); all 13 unique across pages of 5; page 2 no overlap; past-end page empty with right total; limit capped at 100; per-college totals match; unknown college empty, bad id 400; search finds a known student, `%` literal; `name_desc` is the reverse of `name_asc`; `date_desc` newest first; bad sort falls back.
+- Vercel via `deploy.bat`: build id changed; `/login` 200, API 401 signed out, page 307 signed out.
+- AWS: pack sha256 `C8D5BBA2…C91A` matched on server; schema re-check `MISSING_TOTAL=0`; detached build `BLOCK2_OK`; swap rollback `~/placementhub-old-20261202-1211`; `/login` 200, API 401, page 307, InternSafar 200; new process logged only the SQLite warning. Temp tar / script / log / staging removed.
+
+### Not verified
+
+- Signed-in Previous / Next, search, sort, College filter and CSV export in a browser (needs a genuine Super Admin, not a core account). With 11 (AWS) / 13 (local) students and 50 per page, the Previous / Next bar does not show yet; the paging path was exercised by the test at `limit=5`.

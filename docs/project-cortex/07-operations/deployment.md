@@ -149,3 +149,13 @@ Plan + log: `09-work/2026-12-02-students-register-push/` (+ workspace `aws deplo
 - **InternSafar:** not restarted (PID `206368`).
 - **Not verified:** signed-in Students list / sorts / Register placement (needs a genuine Super Admin sign-in, not a core account).
 - **Vercel:** not touched in this pass.
+
+## Students server-side pagination (2026-12-02 evening) — executed
+
+Log: `09-work/2026-12-02-students-register-push/Implementation Log.md` (section "Pagination push"). Scripts: workspace `aws deploy/push-2026-12-02-ph-paging/`.
+
+- **Change:** `GET /api/admin/students` takes `page`, `limit` (max 100), `sort`, `collegeId`, `q`; `LIMIT/OFFSET` + separate `COUNT(*)`; returns `{ students, total, totalAll, page, limit, sort, colleges }`. Students page pages on the server (50 per page, Previous/Next); CSV export fetches every page. Replaces the silent `LIMIT 5000`.
+- **Order:** local (build + temp route test, 8/8) → Vercel `deploy.bat` → AWS Path B → GitHub.
+- **Git:** `336a860`. **Schema / backfill: none** (live AWS DB re-checked read-only first).
+- **AWS:** rollback `~/placementhub-old-20261202-1211`. Three PH rollbacks kept (`20261124-0432`, `20261202-1135`, `20261202-1211`); disk 72% after, ~8 GB free. Prune skipped: disk not tight. Prune the oldest before the next push if free space drops under ~5 GB.
+- **InternSafar:** not restarted (PID `206368`).
