@@ -10,6 +10,7 @@ import {
 } from '@/lib/organizationNames';
 import { validateAdminEmployerForm } from '@/lib/adminEmployerForm';
 import { setEmployerUserActive } from '@/lib/adminOrganizationActive';
+import { employerStatusFromRow } from '@/lib/collegePlatformStatus';
 import { auditNewValues, getRequestClientIp, writeAuditLog } from '@/lib/auditLog';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,8 @@ async function loadEmployer(id) {
         u.last_name,
         u.is_active AS account_active,
         u.email_verified_at,
-        u.registration_rejected_at
+        u.registration_rejected_at,
+        u.registration_approved_at
       FROM employer_profiles ep
       INNER JOIN users u ON u.id = ep.user_id
       WHERE ep.id = $1::uuid
@@ -51,11 +53,7 @@ async function loadEmployer(id) {
 
 function mapEmployer(row) {
   const accountActive = Boolean(row.account_active);
-  const pendingApproval =
-    !accountActive &&
-    Boolean(row.email_verified_at) &&
-    !row.registration_rejected_at &&
-    !row.is_blacklisted;
+  const status = employerStatusFromRow(row);
   return {
     id: row.id,
     name: row.company_name,
@@ -74,12 +72,9 @@ function mapEmployer(row) {
     accountEmail: row.account_email || '',
     accountName: [row.first_name, row.last_name].filter(Boolean).join(' ') || '',
     accountActive,
-    pendingApproval,
-    platformStatus: accountActive
-      ? 'active'
-      : pendingApproval
-        ? 'pending_approval'
-        : 'inactive',
+    pendingApproval: status.pendingAdminApproval,
+    platformStatus: status.platformStatus,
+    activateAction: status.activateAction,
   };
 }
 
@@ -178,6 +173,26 @@ async function __platform_PATCH(request, { params }) {
       body?.accountActive !== undefined || body?.active !== undefined
         ? Boolean(body?.accountActive ?? body?.active)
         : Boolean(existing.account_active);
+
+    // Do not switch on an account that never verified its email or was rejected;
+    // those go through Onboard colleges & employers (resend / approve without verification / reject).
+    if (accountActive && !existing.account_active) {
+      if (existing.registration_rejected_at) {
+        return NextResponse.json(
+          { error: 'This employer registration was rejected, so the account cannot be activated here.' },
+          { status: 409 },
+        );
+      }
+      if (!existing.email_verified_at) {
+        return NextResponse.json(
+          {
+            error:
+              'This employer has not verified their email yet. Use Onboard colleges & employers to resend the link or approve without verification.',
+          },
+          { status: 409 },
+        );
+      }
+    }
 
     const updated = await query(
       `UPDATE employer_profiles

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { employerStatusFromRow } from '@/lib/collegePlatformStatus';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -35,7 +36,8 @@ async function __platform_GET(request) {
         ep.created_at,
         u.is_active AS account_active,
         u.email_verified_at,
-        u.registration_rejected_at
+        u.registration_rejected_at,
+        u.registration_approved_at
       FROM employer_profiles ep
       INNER JOIN users u ON u.id = ep.user_id
       ORDER BY ep.created_at DESC
@@ -47,11 +49,7 @@ async function __platform_GET(request) {
     return NextResponse.json({
       employers: rows.map((r) => {
         const accountActive = Boolean(r.account_active);
-        const pendingApproval =
-          !accountActive &&
-          Boolean(r.email_verified_at) &&
-          !r.registration_rejected_at &&
-          !r.is_blacklisted;
+        const status = employerStatusFromRow(r);
         return {
           id: r.id,
           userId: r.user_id || null,
@@ -62,12 +60,9 @@ async function __platform_GET(request) {
           verified: Boolean(r.is_verified),
           blacklisted: Boolean(r.is_blacklisted),
           active: accountActive,
-          platformStatus: accountActive
-            ? 'active'
-            : pendingApproval
-              ? 'pending_approval'
-              : 'inactive',
-          pendingApproval,
+          platformStatus: status.platformStatus,
+          pendingApproval: status.pendingAdminApproval,
+          activateAction: status.activateAction,
           createdAt: r.created_at || null,
         };
       }),
