@@ -160,3 +160,13 @@ Log: `09-work/2026-12-02-students-register-push/Implementation Log.md` (section 
 - **AWS:** rollback `~/placementhub-old-20261202-1211`. Disk 72% after the swap (~8 GB free).
 - **Cleanup (same day, owner asked):** removed the two older PH rollbacks `~/placementhub-old-20261202-1135` and `~/placementhub-old-20261124-0432` (~4.8 GB). Checked first that no process, crontab or nginx config used them. Kept: live `~/placementhub`, newest PH rollback `~/placementhub-old-20261202-1211`, live `~/internship-portal`, InternSafar rollback `~/internship-portal-old-20261104115812` (not touched). Disk 72% → **55%, 13 GB free**. Both apps kept the same PIDs, no restart.
 - **InternSafar:** not restarted (PID `206368`).
+
+## Approval status fix + migration 119 (2026-12-02 / 03) — executed
+
+Log: `09-work/2026-12-02-approval-status/Implementation Log.md`. Plan: workspace `aws deploy/AWS-PUSH-PLAN-2026-12-02-ph-approval-status.md`.
+
+- **Change:** git `bfc8c0e`. New registrations no longer show "Reactivate"; deactivated accounts no longer show "Pending approval" or appear in Onboard colleges & employers.
+- **Schema:** migration **119** (`users.registration_approved_at` + trigger), additive. **Blank-fill:** local/Vercel 39 rows, AWS 8 rows (active college admins / employers), by a temporary script removed afterwards.
+- **Order:** local DB → Vercel → GitHub → AWS DB → AWS Path B.
+- **AWS rollback:** `~/placementhub-old-20261203-1230` (also kept `20261202-1211`). Disk 63% after. InternSafar not restarted (PID `206368`).
+- **DB rollback if ever needed:** `DROP TRIGGER trg_users_registration_approved_at ON users;` stops stamping; the column is ignored by older code.
