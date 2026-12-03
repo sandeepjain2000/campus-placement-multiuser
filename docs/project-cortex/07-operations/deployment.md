@@ -157,5 +157,6 @@ Log: `09-work/2026-12-02-students-register-push/Implementation Log.md` (section 
 - **Change:** `GET /api/admin/students` takes `page`, `limit` (max 100), `sort`, `collegeId`, `q`; `LIMIT/OFFSET` + separate `COUNT(*)`; returns `{ students, total, totalAll, page, limit, sort, colleges }`. Students page pages on the server (50 per page, Previous/Next); CSV export fetches every page. Replaces the silent `LIMIT 5000`.
 - **Order:** local (build + temp route test, 8/8) → Vercel `deploy.bat` → AWS Path B → GitHub.
 - **Git:** `336a860`. **Schema / backfill: none** (live AWS DB re-checked read-only first).
-- **AWS:** rollback `~/placementhub-old-20261202-1211`. Three PH rollbacks kept (`20261124-0432`, `20261202-1135`, `20261202-1211`); disk 72% after, ~8 GB free. Prune skipped: disk not tight. Prune the oldest before the next push if free space drops under ~5 GB.
+- **AWS:** rollback `~/placementhub-old-20261202-1211`. Disk 72% after the swap (~8 GB free).
+- **Cleanup (same day, owner asked):** removed the two older PH rollbacks `~/placementhub-old-20261202-1135` and `~/placementhub-old-20261124-0432` (~4.8 GB). Checked first that no process, crontab or nginx config used them. Kept: live `~/placementhub`, newest PH rollback `~/placementhub-old-20261202-1211`, live `~/internship-portal`, InternSafar rollback `~/internship-portal-old-20261104115812` (not touched). Disk 72% → **55%, 13 GB free**. Both apps kept the same PIDs, no restart.
 - **InternSafar:** not restarted (PID `206368`).
