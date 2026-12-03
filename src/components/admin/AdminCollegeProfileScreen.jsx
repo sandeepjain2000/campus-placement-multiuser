@@ -24,6 +24,16 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
 import { StatusBadge } from '@/components/ui/status-badge';
+import {
+  collegePlatformStatusLabel,
+  collegePlatformStatusTone,
+  platformActivateAction,
+  platformNoActivateReason,
+} from '@/lib/collegePlatformStatus';
+
+function collegeStatusKey(detail) {
+  return detail?.platformStatus || (detail?.active ? 'active' : 'inactive');
+}
 
 function DetailRow({ label, children }) {
   return (
@@ -186,9 +196,12 @@ export default function AdminCollegeProfileScreen({ collegeId }) {
 
   const toggleCollegeActive = async (nextActive) => {
     if (!detail) return;
-    const prompt = nextActive
-      ? `Reactivate ${detail.name} on the platform? College admins will be able to sign in again.`
-      : `Deactivate ${detail.name}? The college will be hidden from employer campus lists and college admins cannot sign in until reactivated.`;
+    const approving = nextActive && platformActivateAction(collegeStatusKey(detail)) === 'approve';
+    const prompt = !nextActive
+      ? `Deactivate ${detail.name}? The college will be hidden from employer campus lists and college admins cannot sign in until reactivated.`
+      : approving
+        ? `Approve and activate ${detail.name}? The college admin will be able to sign in.`
+        : `Reactivate ${detail.name} on the platform? College admins will be able to sign in again.`;
     if (!window.confirm(prompt)) return;
 
     setTogglingActive(true);
@@ -203,7 +216,11 @@ export default function AdminCollegeProfileScreen({ collegeId }) {
       setDetail(json.college);
       setForm(collegeToForm(json.college));
       addToast(
-        nextActive ? 'College reactivated on the platform.' : 'College deactivated on the platform.',
+        !nextActive
+          ? 'College deactivated on the platform.'
+          : approving
+            ? 'College approved and activated.'
+            : 'College reactivated on the platform.',
         'success',
       );
     } catch (e) {
@@ -324,7 +341,7 @@ export default function AdminCollegeProfileScreen({ collegeId }) {
                 >
                   {togglingActive ? 'Updating…' : 'Deactivate college'}
                 </Button>
-              ) : (
+              ) : platformActivateAction(collegeStatusKey(detail)) ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -333,9 +350,13 @@ export default function AdminCollegeProfileScreen({ collegeId }) {
                 >
                   {togglingActive
                     ? 'Updating…'
-                    : detail.pendingAdminApproval
+                    : platformActivateAction(collegeStatusKey(detail)) === 'approve'
                       ? 'Approve & activate college'
                       : 'Reactivate college'}
+                </Button>
+              ) : (
+                <Button variant="outline" render={<Link href="/dashboard/admin/pending-registrations" />}>
+                  Onboard colleges &amp; employers
                 </Button>
               )}
               <Button type="button" onClick={startEdit}>
@@ -366,27 +387,19 @@ export default function AdminCollegeProfileScreen({ collegeId }) {
               {detail.pincode ? ` · ${detail.pincode}` : ''}
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.65rem' }}>
-              <StatusBadge
-                tone={
-                  detail.active
-                    ? 'green'
-                    : detail.pendingAdminApproval || detail.platformStatus === 'pending_approval'
-                      ? 'amber'
-                      : 'gray'
-                }
-                showDot
-              >
-                {detail.active
-                  ? 'Active'
-                  : detail.pendingAdminApproval || detail.platformStatus === 'pending_approval'
-                    ? 'Pending approval'
-                    : 'Inactive'}
+              <StatusBadge tone={collegePlatformStatusTone(collegeStatusKey(detail))} showDot>
+                {collegePlatformStatusLabel(collegeStatusKey(detail))}
               </StatusBadge>
               {detail.naac ? <StatusBadge tone="indigo">NAAC {detail.naac}</StatusBadge> : null}
               {detail.nirfRank != null ? (
                 <StatusBadge tone="gray">NIRF #{detail.nirfRank}</StatusBadge>
               ) : null}
             </div>
+            {platformNoActivateReason(collegeStatusKey(detail)) ? (
+              <p className="text-secondary text-sm" style={{ margin: '0.5rem 0 0' }}>
+                {platformNoActivateReason(collegeStatusKey(detail))}
+              </p>
+            ) : null}
           </div>
         </div>
         </CardContent>

@@ -26,6 +26,29 @@ import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  collegePlatformStatusLabel,
+  collegePlatformStatusTone,
+  platformActivateAction,
+  platformNoActivateReason,
+} from '@/lib/collegePlatformStatus';
+
+/** Status key for a list row (`active`) or a detail record (`accountActive`). */
+function employerStatusKey(e) {
+  if (e?.platformStatus) return e.platformStatus;
+  const on = e?.accountActive ?? e?.active;
+  return on !== false ? 'active' : 'inactive';
+}
+
+/** List-row fields that follow from a detail record returned by the API. */
+function employerStatusFields(employer) {
+  return {
+    active: employer.accountActive,
+    platformStatus: employer.platformStatus,
+    pendingApproval: employer.pendingApproval,
+    activateAction: employer.activateAction,
+  };
+}
 
 function employerToForm(e) {
   return {
@@ -204,7 +227,7 @@ export default function AdminEmployersPage() {
                 industry: json.employer.industry || '—',
                 verified: json.employer.verified,
                 blacklisted: json.employer.blacklisted,
-                active: json.employer.accountActive,
+                ...employerStatusFields(json.employer),
               }
             : e,
         ),
@@ -222,10 +245,13 @@ export default function AdminEmployersPage() {
 
   const toggleEmployerActive = async (nextActive) => {
     if (!selectedId || !detail) return;
-    const action = nextActive ? 'Reactivate' : 'Deactivate';
-    const prompt = nextActive
-      ? `Reactivate the employer login for ${detail.name}? They will be able to sign in again.`
-      : `Deactivate the employer account for ${detail.name}? They will not be able to sign in until reactivated.`;
+    const approving = nextActive && platformActivateAction(employerStatusKey(detail)) === 'approve';
+    const action = !nextActive ? 'Deactivate' : approving ? 'Approve' : 'Reactivate';
+    const prompt = !nextActive
+      ? `Deactivate the employer account for ${detail.name}? They will not be able to sign in until reactivated.`
+      : approving
+        ? `Approve and activate the employer account for ${detail.name}? They will be able to sign in.`
+        : `Reactivate the employer login for ${detail.name}? They will be able to sign in again.`;
     if (!window.confirm(prompt)) return;
 
     setTogglingActive(true);
@@ -247,11 +273,15 @@ export default function AdminEmployersPage() {
       setForm(employerToForm(json.employer));
       setEmployers((prev) =>
         prev.map((e) =>
-          e.id === json.employer.id ? { ...e, active: json.employer.accountActive } : e,
+          e.id === json.employer.id ? { ...e, ...employerStatusFields(json.employer) } : e,
         ),
       );
       addToast(
-        nextActive ? 'Employer account reactivated.' : 'Employer account deactivated.',
+        !nextActive
+          ? 'Employer account deactivated.'
+          : approving
+            ? 'Employer account approved and activated.'
+            : 'Employer account reactivated.',
         'success',
       );
     } catch (e) {
@@ -271,11 +301,7 @@ export default function AdminEmployersPage() {
       e.industry,
       String(e.hires),
       e.verified ? 'Yes' : 'No',
-      e.active !== false
-        ? 'Active'
-        : e.pendingApproval || e.platformStatus === 'pending_approval'
-          ? 'Pending approval'
-          : 'Inactive',
+      collegePlatformStatusLabel(employerStatusKey(e)),
     ]);
     return { headers, rows: rowsList };
   };
@@ -377,21 +403,8 @@ export default function AdminEmployersPage() {
                   )}
                 </TableCell>
                 <TableCell>
-                  <StatusBadge
-                    tone={
-                      e.active !== false
-                        ? 'green'
-                        : e.pendingApproval || e.platformStatus === 'pending_approval'
-                          ? 'amber'
-                          : 'gray'
-                    }
-                    showDot
-                  >
-                    {e.active !== false
-                      ? 'Active'
-                      : e.pendingApproval || e.platformStatus === 'pending_approval'
-                        ? 'Pending approval'
-                        : 'Inactive'}
+                  <StatusBadge tone={collegePlatformStatusTone(employerStatusKey(e))} showDot>
+                    {collegePlatformStatusLabel(employerStatusKey(e))}
                   </StatusBadge>
                 </TableCell>
                 <TableCell onClick={(ev) => ev.stopPropagation()}>
@@ -455,7 +468,7 @@ export default function AdminEmployersPage() {
                 >
                   {togglingActive ? 'Updating…' : 'Deactivate account'}
                 </Button>
-              ) : (
+              ) : platformActivateAction(employerStatusKey(detail)) ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -464,9 +477,13 @@ export default function AdminEmployersPage() {
                 >
                   {togglingActive
                     ? 'Updating…'
-                    : detail.pendingApproval
+                    : platformActivateAction(employerStatusKey(detail)) === 'approve'
                       ? 'Approve & activate account'
                       : 'Reactivate account'}
+                </Button>
+              ) : (
+                <Button variant="outline" render={<Link href="/dashboard/admin/pending-registrations" />}>
+                  Onboard colleges &amp; employers
                 </Button>
               )}
               <Button
@@ -499,11 +516,12 @@ export default function AdminEmployersPage() {
             <DetailRow label="Verified">{detail.verified ? 'Yes' : 'No'}</DetailRow>
             <DetailRow label="Blocked">{detail.blacklisted ? detail.blacklistReason || 'Yes' : 'No'}</DetailRow>
             <DetailRow label="Account status">
-              {detail.accountActive
-                ? 'Active'
-                : detail.pendingApproval
-                  ? 'Pending approval'
-                  : 'Inactive'}
+              {collegePlatformStatusLabel(employerStatusKey(detail))}
+              {platformNoActivateReason(employerStatusKey(detail)) ? (
+                <div className="text-secondary text-xs" style={{ marginTop: '0.2rem' }}>
+                  {platformNoActivateReason(employerStatusKey(detail))}
+                </div>
+              ) : null}
             </DetailRow>
           </div>
         ) : null}

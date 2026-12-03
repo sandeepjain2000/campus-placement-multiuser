@@ -19,7 +19,7 @@ import { getPasswordValidationError, validateEmail, validatePersonName } from '@
 import { SP_ACTIVE_ON } from '@/lib/studentProfileActive';
 import { auditNewValues, getRequestClientIp, writeAuditLog } from '@/lib/auditLog';
 import { healCollegeTenantsWithoutActiveAdmin } from '@/lib/adminOrganizationActive';
-import { resolveCollegePlatformStatus } from '@/lib/collegePlatformStatus';
+import { COLLEGE_ADMIN_STATUS_FLAGS_SQL, collegeStatusFromRow } from '@/lib/collegePlatformStatus';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -58,22 +58,7 @@ async function __platform_GET(request) {
         t.created_at,
         COUNT(sp.id) AS students,
         SUM(CASE WHEN sp.placement_status = 'placed' THEN 1 ELSE 0 END) AS placed,
-        EXISTS (
-          SELECT 1 FROM users u
-          WHERE u.tenant_id = t.id AND u.role = 'college_admin'
-        ) AS has_college_admin,
-        EXISTS (
-          SELECT 1 FROM users u
-          WHERE u.tenant_id = t.id AND u.role = 'college_admin' AND u.is_active = true
-        ) AS has_active_college_admin,
-        EXISTS (
-          SELECT 1 FROM users u
-          WHERE u.tenant_id = t.id
-            AND u.role = 'college_admin'
-            AND u.is_active = false
-            AND u.email_verified_at IS NOT NULL
-            AND u.registration_rejected_at IS NULL
-        ) AS has_pending_college_admin
+        ${COLLEGE_ADMIN_STATUS_FLAGS_SQL}
       FROM tenants t
       LEFT JOIN student_profiles sp ON sp.tenant_id = t.id AND ${SP_ACTIVE_ON}
       WHERE t.type = 'college'
@@ -86,12 +71,7 @@ async function __platform_GET(request) {
     const rows = result?.rows || [];
     return NextResponse.json({
       colleges: rows.map((r) => {
-        const status = resolveCollegePlatformStatus({
-          tenantActive: Boolean(r.is_active),
-          hasCollegeAdmin: Boolean(r.has_college_admin),
-          hasActiveCollegeAdmin: Boolean(r.has_active_college_admin),
-          hasPendingCollegeAdmin: Boolean(r.has_pending_college_admin),
-        });
+        const status = collegeStatusFromRow(r);
         return {
           id: r.id,
           name: r.name,
@@ -103,6 +83,7 @@ async function __platform_GET(request) {
           active: status.active,
           platformStatus: status.platformStatus,
           pendingAdminApproval: status.pendingAdminApproval,
+          activateAction: status.activateAction,
           hasActiveCollegeAdmin: Boolean(r.has_active_college_admin),
           createdAt: r.created_at || null,
         };

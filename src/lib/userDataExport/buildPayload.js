@@ -166,7 +166,7 @@ export async function buildUserDataExportPayload(sessionUser) {
       query(`SELECT COUNT(*)::int AS n FROM users WHERE is_active = true`),
       query(`SELECT COUNT(*)::int AS n FROM employer_profiles`),
       query(
-        `SELECT COUNT(*)::int AS n FROM users WHERE role IN ('college_admin','employer') AND is_active = false AND registration_rejected_at IS NULL`,
+        `SELECT COUNT(*)::int AS n FROM users WHERE role IN ('college_admin','employer') AND is_active = false AND registration_rejected_at IS NULL AND registration_approved_at IS NULL`,
       ),
     ]);
     base.sections.platform = {

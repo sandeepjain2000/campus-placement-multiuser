@@ -39,6 +39,8 @@ async function __platform_GET() {
        WHERE u.role IN ('college_admin', 'employer')
          AND u.is_active = false
          AND u.registration_rejected_at IS NULL
+         -- Approved before = deactivated by Super Admin, not a new registration (migration 119).
+         AND u.registration_approved_at IS NULL
        ORDER BY u.created_at ASC`
     );
 
@@ -91,7 +93,8 @@ async function __platform_POST(request) {
        WHERE u.id = $1::uuid
          AND u.role IN ('college_admin', 'employer')
          AND u.is_active = false
-         AND u.registration_rejected_at IS NULL`,
+         AND u.registration_rejected_at IS NULL
+         AND u.registration_approved_at IS NULL`,
       [userId]
     );
 

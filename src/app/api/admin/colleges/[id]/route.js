@@ -17,7 +17,7 @@ import {
   healCollegeTenantsWithoutActiveAdmin,
   syncCollegeAdminUsersActive,
 } from '@/lib/adminOrganizationActive';
-import { resolveCollegePlatformStatus } from '@/lib/collegePlatformStatus';
+import { COLLEGE_ADMIN_STATUS_FLAGS_SQL, collegeStatusFromRow } from '@/lib/collegePlatformStatus';
 import { auditNewValues, getRequestClientIp, writeAuditLog } from '@/lib/auditLog';
 
 export const dynamic = 'force-dynamic';
@@ -60,22 +60,7 @@ async function loadCollege(id) {
           ORDER BY u.created_at ASC
           LIMIT 1
         ) AS primary_admin,
-        EXISTS (
-          SELECT 1 FROM users u
-          WHERE u.tenant_id = t.id AND u.role = 'college_admin'
-        ) AS has_college_admin,
-        EXISTS (
-          SELECT 1 FROM users u
-          WHERE u.tenant_id = t.id AND u.role = 'college_admin' AND u.is_active = true
-        ) AS has_active_college_admin,
-        EXISTS (
-          SELECT 1 FROM users u
-          WHERE u.tenant_id = t.id
-            AND u.role = 'college_admin'
-            AND u.is_active = false
-            AND u.email_verified_at IS NOT NULL
-            AND u.registration_rejected_at IS NULL
-        ) AS has_pending_college_admin
+        ${COLLEGE_ADMIN_STATUS_FLAGS_SQL}
       FROM tenants t
       LEFT JOIN student_profiles sp ON sp.tenant_id = t.id AND ${SP_ACTIVE_ON}
       WHERE t.id = $1::uuid AND t.type = 'college'
@@ -87,12 +72,7 @@ async function loadCollege(id) {
 
 function mapCollege(row) {
   const admin = row.primary_admin || {};
-  const status = resolveCollegePlatformStatus({
-    tenantActive: Boolean(row.is_active),
-    hasCollegeAdmin: Boolean(row.has_college_admin),
-    hasActiveCollegeAdmin: Boolean(row.has_active_college_admin),
-    hasPendingCollegeAdmin: Boolean(row.has_pending_college_admin),
-  });
+  const status = collegeStatusFromRow(row);
   return {
     id: row.id,
     name: row.name,
@@ -108,6 +88,7 @@ function mapCollege(row) {
     active: status.active,
     platformStatus: status.platformStatus,
     pendingAdminApproval: status.pendingAdminApproval,
+    activateAction: status.activateAction,
     hasActiveCollegeAdmin: Boolean(row.has_active_college_admin),
     students: Number(row.students || 0),
     placed: Number(row.placed || 0),
@@ -196,6 +177,17 @@ async function __platform_PATCH(request, { params }) {
       body?.active !== undefined || body?.is_active !== undefined
         ? Boolean(body?.active ?? body?.is_active)
         : Boolean(existing.is_active);
+    // Turning a college on only re-enables admins who verified their email and were not rejected.
+    // Refuse when that would leave nobody able to sign in (new unverified / rejected / no admin).
+    if (active && !existing.is_active && !existing.has_signin_capable_college_admin) {
+      return NextResponse.json(
+        {
+          error:
+            'No college admin can sign in yet (email not verified, registration rejected, or no admin). Use Onboard colleges & employers to resend the link or approve.',
+        },
+        { status: 409 },
+      );
+    }
     const classificationPatch = parseInstitutionClassificationsFromBody(body);
     const classificationEntries = classificationPatch
       ? institutionClassificationPatchEntries(classificationPatch)
