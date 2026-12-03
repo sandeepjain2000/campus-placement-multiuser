@@ -170,3 +170,4 @@ Log: `09-work/2026-12-02-approval-status/Implementation Log.md`. Plan: workspace
 - **Order:** local DB → Vercel → GitHub → AWS DB → AWS Path B.
 - **AWS rollback:** `~/placementhub-old-20261203-1230` (also kept `20261202-1211`). Disk 63% after. InternSafar not restarted (PID `206368`).
 - **DB rollback if ever needed:** `DROP TRIGGER trg_users_registration_approved_at ON users;` stops stamping; the column is ignored by older code.
+- **Cleanup (2026-12-03, owner asked):** removed older PH rollback `~/placementhub-old-20261202-1211` after checking nothing used it. Kept live `~/placementhub` + newest rollback `~/placementhub-old-20261203-1230`; InternSafar folders untouched. Disk 63% → 55% (13 GB free). Checked same day: no temp fill files left on EC2, no accounts created on AWS since 2026-11-20 (no test accounts), new PH process logged only the SQLite startup warning.
