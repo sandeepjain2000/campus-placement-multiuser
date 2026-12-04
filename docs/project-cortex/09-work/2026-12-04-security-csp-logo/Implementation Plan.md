@@ -1,6 +1,6 @@
 # AWS push — CSP + logo rehost security (plan only, 2026-12-04)
 
-Status: **Plan only. Not executed on AWS.** GitHub + Vercel already shipped in this session.
+Status: **EXECUTED 2026-12-04** — AWS Path B swap `20261204-1202`. GitHub + Vercel + AWS all on this security ship.
 
 Full plan: workspace `aws deploy/AWS-PUSH-PLAN-2026-12-04-ph-security.md`.
 

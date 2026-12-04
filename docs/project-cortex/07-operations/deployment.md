@@ -171,3 +171,13 @@ Log: `09-work/2026-12-02-approval-status/Implementation Log.md`. Plan: workspace
 - **AWS rollback:** `~/placementhub-old-20261203-1230` (also kept `20261202-1211`). Disk 63% after. InternSafar not restarted (PID `206368`).
 - **DB rollback if ever needed:** `DROP TRIGGER trg_users_registration_approved_at ON users;` stops stamping; the column is ignored by older code.
 - **Cleanup (2026-12-03, owner asked):** removed older PH rollback `~/placementhub-old-20261202-1211` after checking nothing used it. Kept live `~/placementhub` + newest rollback `~/placementhub-old-20261203-1230`; InternSafar folders untouched. Disk 63% → 55% (13 GB free). Checked same day: no temp fill files left on EC2, no accounts created on AWS since 2026-11-20 (no test accounts), new PH process logged only the SQLite startup warning.
+
+## CSP + logo rehost security (2026-12-04) — executed
+
+Log: `09-work/2026-12-04-security-csp-logo/Implementation Log.md`. Plan: workspace `aws deploy/AWS-PUSH-PLAN-2026-12-04-ph-security.md`. Scripts: `aws deploy/push-2026-12-04-ph-security/`.
+
+- **Change:** git `a6bed5f` (docs tip `f0490e8`). Tight CSP (self + S3 only), HSTS on static, SSRF-safe logo rehost, inline styles → `component-styles.css`.
+- **Schema / backfill: none.** S3 env already present on EC2.
+- **Order:** GitHub + Vercel first (same session), then AWS Path B.
+- **AWS:** rollback `~/placementhub-old-20261204-1202` (kept `20261203-1230`). Disk ~64% after. InternSafar not restarted (PID `206368`).
+- **Verify:** login 200; CSP has no bare `https:` in img/connect; no logo/CSP errors in PM2 log (only pre-existing Server Action / JWT / SQLite noise).
