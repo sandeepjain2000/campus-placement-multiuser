@@ -23,7 +23,7 @@ export default function AddStudentDrawer({ open, onClose, onSuccess }) {
         background: 'var(--bg-elevated)',
         zIndex: 301, display: 'flex', flexDirection: 'column',
         boxShadow: '-8px 0 32px rgba(0,0,0,0.12)',
-        animation: 'slideInRight 0.25s ease-out',
+        animation: 'addStudentDrawerSlideIn 0.25s ease-out',
       }}
       >
         <div style={{
@@ -69,13 +69,6 @@ export default function AddStudentDrawer({ open, onClose, onSuccess }) {
         />
       </div>
 
-      <style>{`
-        @keyframes slideInRight {
-          from { transform: translateX(100%); opacity: 0; }
-          to   { transform: translateX(0);    opacity: 1; }
-        }
-      `}
-      </style>
     </>
   );
 }

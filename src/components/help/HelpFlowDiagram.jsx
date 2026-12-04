@@ -77,14 +77,6 @@ export default function HelpFlowDiagram({ steps = [], caption }) {
           {caption}
         </figcaption>
       ) : null}
-      <style>{`
-        @media (max-width: 720px) {
-          .help-flow-diagram { flex-direction: column; align-items: stretch; }
-          .help-flow-diagram > div { flex-direction: column; align-items: stretch; min-width: 0; }
-          .help-flow-arrow-h { display: none !important; }
-          .help-flow-arrow-v { display: flex !important; justify-content: center; margin: 0.15rem 0; }
-        }
-      `}</style>
     </figure>
   );
 }

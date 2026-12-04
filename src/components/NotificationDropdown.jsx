@@ -100,21 +100,6 @@ export default function NotificationDropdown() {
 
   return (
     <div className="dropdown" style={{ position: 'relative' }} ref={wrapRef}>
-      <style>{`
-        @keyframes notifFadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(8px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .notif-stagger {
-          animation: notifFadeIn 0.4s ease backwards;
-        }
-      `}</style>
       <Button
         variant="ghost"
         size="icon"

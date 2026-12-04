@@ -842,20 +842,6 @@ export default function AddStudentForm({
         </Button>
       </div>
 
-      <style>{`
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .add-student-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 1rem;
-        }
-        @media (min-width: 1024px) {
-          .add-student-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        }
-        @media (max-width: 640px) {
-          .add-student-grid { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
     </form>
   );
 }

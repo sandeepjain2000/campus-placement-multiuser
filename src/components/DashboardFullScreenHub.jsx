@@ -338,26 +338,6 @@ export default function DashboardFullScreenHub({ role, session }) {
           </Card>
         ))}
       </div>
-      <style>{`
-        /* Title LEFT / search RIGHT — avoid globals .flex-col vs sm:flex-row conflict */
-        .ph-hub-page-header {
-          display: flex;
-          width: 100%;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 0.75rem;
-        }
-        @media (min-width: 640px) {
-          .ph-hub-page-header {
-            flex-direction: row;
-            align-items: flex-end;
-            justify-content: space-between;
-          }
-          .ph-hub-page-header__search {
-            margin-inline-start: auto;
-          }
-        }
-      `}</style>
     </div>
   );
 }

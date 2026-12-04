@@ -1,5 +1,8 @@
 import { headers } from 'next/headers';
 import './globals.css';
+// Former inline <style> blocks; the CSP blocks inline style tags, a same-origin stylesheet is allowed.
+import './component-styles.css';
+import { CSPProvider } from '@base-ui/react/csp-provider';
 import AuthProvider from '@/components/AuthProvider';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { ToastProvider } from '@/components/ToastProvider';
@@ -38,6 +41,8 @@ export default async function RootLayout({ children }) {
           nonce={nonce}
           dangerouslySetInnerHTML={{ __html: themeInitScript }}
         />
+        {/* Base UI must not inject inline <style> (CSP blocks it); its CSS is in component-styles.css. */}
+        <CSPProvider disableStyleElements>
         <AuthProvider>
           <ThemeProvider>
             <ToastProvider>
@@ -49,6 +54,7 @@ export default async function RootLayout({ children }) {
             </ToastProvider>
           </ThemeProvider>
         </AuthProvider>
+        </CSPProvider>
       </body>
     </html>
   );

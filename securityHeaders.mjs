@@ -38,7 +38,22 @@ function requestHostname(hostHeader) {
 }
 
 /**
- * @param {{ nonce?: string, isDev?: boolean, upgradeInsecureRequests?: boolean }} [opts]
+ * The only external origin the browser talks to is our own S3 bucket (presigned uploads,
+ * logos, photos). Names the bucket host and the regional path-style host instead of all of https:.
+ * Returns [] when storage is not configured, so the policy falls back to 'self' only.
+ * @param {{ bucket?: string, region?: string }} [opts]
+ * @returns {string[]}
+ */
+export function storageSources(opts = {}) {
+  const bucket = String(opts.bucket ?? process.env.S3_BUCKET_NAME ?? '').trim().toLowerCase();
+  const region = String(opts.region ?? process.env.AWS_REGION ?? '').trim().toLowerCase();
+  const safe = /^[a-z0-9][a-z0-9.-]*$/;
+  if (!bucket || !region || !safe.test(bucket) || !safe.test(region)) return [];
+  return [`https://${bucket}.s3.${region}.amazonaws.com`, `https://s3.${region}.amazonaws.com`];
+}
+
+/**
+ * @param {{ nonce?: string, isDev?: boolean, upgradeInsecureRequests?: boolean, storage?: string[] }} [opts]
  * @returns {string}
  */
 export function buildContentSecurityPolicy(opts = {}) {
@@ -64,6 +79,11 @@ export function buildContentSecurityPolicy(opts = {}) {
     ? `'self' 'nonce-${nonce}'`
     : "'self'";
 
+  const storage = (opts.storage ?? storageSources()).join(' ');
+  const withStorage = (base) => (storage ? `${base} ${storage}` : base);
+  // Dev server hot reload uses a websocket back to the dev host.
+  const connectBase = isDev ? "'self' ws: wss:" : "'self'";
+
   const directives = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -75,10 +95,10 @@ export function buildContentSecurityPolicy(opts = {}) {
     `style-src-elem ${styleSrcElem}`,
     // HTML style attributes. React also sets styles through CSSOM, covered by style-src above.
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
+    withStorage("img-src 'self' data: blob:"),
     "font-src 'self' data:",
-    "connect-src 'self' https: wss:",
-    "media-src 'self' blob: https:",
+    withStorage(`connect-src ${connectBase}`),
+    withStorage("media-src 'self' blob:"),
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     ...(upgradeInsecureRequests ? ['upgrade-insecure-requests'] : []),

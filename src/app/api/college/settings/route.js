@@ -16,6 +16,7 @@ import {
 } from '@/lib/softDeleteSql';
 import { SP_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
 import { isBrowserLoadableAssetUrl } from '@/lib/clientAssetUrl';
+import { prepareLogoForSave, RemoteImageError } from '@/lib/logoRehost';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -205,7 +206,6 @@ async function __platform_POST(request) {
         { status: 400 },
       );
     }
-    const logoUrl = logoUrlRaw;
     const websiteApi = body?.websiteApi || '';
     const social = body?.social || {};
     const institution = body?.institution || {};
@@ -214,7 +214,7 @@ async function __platform_POST(request) {
     const institutionShowcase = body?.institutionShowcase || {};
     const placementOfficer = body?.placementOfficer || {};
 
-    const existing = await query(`SELECT settings FROM tenants WHERE id = $1::uuid`, [tenantId]);
+    const existing = await query(`SELECT settings, logo_url FROM tenants WHERE id = $1::uuid`, [tenantId]);
     const existingSettings = existing.rows[0]?.settings || {};
     const mergedSettings = {
       ...existingSettings,
@@ -266,6 +266,23 @@ async function __platform_POST(request) {
       }
     }
 
+    // Pasted logo link → copy into our S3 (only when it changed). Runs after the checks above.
+    let logoPlan;
+    try {
+      logoPlan = await prepareLogoForSave({
+        incoming: logoUrlRaw,
+        current: existing.rows[0]?.logo_url,
+        keyPrefix: `tenants/${tenantId}/logo`,
+      });
+    } catch (e) {
+      if (e instanceof RemoteImageError) {
+        return NextResponse.json({ error: e.userMessage }, { status: 400 });
+      }
+      throw e;
+    }
+    const logoUrl = logoPlan.logoUrl;
+
+    try {
     await query(
       `UPDATE tenants
        SET
@@ -303,8 +320,13 @@ async function __platform_POST(request) {
         tenantId,
       ]
     );
+    } catch (saveError) {
+      await logoPlan.discard();
+      throw saveError;
+    }
+    await logoPlan.afterSave();
 
-    return NextResponse.json({ success: true, message: 'Settings saved successfully' });
+    return NextResponse.json({ success: true, message: 'Settings saved successfully', logoUrl });
   } catch (error) {
     console.error('Failed to save college settings:', error);
     return NextResponse.json({ error: 'Failed to save college settings' }, { status: 500 });

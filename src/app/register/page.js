@@ -785,16 +785,6 @@ export default function RegisterPage() {
         <RegisterJobAidPanel onApplySample={applyJobAidSample} />
       ) : null}
 
-      <style>{`
-        @media (max-width: 960px) {
-          .auth-page--with-job-aid .hidden-on-mobile {
-            display: none !important;
-          }
-          .auth-page--with-job-aid .auth-left {
-            width: 100%;
-          }
-        }
-      `}</style>
     </div>
   );
 }

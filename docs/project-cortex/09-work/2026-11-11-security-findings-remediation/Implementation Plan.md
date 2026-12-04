@@ -7,6 +7,7 @@ Status: **Partial local apply 2026-11-13** — some fixes in the working tree on
 - PH-03A — `/api/debug/*` returns 404 in production unless `DEBUG_INGEST_ENABLED=true`
 - PH-03B — safer platform defaults (2FA on, test env off, no YOPmail defaults); neutral email UI copy (no ZeptoMail label on settings/email-logs)
 - PH-04 — nginx snippet only (`nginx-server-tokens.off.snippet.conf`); must be applied on AWS EC2 nginx (not in Next.js)
+  - **Applied on AWS 2026-12-04:** uncommented `server_tokens off;` in `/etc/nginx/nginx.conf` (backup `nginx.conf.bak-20261204-093833-server-tokens` beside it), `nginx -t` passed, reload only. Live `Server:` header is now `nginx` (no version) on `app.placementhub.online` and `internsafar.com`.
 
 **Owner deferral (2026-11-13):** do **not** do yet — needs separate clarification/setup later:
 
