@@ -109,8 +109,10 @@ export default function CollegeSettingsEditor({ mobile = false }) {
       const res = await fetch('/api/college/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, logoUrl }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || 'Failed to save settings');
-      setForm((previous) => ({ ...previous, logoUrl }));
-      await refreshBrandLogo(logoUrl);
+      // A pasted link is copied to our storage; keep the stored address so a re-save does not fetch again.
+      const savedLogoUrl = typeof json?.logoUrl === 'string' ? json.logoUrl : logoUrl;
+      setForm((previous) => ({ ...previous, logoUrl: savedLogoUrl }));
+      await refreshBrandLogo(savedLogoUrl);
       setMessage('Settings saved successfully.');
       addToast('Settings saved successfully.', 'success');
     } catch (error) {

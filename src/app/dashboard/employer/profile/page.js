@@ -154,7 +154,8 @@ export default function EmployerProfilePage() {
       if (!res.ok) throw new Error(json?.error || 'Failed to update profile');
       await mutate();
       await globalMutate('/api/employer/profile');
-      const safeLogoUrl = pickBrowserAssetUrl(form.logoUrl);
+      // A pasted link is copied to our storage; use the stored address, not the pasted one.
+      const safeLogoUrl = pickBrowserAssetUrl(json?.profile?.logo_url ?? form.logoUrl);
       if (safeLogoUrl) {
         await updateSession({ brandLogoUrl: safeLogoUrl });
       }

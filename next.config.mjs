@@ -36,6 +36,22 @@ function resolveAppOrigin() {
 }
 
 const APP_ORIGIN = resolveAppOrigin();
+
+/**
+ * HSTS for responses the middleware never sees (static chunks, images, favicon, robots.txt).
+ * Middleware already sends it on pages/APIs; without this, static files had no HSTS (report F-04).
+ * Only for a production build whose public origin is real https (not localhost).
+ */
+function wantsHstsEverywhere() {
+  if (!isProd) return false;
+  try {
+    const u = new URL(APP_ORIGIN);
+    return u.protocol === 'https:' && !['localhost', '127.0.0.1', '::1'].includes(u.hostname);
+  } catch {
+    return false;
+  }
+}
+const HSTS_ON_ALL_RESPONSES = wantsHstsEverywhere();
 /** Baseline CSP for static assets (no per-request nonce; no unsafe-inline / unsafe-eval in production). */
 const CONTENT_SECURITY_POLICY = buildContentSecurityPolicy({ isDev: !isProd });
 
@@ -113,7 +129,7 @@ const nextConfig = {
     const securityHeaders = buildSecurityHeaderList({
       isProd,
       appOrigin: APP_ORIGIN,
-      includeHsts: false,
+      includeHsts: HSTS_ON_ALL_RESPONSES,
     });
 
     return [

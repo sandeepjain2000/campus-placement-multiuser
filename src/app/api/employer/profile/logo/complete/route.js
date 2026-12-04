@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { deleteReplacedLinkedLogo } from '@/lib/logoRehost';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -22,12 +23,15 @@ async function __platform_POST(req) {
       return NextResponse.json({ error: 'file_url is required' }, { status: 400 });
     }
 
+    const before = await query(`SELECT logo_url FROM employer_profiles WHERE user_id = $1`, [session.user.id]);
     await query(
       `UPDATE employer_profiles
        SET logo_url = $1, updated_at = NOW()
        WHERE user_id = $2`,
       [fileUrl, session.user.id]
     );
+    // Only removes an old copy made from a pasted link; uploaded files are left alone.
+    await deleteReplacedLinkedLogo(before.rows[0]?.logo_url, fileUrl, `employers/${session.user.id}/logo`);
     return NextResponse.json({ success: true, logo_url: fileUrl });
   } catch (e) {
     console.error('POST /api/employer/profile/logo/complete', e);

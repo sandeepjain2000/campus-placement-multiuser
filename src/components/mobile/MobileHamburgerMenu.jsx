@@ -173,32 +173,6 @@ export default function MobileHamburgerMenu({ isOpen, onClose, session }) {
         </div>
       </div>
 
-      <style>{`
-        @keyframes slideRight {
-          from { transform: translateX(-100%); }
-          to { transform: translateX(0); }
-        }
-        .mobile-nav-link {
-          display: flex;
-          align-items: center;
-          gap: 1rem;
-          padding: 0.75rem 1rem;
-          color: var(--text-secondary);
-          text-decoration: none;
-          font-weight: 500;
-          font-size: 1rem;
-          border-radius: var(--radius-md);
-          transition: background 0.15s ease-out, color 0.15s ease-out;
-        }
-        .mobile-nav-link:active {
-          background: var(--bg-tertiary);
-          color: var(--text-primary);
-        }
-        .mobile-nav-link svg {
-          color: var(--text-tertiary);
-          flex-shrink: 0;
-        }
-      `}</style>
     </div>
   );
 }

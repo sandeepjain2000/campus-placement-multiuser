@@ -1,4 +1,4 @@
-import { S3Client, GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, GetObjectCommand, HeadObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'crypto';
 
@@ -398,4 +398,63 @@ export async function uploadProjectAttachmentBuffer({ employerId, jobPostingId, 
   );
   const fileUrl = buildS3ObjectPublicUrl(bucket, region, key);
   return { fileUrl, key, bucket, contentType: resolvedType };
+}
+
+/**
+ * Key of an object in OUR configured bucket, or null if the URL points anywhere else.
+ * @param {string} url
+ * @returns {string | null}
+ */
+export function ownBucketKeyFromUrl(url) {
+  const bucket = String(process.env.S3_BUCKET_NAME || '').toLowerCase();
+  const region = String(process.env.AWS_REGION || '').toLowerCase();
+  if (!bucket || !region) return null;
+  let u;
+  try {
+    u = new URL(String(url || '').trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:') return null;
+  const host = u.hostname.toLowerCase();
+  const path = u.pathname.replace(/^\/+/, '');
+  try {
+    if (host === `${bucket}.s3.${region}.amazonaws.com`) {
+      return decodeURIComponent(path) || null;
+    }
+    if (host === `s3.${region}.amazonaws.com`) {
+      const [first, ...rest] = path.split('/');
+      if (decodeURIComponent(first).toLowerCase() === bucket && rest.length) {
+        return rest.map((p) => decodeURIComponent(p)).join('/') || null;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Store a logo copied from a pasted link. Key is chosen by the server, never from the link:
+ * {keyPrefix}/linked/{uuid}.{ext}
+ * @param {{ keyPrefix: string, body: Buffer, contentType: string, extension: string }} opts
+ */
+export async function uploadLinkedLogoBuffer({ keyPrefix, body, contentType, extension }) {
+  if (!isS3Configured()) {
+    throw new Error('S3 is not configured (missing AWS env vars).');
+  }
+  const bucket = process.env.S3_BUCKET_NAME;
+  const region = process.env.AWS_REGION;
+  const ext = /^[a-z0-9]{2,5}$/.test(String(extension || '')) ? extension : 'img';
+  const key = `${keyPrefix}/linked/${randomUUID()}.${ext}`;
+  await getClient().send(
+    new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }),
+  );
+  return { fileUrl: buildS3ObjectPublicUrl(bucket, region, key), key };
+}
+
+/** Delete one object from our bucket. */
+export async function deleteS3Object(key) {
+  if (!isS3Configured() || !key) return;
+  await getClient().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET_NAME, Key: key }));
 }

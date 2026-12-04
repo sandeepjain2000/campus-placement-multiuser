@@ -5,6 +5,7 @@ import { query } from '@/lib/db';
 import { EMPLOYER_COMPANY_TYPE_OPTIONS } from '@/lib/employerCompanyTypeLabels';
 import { isBrowserLoadableAssetUrl } from '@/lib/clientAssetUrl';
 import { pickBrowserAssetUrl } from '@/lib/resolveBrandLogoUrl';
+import { prepareLogoForSave, RemoteImageError } from '@/lib/logoRehost';
 import { respondPlatformError , withApiHandlers } from '@/lib/platformErrorRoute';
 import { PLATFORM_ERROR_CONTEXT } from '@/lib/platformErrorContext';
 import { impersonationForbiddenResponse, isImpersonating } from '@/lib/impersonation';
@@ -138,7 +139,6 @@ async function __platform_PATCH(request) {
         { status: 400 },
       );
     }
-    const logoUrl = logoUrlRaw;
     const industry = String(body?.industry || '').trim();
     const companyTypeRaw = String(body?.companyType || body?.company_type || '').trim().toLowerCase();
     const companySize = String(body?.companySize || body?.company_size || '').trim().slice(0, 50);
@@ -183,16 +183,39 @@ async function __platform_PATCH(request) {
     }
 
     const hasCommunicationEmailPatch = Object.prototype.hasOwnProperty.call(body || {}, 'communicationEmail');
+    const commRaw = hasCommunicationEmailPatch
+      ? String(body.communicationEmail ?? '').trim().toLowerCase()
+      : '';
     if (hasCommunicationEmailPatch) {
       if (isImpersonating(session)) {
         return impersonationForbiddenResponse(
           'Account email cannot be changed while logged in as another account.',
         );
       }
-      const commRaw = String(body.communicationEmail ?? '').trim().toLowerCase();
       if (commRaw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(commRaw)) {
         return NextResponse.json({ error: 'Communication email must be a valid address' }, { status: 400 });
       }
+    }
+
+    // Pasted logo link → copy into our S3 (only when it changed). Runs after every check above,
+    // so a rejected form never fetches or stores anything.
+    let logoPlan;
+    try {
+      logoPlan = await prepareLogoForSave({
+        incoming: logoUrlRaw,
+        current: profile.logo_url,
+        keyPrefix: `employers/${session.user.id}/logo`,
+      });
+    } catch (e) {
+      if (e instanceof RemoteImageError) {
+        return NextResponse.json({ error: e.userMessage }, { status: 400 });
+      }
+      throw e;
+    }
+    const logoUrl = logoPlan.logoUrl;
+
+    try {
+    if (hasCommunicationEmailPatch) {
       await query(`UPDATE users SET communication_email = $1, updated_at = NOW() WHERE id = $2::uuid`, [
         commRaw || null,
         session.user.id,
@@ -238,6 +261,11 @@ async function __platform_PATCH(request) {
         billingGst,
       ]
     );
+    } catch (saveError) {
+      await logoPlan.discard();
+      throw saveError;
+    }
+    await logoPlan.afterSave();
 
     const updated = await getEmployerByUser(session.user.id);
     return NextResponse.json({ profile: updated });

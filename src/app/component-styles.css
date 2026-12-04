@@ -1,0 +1,328 @@
+/*
+ * Styles that used to live in inline <style> tags inside components.
+ * The CSP (style-src-elem with a nonce) blocks those tags in the browser, so they never applied.
+ * A stylesheet loaded from our own origin is allowed. Keep component CSS here or in globals.css,
+ * not in <style>{`...`}</style> blocks.
+ */
+
+/* --- Role Home hub header (DashboardFullScreenHub) — from src/components/DashboardFullScreenHub.jsx --- */
+/* Title LEFT / search RIGHT — avoid globals .flex-col vs sm:flex-row conflict */
+.ph-hub-page-header {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+@media (min-width: 640px) {
+  .ph-hub-page-header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .ph-hub-page-header__search {
+    margin-inline-start: auto;
+  }
+}
+
+/* --- Register page (job-aid panel on mobile) — from src/app/register/page.js --- */
+@media (max-width: 960px) {
+  .auth-page--with-job-aid .hidden-on-mobile {
+    display: none !important;
+  }
+  .auth-page--with-job-aid .auth-left {
+    width: 100%;
+  }
+}
+
+/* --- Add student form grid — from src/components/college/AddStudentForm.js --- */
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.add-student-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (min-width: 1024px) {
+  .add-student-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .add-student-grid { grid-template-columns: 1fr !important; }
+}
+
+/* --- Add student drawer slide-in — from src/components/college/AddStudentDrawer.js --- */
+
+/* Renamed from slideInRight: globals.css already defines slideInRight (100px) for other UI. */
+@keyframes addStudentDrawerSlideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+/* --- Notification dropdown fade-in — from src/components/NotificationDropdown.jsx --- */
+
+@keyframes notifFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.notif-stagger {
+  animation: notifFadeIn 0.4s ease backwards;
+}
+
+/* --- Mobile hamburger menu — from src/components/mobile/MobileHamburgerMenu.jsx --- */
+@keyframes slideRight {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+.mobile-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 1rem;
+  border-radius: var(--radius-md);
+  transition: background 0.15s ease-out, color 0.15s ease-out;
+}
+.mobile-nav-link:active {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+.mobile-nav-link svg {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+/* --- Help flow diagram (mobile stack) — from src/components/help/HelpFlowDiagram.jsx --- */
+
+@media (max-width: 720px) {
+  .help-flow-diagram { flex-direction: column; align-items: stretch; }
+  .help-flow-diagram > div { flex-direction: column; align-items: stretch; min-width: 0; }
+  .help-flow-arrow-h { display: none !important; }
+  .help-flow-arrow-v { display: flex !important; justify-content: center; margin: 0.15rem 0; }
+}
+
+/* --- College feature ideas board — from src/app/dashboard/college/feature-ideas/page.js --- */
+
+.feature-ideas-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.feature-ideas-sidebar {
+  padding: 1rem 0.85rem;
+  position: sticky;
+  top: 1rem;
+}
+.feature-ideas-sidebar-block + .feature-ideas-sidebar-block {
+  margin-top: 1.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-default);
+}
+.feature-ideas-sidebar h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+.feature-ideas-filter {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: none;
+  background: transparent;
+  padding: 0.4rem 0.45rem;
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+}
+.feature-ideas-filter:hover {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+.feature-ideas-filter.is-active {
+  background: var(--primary-50);
+  color: var(--primary-800);
+  font-weight: 600;
+}
+.feature-ideas-filter-label {
+  flex: 1;
+  min-width: 0;
+}
+.feature-ideas-filter-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+}
+.feature-ideas-status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+.feature-ideas-status-dot.status-shipped { background: var(--success-500); }
+.feature-ideas-status-dot.status-in-development { background: var(--warning-500); }
+.feature-ideas-status-dot.status-planned { background: var(--primary-500); }
+.feature-ideas-status-dot.status-under-consideration { background: var(--text-tertiary); }
+.feature-ideas-status-dot.status-on-hold { background: #db2777; }
+.feature-ideas-status-dot.status-not-planning { background: var(--text-primary); }
+.feature-ideas-status-dot.status-pending-approval { background: var(--border-strong); }
+.feature-ideas-toolbar {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.feature-ideas-search {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0 0.5rem;
+  background: var(--bg-secondary);
+}
+.feature-ideas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.feature-ideas-row {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  align-items: flex-start;
+}
+.feature-ideas-vote {
+  min-width: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  padding: 0.4rem 0.35rem;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.feature-ideas-vote:hover {
+  border-color: var(--primary-300);
+  color: var(--primary-700);
+}
+.feature-ideas-vote.is-voted {
+  background: var(--primary-50);
+  border-color: var(--primary-300);
+  color: var(--primary-800);
+}
+.feature-ideas-body {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+.feature-ideas-title-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.feature-ideas-title-row h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.feature-ideas-snippet {
+  margin: 0.35rem 0 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+.feature-ideas-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  align-items: center;
+}
+.feature-ideas-topic {
+  color: var(--primary-700);
+  font-weight: 600;
+}
+.feature-ideas-empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  color: var(--text-secondary);
+}
+.feature-ideas-empty h2 {
+  margin: 0.25rem 0 0;
+  font-size: 1.15rem;
+  color: var(--text-primary);
+}
+.feature-ideas-empty p {
+  margin: 0 0 0.75rem;
+}
+.feature-ideas-topic-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.feature-ideas-topic-chip {
+  border: 1px solid var(--border-default);
+  background: var(--bg-primary);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.feature-ideas-topic-chip.is-selected {
+  background: var(--primary-600);
+  border-color: var(--primary-600);
+  color: white;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .feature-ideas-layout {
+    grid-template-columns: 1fr;
+  }
+  .feature-ideas-sidebar {
+    position: static;
+  }
+}
+
+/* --- Base UI (Select list / popup scrolling) --- */
+/* Base UI would inject this as an inline <style>; CSPProvider disableStyleElements in layout.js
+   turns that off, so the same rule lives here. */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
+}
