@@ -1,6 +1,18 @@
 # Implementation Log — sign-in throttle (2026-12-08)
 
-Commit `398670d` "Add sign-in throttle for failed logins". GitHub + Vercel shipped. **AWS not shipped yet.**
+Commit `398670d` "Add sign-in throttle for failed logins". GitHub, Vercel and AWS shipped.
+
+## AWS push (2026-12-08)
+
+Plan: `Implementation Plan.md` (+ workspace `aws deploy/AWS-PUSH-PLAN-2026-12-08-ph-throttle.md`, scripts in `aws deploy/push-2026-12-08-ph-throttle/`).
+
+- **Schema / backfill:** none. No new env var. Counts are in the memory of the single PM2 fork process.
+- **Pre-check (read-only):** AWS equalled `6b98e88` (0 mismatches over 1,247 files); the push changed exactly 4 files.
+- **Steps:** pack `HEAD` (LF endings, no `.env*`), upload + sha256 match, extract to staging (markers `loginThrottle.js` / `isLoginThrottled`), detached build (`BLOCK2_OK`), swap by rename (`BLOCK3_OK`), restart only `placementhub` (new PID `422424`; InternSafar PID `206368`, 0 restarts).
+- **Smoke:** `/login` 200, `/api/auth/captcha` 200, admin APIs 401 signed out, InternSafar 200; error log after the restart only the SQLite warning; live `auth.js` has the throttle; live folder equals GitHub HEAD (1,250 files, 0 mismatches).
+- **Production sign-in:** one correct sign-in as `alias1@placementhub.online` (testing employer, not a core account) succeeded with an employer session. The same password works on AWS. The 10-wrong-guesses pause test and the 50-IP test were **not** run on production.
+- **Cleanup:** removed the uploaded tar, build script, log, the empty `~/placementhub-new`, and the two older PH backups. Kept the live folder and `~/placementhub-old-20261208-1050`. Disk 64% → 56%.
+- **Known limit:** the limit has not been exercised on production; it passed 12 of 12 locally and nginx sets `X-Real-IP` from the real client address.
 
 ## What it does
 

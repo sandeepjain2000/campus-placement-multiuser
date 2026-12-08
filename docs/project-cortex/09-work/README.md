@@ -13,6 +13,7 @@ Each piece of work gets a folder here once it starts. Project health is the catc
 | `2026-11-18-titles-attachments-push/` | AWS executed 2026-11-18 evening — `9b4d38d` truncation titles + create attachments. Older PH rollback pruned first. **No schema.** |
 | `2026-11-24-proxy-login-push/` | GitHub + AWS executed 2026-11-24 — `0189596` Super Admin proxy login + additive migration **118** (no account blank-fill). |
 | `2026-12-02-students-register-push/` | AWS executed 2026-12-02 — `b11d1dc` (Register in login card, SA Students, sort fixes). **No schema / no backfill**, checked read-only on the live AWS DB before the swap. |
+| `2026-12-08-login-throttle/` | Executed 2026-12-08 on GitHub, Vercel and AWS — `398670d` sign-in throttle (10 failed per email / 50 per IP in 15 min). **No schema / no backfill.** |
 | `2026-12-02-approval-status/` | Executed 2026-12-02/03 — `bfc8c0e` + migration **119** (`registration_approved_at` + trigger), blank-fill 39 local / 8 AWS. Fixes "Reactivate" on new registrations. |
 | `2026-11-11-security-findings-remediation/` | Candidate security test verification (PH-01…PH-04 + zip screenshots). **Plan only — no fixes yet.** See `Implementation Plan.md`. |
 | AWS first-time setup | Standing ops plan in `07-operations/deployment.md` (server/tables done 2026-10-21; app URL answers) |
