@@ -181,3 +181,11 @@ Log: `09-work/2026-12-04-security-csp-logo/Implementation Log.md`. Plan: workspa
 - **Order:** GitHub + Vercel first (same session), then AWS Path B.
 - **AWS:** rollback `~/placementhub-old-20261204-1202` (kept `20261203-1230`). Disk ~64% after. InternSafar not restarted (PID `206368`).
 - **Verify:** login 200; CSP has no bare `https:` in img/connect; no logo/CSP errors in PM2 log (only pre-existing Server Action / JWT / SQLite noise).
+
+## Sign-in throttle (2026-12-08) — GitHub + Vercel executed, AWS pending
+
+Log: `09-work/2026-12-08-login-throttle/Implementation Log.md`.
+
+- **Change:** git `398670d`. 10 failed sign-ins per email or 50 per IP in 15 minutes pause further attempts for that email or IP. In-memory counts, **no schema change, no backfill**.
+- **Shipped:** GitHub `main` and Vercel (`deploy.bat`). **Not on AWS yet.** AWS later needs Path B only (no SQL).
+- **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
