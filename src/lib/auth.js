@@ -4,6 +4,13 @@ import { query } from './db';
 import { SEED_DEMO_STUDENT_USER_IDS } from './seedDemoStudentIds';
 import { captchaFailureMessage, explainCaptchaFailure } from './simpleCaptcha';
 import {
+  clearLoginFailures,
+  clientIpFromHeaders,
+  isLoginThrottled,
+  LOGIN_THROTTLED_MESSAGE,
+  recordLoginFailure,
+} from './loginThrottle';
+import {
   JWT_SESSION_MAX_AGE_SECONDS,
   SESSION_COOKIE_NAME,
   sessionTokenCookieOptions,
@@ -60,7 +67,7 @@ export const authOptions = {
         captchaToken: { label: 'Captcha token', type: 'text' },
         captchaAnswer: { label: 'Captcha answer', type: 'text' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         console.log(`[NextAuth Authorize] Initiated credential verification for email: ${credentials?.email}`);
         if (!credentials?.email || !credentials?.password) {
           console.warn('[NextAuth Authorize] Validation failed: Missing email or password');
@@ -75,6 +82,13 @@ export const authOptions = {
 
         const email = String(credentials.email).trim().toLowerCase();
         const password = String(credentials.password);
+
+        // Brute-force brake: 10 failed attempts per email / 50 per IP in 15 minutes (loginThrottle.js).
+        const throttleKey = { email, ip: clientIpFromHeaders(req?.headers) };
+        if (isLoginThrottled(throttleKey)) {
+          console.warn(`[NextAuth Authorize] Sign-in throttled for email: ${email}`);
+          throw new Error(LOGIN_THROTTLED_MESSAGE);
+        }
 
         let result;
         try {
@@ -98,6 +112,7 @@ export const authOptions = {
 
         const user = result.rows[0];
         if (!user) {
+          recordLoginFailure(throttleKey);
           console.warn(`[NextAuth Authorize] Account not found in database for email: ${email}`);
           throw new Error('Account not found. Please check your email or register.');
         }
@@ -105,12 +120,14 @@ export const authOptions = {
         console.log(`[NextAuth Authorize] User found (ID: ${user.id}, Role: ${user.role}). Comparing password hashes...`);
         const isValid = await bcrypt.compare(password, user.password_hash);
         if (!isValid) {
+          recordLoginFailure(throttleKey);
           console.warn(`[NextAuth Authorize] Password mismatch for email: ${email}`);
           throw new Error(
             'Incorrect password. If your college just created your account, please check your email for the temporary password or use Forgot Password.',
           );
         }
 
+        clearLoginFailures(throttleKey);
         console.log(`[NextAuth Authorize] Password verified. Checking activation status and email verification...`);
         if (!user.email_verified_at) {
           console.warn(`[NextAuth Authorize] Email address is not verified for email: ${email}`);
