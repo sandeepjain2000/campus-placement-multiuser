@@ -32,3 +32,15 @@ Do not run forgot-password, student welcome, apply, offer, interview, bulk stude
 **Code guard (2026-11-17):** `src/lib/demoMailSafe.js` rewrites demo logins and known bounce domains to `sandeepjain200019@gmail.com` even when Test environment is No and `OUTBOUND_EMAIL_OVERRIDE` is unset. Still do not run bounce-causing mail tests on purpose.
 
 One send can skip `communication_email` routing: student opportunity email (`skipCommunicationRouting`). The bounce/demo guard still applies to typed addresses that match the risk list. Do not type a bounce address there.
+
+## Test data on Vercel: keep demo data, clean only what a run created (owner, 2026-12-14)
+
+Vercel and local share one Supabase database, so anything a test leaves there shows on the Vercel site.
+
+- **Keep (demo data, do not delete or change in tests):**
+  - Brightpath Labs (Testing) (`alias1@placementhub.online`) internships published to Westbridge Institute (Testing) on 2026-12-14: React Frontend Developer Intern, Node JS Backend Developer Intern, Data Analyst Intern, Machine Learning Intern, Digital Marketing Intern, Software Testing Intern, UI UX Design Intern. Two duplicate copies (React, Node JS) were closed, not deleted.
+  - alias2's placeholder CV row (label `ZZ-QA-TMP`, file `zz-qa-dummy-cv.pdf`). Keeps the browse lists open for alias2. Do not apply with it: the file does not exist.
+  - The alias accounts themselves (alias1 employer, alias2 student, alias3 alumnus, alias4 Westbridge college admin). The owner sets and changes their passwords; tests do not.
+- **A test run removes only records that run created**, and only after it records its result: its own applications, drafts, uploads, notifications from its own steps. Never remove keep-list data, other people's data, or anything created before the run.
+- **If a test would change keep-list data** (apply to, close, edit or approve those postings; replace alias2's CV), ask the owner first.
+- InternSafar has its own rule (alias accounts saved and restored, dated plus-addresses deleted after the case): `internship-portal/docs/ai-context/domains/testing.md`.

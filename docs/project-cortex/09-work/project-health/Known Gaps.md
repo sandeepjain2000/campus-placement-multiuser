@@ -129,6 +129,29 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 
 ---
 
+## 2026-12-11 — Test cases and repo cleanup
+
+**PH-QA-01 — OPEN — Test cases — two Delta cases use core accounts**
+- **Where:** `docs/test-cases/PlacementHub-Test-Cases-Delta-Post-Gen.xlsx`: TC-D02-001 names `admin@iitm.edu`; TC-D03-004 signs in as `admin@iitm.edu` and `hr@techcorp.com` and also runs the destructive clear-placement step.
+- **Rule broken:** testing uses genuine accounts only (`08-quality/README.md`).
+- **Fix idea:** switch to alias4 (college admin) and alias1 (employer); mark TC-D03-004 local-only and ask before running.
+- **Decision 2026-12-15:** owner said keep as an open issue, no change yet.
+
+**PH-SEC-01 — FIXED 2026-12-11 (on GitHub main, not deployed) — Developer notes password was in tracked source**
+- **Was:** the default value in `src/lib/developerNotesPassword.js`, its unit test, the Delta workbook/CSV/generator, and the tracked `backups/pull-protect-*` folders.
+- **Now:** the code holds no password. `resolveDevNotesPassword()` reads env `DEVELOPER_NOTES_PASSWORD` first, else the gitignored `.local/dev-notes-password.txt` at the app root; with neither, the gate stays locked. The unit test injects fake values. The Delta runner reads the same way. `.local/` is in `.gitignore` and `.vercelignore`. `backups/` (already in `.gitignore`) is removed from git tracking; local copies kept. Test cases point to the local file.
+- **Before the next deploy:** set `DEVELOPER_NOTES_PASSWORD` on Vercel (via `push-vercel-env.ps1`) and on the AWS server, or the developer notes page stays locked there.
+- **Still open:** older commits on GitHub keep the old value. Change the password once the new code is live.
+
+**PH-QA-02 — OPEN 2026-12-11 — Test cases — main suite still has page-load Passes and outdated expectations**
+
+- **Done 2026-12-11:** the 297 generic placeholder rows were removed from `docs/test-cases/PlacementHub-Test-Cases.xlsx` and from `qa/data`; 42 concrete manual cases replace the parts that still apply (568 → 313 cases). Runners now report retired generic IDs and the 42 manual-only IDs as Not Run.
+- **Still open, specific cases (not touched):** many show **Pass** with Actual Result "Route /dashboard/...: ok (N chars)". That proves the page opened, not that the flow works. Example: TC-13-004 (backlog rule) shows Pass because Placement rules loaded.
+- **Outdated expectations:** TC-02-004 expects the student to enter an invalid CGPA, but CGPA is now set by the placement office and read-only for students. TC-13-003, TC-13-004, TC-13-005 and TC-04-026 expect Minimum CGPA, backlogs and season dates to block applying; these rules are saved but not enforced at apply today.
+- **Fix idea:** reset those Statuses to Not Started, reword the outdated cases, and give each page-load case a real check or mark it manual-only in `qa/data/placementhub_manual_only_ids.json`.
+
+---
+
 ## Disproven (removed from the open list)
 
 Checked on screen. The described problem was not there.

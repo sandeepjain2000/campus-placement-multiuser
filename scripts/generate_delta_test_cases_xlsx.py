@@ -453,7 +453,7 @@ add(
         "Known developer notes password",
         "1. Enter correct password\n2. Click Unlock",
         "Full navigation to /developer (or from= target); subsequent visit allowed via cookie",
-        "Wolfe123@# / env override per team docs",
+        "Password: local file .local/dev-notes-password.txt (gitignored, not on GitHub). Env override: DEVELOPER_NOTES_PASSWORD",
         "Manual",
     ),
     (

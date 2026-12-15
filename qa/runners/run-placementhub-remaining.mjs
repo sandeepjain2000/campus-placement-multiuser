@@ -9,6 +9,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { qaAccountPassword } from '../qaAccountPassword.js';
+import { manualOnlyReason } from './manualOnlyGuard.mjs';
 const { genuineAccount } = createRequire(import.meta.url)('../genuineAccounts.js');
 
 const { answerLoginCaptcha, loginThroughUi } = createRequire(import.meta.url)('../answerLoginCaptcha.js');
@@ -42,6 +43,9 @@ function fail(actual) {
 }
 function blocked(actual) {
   return { status: 'Blocked', actual: String(actual).slice(0, 500) };
+}
+function notRun(actual) {
+  return { status: 'Not Run', actual: String(actual).slice(0, 500) };
 }
 
 async function uiLogin(page, email) {
@@ -705,6 +709,9 @@ async function handleGeneric(tc, pages) {
 
 async function executeCase(tc, pages) {
   const id = tc.id || '';
+  // Retired generic rows and manual-only cases never pass on a page load.
+  const manualOnly = manualOnlyReason(id);
+  if (manualOnly) return notRun(manualOnly);
   try {
     if (id.startsWith('TC-01-') || /auth|sign|login|register|password|session|xss|captcha/i.test(`${tc.module} ${tc.feature} ${tc.title}`)) {
       const r = await handleAuth(tc, pages);
