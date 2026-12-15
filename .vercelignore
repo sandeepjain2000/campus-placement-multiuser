@@ -20,3 +20,4 @@ alias-college-gmail-internsafar-aws-apply.bat
 scripts/alias-college-gmail-internsafar.js
 scripts/pull-aws-database-url-oneoff.ps1
 scripts/rewrite-aws-db-host-public.js
+.local

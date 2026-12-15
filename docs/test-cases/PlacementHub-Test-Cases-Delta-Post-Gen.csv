@@ -81,7 +81,7 @@ TC-D05-001,05 Developer Unlock,Show password,Internal tools unlock page has show
 3. Click eye icon
 4. Click again",Password revealed as text then masked again; aria-label updates Show/Hide,Matches login page Eye/EyeOff pattern,Candidate,
 TC-D05-002,05 Developer Unlock,Unlock,Correct team password unlocks and navigates to developer notes,P0,Functional,Public / team,Known developer notes password,"1. Enter correct password
-2. Click Unlock",Full navigation to /developer (or from= target); subsequent visit allowed via cookie,Wolfe123@# / env override per team docs,Manual,
+2. Click Unlock",Full navigation to /developer (or from= target); subsequent visit allowed via cookie,"Password: local file .local/dev-notes-password.txt (gitignored, not on GitHub). Env override: DEVELOPER_NOTES_PASSWORD",Manual,
 TC-D05-003,05 Developer Unlock,Unlock,Wrong password shows error and does not grant access,P0,Negative,Public / team,None,"1. Enter wrong password
 2. Submit
 3. Open /developer",Incorrect password message; /developer still gated to unlock,,Manual,

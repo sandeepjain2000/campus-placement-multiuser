@@ -2,6 +2,12 @@
 
 Changes to this folder, not to the product.
 
+## 2026-12-11
+
+- Logged PH-QA-02 in `09-work/project-health/Known Gaps.md`: the 297 generic rows were removed from the main test workbook (42 concrete manual cases added, 568 → 313); still open: specific cases that pass on a page load, and cases expecting CGPA/backlog/season rules to block applying.
+- Repo cleanup on GitHub main: developer notes password removed from source and test files (PH-SEC-01); `backups/`, the nested `internship-portal/`, `PlacementHub-Test-Cases - Copy.xlsx` and `PlacementHub-Manual-Test-Set.xlsx` untracked (kept on disk, gitignored); TC-24-004 retired; TC-ET-06-001 no longer names the email provider. Logged PH-QA-01 (two Delta cases use core accounts).
+- `08-quality/README.md`: owner rule for test data on Vercel (keep the demo data; a test run removes only what it created).
+
 ## 2026-11-24
 
 - Added and executed work folder `09-work/2026-11-24-proxy-login-push/` — GitHub `0189596` Super Admin proxy login + AWS Path B + additive migration **118** (no account blank-fill). Rollback `~/placementhub-old-20261124-0432`. InternSafar PID unchanged.

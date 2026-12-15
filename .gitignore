@@ -121,3 +121,16 @@ scripts/rewrite-aws-db-host-public.js
 
 .vercel
 .env*
+# Local-only folders (not part of Placement Hub on GitHub)
+/backups/
+/internship-portal/
+.vercel
+.env*
+
+# Local-only test-case files (kept on disk, not on GitHub) - 2026-12-15
+/docs/test-cases/PlacementHub-Test-Cases - Copy.xlsx
+/docs/test-cases/PlacementHub-Manual-Test-Set.xlsx
+# Local secrets read at run time (e.g. developer notes password: .local/dev-notes-password.txt)
+/.local/
+# Python caches
+__pycache__/

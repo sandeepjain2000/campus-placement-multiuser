@@ -11,7 +11,13 @@ import { createRequire } from 'node:module';
 import { qaAccountPassword } from '../qaAccountPassword.js';
 
 const { answerLoginCaptcha, loginThroughUi } = createRequire(import.meta.url)('../answerLoginCaptcha.js');
-import { DEV_NOTES_PASSWORD } from '../../src/lib/developerNotesPassword.js';
+import { DEV_NOTES_PASSWORD_FILE, resolveDevNotesPassword } from '../../src/lib/developerNotesPassword.js';
+
+// Not in source: env DEVELOPER_NOTES_PASSWORD, else the gitignored .local/dev-notes-password.txt.
+const DEV_NOTES_PASSWORD = resolveDevNotesPassword();
+if (!DEV_NOTES_PASSWORD) {
+  console.warn(`Developer notes password not set: add DEVELOPER_NOTES_PASSWORD or ${DEV_NOTES_PASSWORD_FILE}. TC-D05-002 will fail.`);
+}
 import { FEATURE_IDEA_TOPICS } from '../../src/lib/featureIdeas.js';
 import { Client } from 'pg';
 const { genuineAccount } = createRequire(import.meta.url)('../genuineAccounts.js');

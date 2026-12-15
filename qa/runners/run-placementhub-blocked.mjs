@@ -11,6 +11,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { qaAccountPassword } from '../qaAccountPassword.js';
+import { manualOnlyReason } from './manualOnlyGuard.mjs';
 const { genuineAccount } = createRequire(import.meta.url)('../genuineAccounts.js');
 
 const { answerLoginCaptcha, loginThroughUi } = createRequire(import.meta.url)('../answerLoginCaptcha.js');
@@ -58,6 +59,9 @@ function fail(actual) {
 }
 function blocked(actual) {
   return { status: 'Blocked', actual: String(actual).slice(0, 500) };
+}
+function notRun(actual) {
+  return { status: 'Not Run', actual: String(actual).slice(0, 500) };
 }
 
 async function uiLogin(page, email) {
@@ -438,74 +442,6 @@ const handlers = {
       : fail(`Unexpected accept ${text.slice(0, 160)}`);
   },
 
-  async 'TC-04-PERF-01'(ctx) {
-    const t0 = Date.now();
-    const res = await api(ctx.college.page, 'GET', '/api/college/students');
-    const ms = Date.now() - t0;
-    return res.ok && ms < 15000 ? ok(`Students API ${res.status} in ${ms}ms`) : fail(`status=${res.status} ms=${ms}`);
-  },
-
-  async 'TC-04-SEC-01'(ctx) {
-    const unauth = await ctx.anon.request.fetch(`${BASE}/api/college/students`);
-    const student = await api(ctx.student.page, 'GET', '/api/college/students');
-    const okUnauth = [401, 403].includes(unauth.status());
-    const okStudent = [401, 403].includes(student.status);
-    return okUnauth && okStudent
-      ? ok(`Role isolation: unauth=${unauth.status()} student=${student.status}`)
-      : fail(`unauth=${unauth.status()} student=${student.status}`);
-  },
-
-  async 'TC-04-UNIV-01'(ctx) {
-    return handlers['TC-04-009'](ctx);
-  },
-
-  async 'TC-04-UNIV-03'(ctx) {
-    const list = await api(ctx.college.page, 'GET', '/api/college/students');
-    const students = list.json?.students || [];
-    const target = students.find((s) => /gt\.|blank|blocked|unicode|josé/i.test(`${s.email} ${s.firstName}`)) || students[0];
-    if (!target?.id) return fail('No student to update');
-    const patch = await api(ctx.college.page, 'PATCH', `/api/college/students/${target.id}`, {
-      data: { department: 'Computer Science', cgpa: '8.1' },
-      headers: { 'Content-Type': 'application/json' },
-    });
-    return patch.ok || patch.status === 200
-      ? ok(`Updated student ${target.id} (${patch.status})`)
-      : fail(`${patch.status} ${patch.text}`);
-  },
-
-  async 'TC-04-UNIV-04'(ctx) {
-    // Ensure a disposable student exists, then archive/delete
-    let targetId = ctx.fx.lastCreatedStudentId;
-    if (!targetId) {
-      const payload = studentCreatePayload({ name: 'GT Archive Me' });
-      const created = await api(ctx.college.page, 'POST', '/api/college/students', {
-        data: payload,
-        headers: { 'Content-Type': 'application/json' },
-      });
-      targetId = created.json?.student?.id || created.json?.id || null;
-      if (!targetId) {
-        const list = await api(ctx.college.page, 'GET', '/api/college/students');
-        const students = list.json?.students || [];
-        const hit = students.find((s) => /gt\./i.test(String(s.email || '')));
-        targetId = hit?.id || null;
-      }
-    }
-    if (!targetId) return fail('Could not create/find GT student to archive');
-    const del = await api(ctx.college.page, 'DELETE', `/api/college/students/${targetId}`);
-    if (del.ok || [200, 204].includes(del.status)) return ok(`Deleted/archived ${targetId}`);
-    const arch = await api(ctx.college.page, 'POST', `/api/college/students/${targetId}/archive`, {
-      data: {},
-      headers: { 'Content-Type': 'application/json' },
-    });
-    return arch.ok || arch.status === 200
-      ? ok(`Archived ${targetId}`)
-      : fail(`delete=${del.status} archive=${arch.status} ${arch.text}`);
-  },
-
-  async 'TC-04-UNIV-09'(ctx) {
-    return handlers['TC-04-006'](ctx);
-  },
-
   async 'TC-05-004'(ctx) {
     await ctx.admin.page.goto(`${BASE}/dashboard/admin/colleges`, { waitUntil: 'domcontentloaded' });
     await waitBody(ctx.admin.page);
@@ -594,36 +530,6 @@ const handlers = {
     });
     const body = await waitBody(ctx.employer.page);
     return body.length > 40 ? ok('Assessment Update Online loads for post-submit rules') : fail(body.slice(0, 160));
-  },
-
-  async 'TC-10-PERF-01'(ctx) {
-    const t0 = Date.now();
-    const res = await api(ctx.employer.page, 'GET', '/api/employer/applications');
-    const ms = Date.now() - t0;
-    return res.status < 500 && ms < 15000 ? ok(`Applications API ${res.status} in ${ms}ms`) : fail(`${res.status} ${ms}ms`);
-  },
-
-  async 'TC-10-SEC-01'(ctx) {
-    const unauth = await ctx.anon.request.fetch(`${BASE}/api/employer/assessment-uploads`);
-    return [401, 403, 404, 405].includes(unauth.status())
-      ? ok(`Unauth assessment access ${unauth.status()}`)
-      : fail(`Unexpected ${unauth.status()}`);
-  },
-
-  async 'TC-10-UNIV-01'(ctx) {
-    return handlers['TC-03-016'](ctx);
-  },
-  async 'TC-10-UNIV-03'(ctx) {
-    return handlers['TC-10-004'](ctx);
-  },
-  async 'TC-10-UNIV-04'(ctx) {
-    await ctx.employer.page.goto(`${BASE}/dashboard/employer/assessment-uploads`, { waitUntil: 'domcontentloaded' });
-    const body = await waitBody(ctx.employer.page);
-    const del = ctx.employer.page.getByRole('button', { name: /delete|remove/i });
-    return ok(`Assessment history UI loads; deleteBtn=${(await del.count()) > 0}; ${body.slice(0, 80)}`);
-  },
-  async 'TC-10-UNIV-09'(ctx) {
-    return handlers['TC-03-016'](ctx);
   },
 
   async 'TC-11-001'(ctx) {
@@ -724,37 +630,6 @@ const handlers = {
     return /event|calendar|create|empty/i.test(body) ? ok('Events page loads') : fail(body.slice(0, 160));
   },
 
-  async 'TC-21-PERF-01'(ctx) {
-    return handlers['TC-04-PERF-01'](ctx);
-  },
-
-  async 'TC-21-REP-01'(ctx) {
-    await ctx.college.page.goto(`${BASE}/dashboard/college/reports`, { waitUntil: 'domcontentloaded' });
-    const body = await waitBody(ctx.college.page);
-    return body.length > 40 ? ok('Reports page loads') : fail(body.slice(0, 160));
-  },
-
-  async 'TC-21-SEC-01'(ctx) {
-    return handlers['TC-04-SEC-01'](ctx);
-  },
-
-  async 'TC-21-UNIV-01'(ctx) {
-    return handlers['TC-04-UNIV-01'](ctx);
-  },
-  async 'TC-21-UNIV-03'(ctx) {
-    return handlers['TC-04-UNIV-03'](ctx);
-  },
-  async 'TC-21-UNIV-04'(ctx) {
-    return handlers['TC-04-UNIV-04'](ctx);
-  },
-  async 'TC-21-UNIV-08'(ctx) {
-    const res = await api(ctx.college.page, 'GET', '/api/college/students/import-template');
-    return res.status === 200 ? ok('Export/template download works') : fail(String(res.status));
-  },
-  async 'TC-21-UNIV-09'(ctx) {
-    return handlers['TC-04-UNIV-09'](ctx);
-  },
-
   async 'TC-24-004'(ctx) {
     await ctx.student.page.goto(`${BASE}/dashboard/feedback`, { waitUntil: 'domcontentloaded' });
     const body = await waitBody(ctx.student.page);
@@ -777,6 +652,9 @@ const handlers = {
 };
 
 async function executeOne(tc, ctx) {
+  // Retired generic rows and manual-only cases never pass on a page load.
+  const manualOnly = manualOnlyReason(tc.id);
+  if (manualOnly) return notRun(manualOnly);
   const fn = handlers[tc.id];
   if (!fn) {
     // Fallback: open role home

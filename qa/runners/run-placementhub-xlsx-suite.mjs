@@ -16,6 +16,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { qaAccountPassword } from '../qaAccountPassword.js';
+import { manualOnlyReason } from './manualOnlyGuard.mjs';
 
 const require = createRequire(import.meta.url);
 const { genuineAccount } = require('../genuineAccounts.js');
@@ -442,6 +443,10 @@ function mapCase(tc, evidence) {
   const role = roleKeyFromRoles(tc.roles);
   const blob = `${tc.feature} ${tc.title} ${tc.steps} ${tc.expected}`.toLowerCase();
   const executedAt = new Date().toISOString();
+
+  // Retired generic rows and manual-only cases never pass on a page load.
+  const manualOnly = manualOnlyReason(tc.id);
+  if (manualOnly) return result(tc, 'Not Run', manualOnly, executedAt);
 
   const outdated = {
     'TC-01-022':
