@@ -1,43 +1,96 @@
 # Placement Hub — Project Cortex
 
-This folder is the AI project map for **Placement Hub** (`campus-placement-multiuser`). It follows the same shape as the InternSafar Cortex plan: one project, numbered folders, live code wins, and a deny-list for secrets.
+This folder is the **AI project-context pack** for **Placement Hub** (`campus-placement-multiuser`). It follows the InternSafar context-pack layout: one index, one folder map, and one domain file per area. It is plain markdown in the repo.
 
-It is not the application. It is not InternSafar’s `docs/ai-context/` pack. InternSafar stays in the sibling `internship-portal` repo.
+It is **not** the application source. It is a map so an AI or a person can orient quickly, then open the real files.
 
 | Property | Value |
 |----------|--------|
 | Lives at | `campus-placement-multiuser/docs/project-cortex/` |
+| Handoff zip | `campus-placement-multiuser/docs/placementhub-project-cortex.zip` (rebuild after pack edits — see `CONTEXT_UPDATE.md`) |
+| Git | Tracked with this app. Safe to push only while it contains no secret values |
 | App to edit | `campus-placement-multiuser/` |
 | Do not edit | `campus-placement-multiuser/internship-portal/` (frozen nested InternSafar copy) |
-| Git | Tracked with this app. Safe to push only while it contains no secret values |
 | Built | 2026-10-19 |
+| Last pack refresh | 2026-12-23 (restructured to the InternSafar layout; today's product changes recorded) |
 
-## Read order
+## Read order (every non-trivial task)
 
 ```text
-README.md
-  → PROJECT_INDEX.md
-  → the one numbered folder the task needs
-  → live source under src/, db/, qa/
+README.md  (you are here)
+  → PROJECT_INDEX.md          # what the product is + hard rules
+  → FOLDER_STRUCTURE.md       # where files live
+  → domains/<one domain>.md   # only the active area
+  → open live source under src/, db/, qa/, scripts/
+  → SKILLS_MAP.md only if the task type needs a skill
 ```
 
-Do not load every folder up front.
+Do **not** load every domain file or every skill up front.
 
-## Folder map
+```mermaid
+flowchart TD
+  R[README.md] --> I[PROJECT_INDEX.md]
+  I --> F[FOLDER_STRUCTURE.md]
+  F --> D[domains/ one domain]
+  D --> S[Live source]
+  I --> ST[STATUS.md]
+  I --> DEC[DECISIONS.md]
+  I --> W[work/]
+  D --> FR[Folder README.md]
+  FR --> S
+```
 
-| Path | Purpose |
+## File map
+
+| File | Purpose |
 |------|---------|
-| `01-product/` | What the product is and who uses it |
-| `02-architecture/` | Stack and environment split |
-| `03-codebase/` | Where files live |
-| `04-contracts/` | Route and API inventories, when one exists |
-| `05-decisions/` | Locked choices |
-| `06-workflows/` | How to change docs and code |
-| `07-operations/` | Deploy and rollback. Today’s AWS plan is here |
-| `08-quality/` | Testing pointers |
-| `09-work/` | Dated health notes and one folder per piece of work |
-| `skills/` | Which skills to open |
+| `PROJECT_INDEX.md` | Product map, stack, domains, hard constraints |
+| `STATUS.md` | Current deploy and migration state |
+| `CHANGELOG.md` | Changes to this pack |
+| `FOLDER_STRUCTURE.md` | Important folder/route tree |
+| `RELATED_WORKSPACE.md` | Sibling folders outside the app |
+| `SKILLS_MAP.md` | Which local skill to open |
+| `DECISIONS.md` | Stable confirmed decisions |
+| `CONTEXT_UPDATE.md` | When to refresh this pack |
+| `AGENTS.md` | Cortex rules and deny-list |
+| `domains/*.md` | Auth, DB, roles, UI, workflow, deploy, testing, AI |
+| `workflows/*.md` | Development and database-change procedures |
+| `work/` | Dated work plans and Known Gaps |
 | `templates/` | Shape of a new work folder |
+
+### Domains
+
+| Domain | File |
+|--------|------|
+| Product | `domains/product.md` |
+| Authentication and access | `domains/auth.md` |
+| Database | `domains/database.md` |
+| Student and alumni | `domains/student.md` |
+| Employer | `domains/employer.md` |
+| College | `domains/college.md` |
+| Super admin | `domains/superadmin.md` |
+| Placement workflow | `domains/workflow-core.md` |
+| UI / UX | `domains/ui-ux.md` |
+| Integrations | `domains/integrations.md` |
+| AI opportunity search | `domains/ai-opportunity-search.md` |
+| Resume Strength Review | `domains/resume-strength-review.md` |
+| Suggest Skills | `domains/skill-suggest.md` |
+| Help Chat | `domains/help-chat.md` |
+| API contracts | `domains/api-contracts.md` |
+| Stack and environments | `domains/stack-and-environments.md` |
+| Deployment | `domains/deployment.md` |
+| Push checklist | `domains/push-checklist.md` |
+| Testing | `domains/testing.md`, `domains/testing-case-map.md` |
+
+The old numbered folders (`01-product/` … `09-work/`, `skills/`) are redirect stubs.
+
+## Source-of-truth order
+
+1. Live source / config / migrations under `campus-placement-multiuser/`
+2. Approved repo docs (`AGENTS.md`, `README.md`)
+3. Matching skill under `.agents/skills/`
+4. This pack
+5. Inference (last; never invent tables, roles, or status enums)
 
 ## Secrets
 

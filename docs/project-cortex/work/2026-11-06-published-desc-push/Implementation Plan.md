@@ -2,7 +2,7 @@
 
 Status: **AWS executed 2026-11-06** (see `Implementation Log.md`). No schema. Vercel not executed.
 
-Related: `07-operations/deployment.md`, `09-work/2026-11-02-env-sync-push/` (last AWS execute), hard constraints in `PROJECT_INDEX.md`.
+Related: `domains/deployment.md`, `work/2026-11-02-env-sync-push/` (last AWS execute), hard constraints in `PROJECT_INDEX.md`.
 
 Workspace mirror (ops scripts / outputs when executed): `aws deploy/AWS-PUSH-PLAN-2026-11-06-ph.md` and `aws deploy/push-2026-11-06-ph/`.
 
@@ -63,12 +63,12 @@ Out of scope unless the owner asks. Then `deploy.bat` only (`lawcarelegal20-6778
 
 1. Prefer a Placement Hub–scoped pre-change dump / keep prior rollback folder pattern from Nov 2; do not restore whole shared DB (would affect InternSafar).
 2. Pack clean tree at `657ea3e` (or `git log -1` if still that tip). Exclude `.env*`, `node_modules`, `.next`.
-3. Upload to EC2 `13.127.235.165`, extract to staging, copy **live** Placement Hub `.env` into staging.
+3. Upload to EC2 `<ELASTIC_IP>`, extract to staging, copy **live** Placement Hub `.env` into staging.
 4. Build in staging (temporary swap file OK; remove after). Live site stays up.
 5. Swap live Placement Hub folder; restart **`placementhub` only**. Do not restart/stop InternSafar, reboot, or resize.
 6. Smoke: `https://app.placementhub.online/login` 200; InternSafar still 200; PM2 both online, `unstable_restarts` 0.
 7. Product smoke (genuine account only — not the 20 core accounts): Employer → Projects → Edit a **published/approved** competition → change **description only** → Save succeeds. Do not run bounce-causing mail tests.
-8. Log results in this folder’s `Implementation Log.md` and bump `07-operations/deployment.md` “latest AWS” line. Do not commit unless the owner asks.
+8. Log results in this folder’s `Implementation Log.md` and bump `domains/deployment.md` “latest AWS” line. Do not commit unless the owner asks.
 
 ## 6. Rollback
 

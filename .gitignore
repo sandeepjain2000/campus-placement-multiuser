@@ -134,3 +134,12 @@ scripts/rewrite-aws-db-host-public.js
 /.local/
 # Python caches
 __pycache__/
+# Local QA screenshots and stray root files (kept on disk, not on GitHub)
+/qa/artifacts/
+/skill-suggestions-inline.cjs
+/PlacementHub_AI_Feature_Comparison_P1_P2.xlsx
+# Chat-transcript prompt index: contains secrets, local only
+data/cursor_prompts.sqlite
+
+.vercel
+.env*

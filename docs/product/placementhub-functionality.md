@@ -83,11 +83,14 @@ Students apply from **Browse** screens for formal programs; status is tracked un
 | **Profile & documents** | Academic details, skills, resume and proofs; profile completion guidance |
 | **Discovery** | Browse drives, jobs, internships, projects, hackathons; placement calendar |
 | **Applications** | Apply before deadlines; track status (applied → shortlisted → in progress → selected, etc.) |
+| **Job Tracker** | One view of every application across drives, internships, projects, hackathons and (for alumni) alumni jobs: Active, Incomplete (explicitly saved drafts), Outcomes and Withdrawn, with pending offer or PPO responses flagged. Read-only except Resume and Discard on drafts; withdrawing stays in My Applications |
+| **CV review** | On My CVs, "Review this CV" checks an active PDF/DOCX for best practices, spelling and grammar, and missing details, with issue counts (no score, no rewriting). Check without AI always available; AI checks only when switched on. See 7.3c |
+| **Search** | One box on every browse page: keyword search, or describe what you want (AI interprets longer searches after a one-time notice; results always fall back to keyword search). See 7.3b |
 | **Selection** | My Interviews; view hiring outcomes where exposed |
 | **Offers** | Review and accept/decline per college rules |
 | **Communication** | Clarifications (official Q&A batches); alerts; feedback |
 | **Mentorship** | Post informal mentorship needs (topic, goals, availability); track college approval and employer volunteers |
-| **Compliance** | Eligibility checks (CGPA, backlogs, batch year, deadlines); withdrawal flows |
+| **Compliance** | Eligibility checks (CGPA, backlogs, graduating batch / pass-out year, deadlines); withdrawal flows. A posting's batch year is the year students finish their degree and is matched to the student's graduation year, not the admission year |
 | **Privacy** | My data export (where supported) |
 
 ### 5.2 Employer
@@ -158,7 +161,7 @@ Deployments may skip steps (auto-approved employers) or add steps (extra assessm
 2. **Sign in**, complete **My Profile** and **Documents**.
 3. **Browse** drives, internships, jobs, projects, or hackathons; use **Placement calendar** for dates.
 4. **Apply** before each deadline; eligibility enforced (CGPA, backlogs, batch, deadline; branch matching is display-only until taxonomy ships).
-5. Track **My Applications**; respond to **My Interviews** and **Alerts**.
+5. Track **My Applications** or the **Job Tracker**; respond to **My Interviews** and **Alerts**. Use **Save draft** in the apply dialog to finish an application later (it appears under the tracker's Incomplete tab and is not an application until submitted).
 6. Read **Clarifications** from the placement committee.
 7. Act on **My Offers** per institute policy.
 
@@ -250,6 +253,40 @@ flowchart LR
 - College **approves** the drive; students **register/apply**.
 - Drive lifecycle includes scheduled, in progress, completed; venue warnings surface when date is near and venue unconfirmed.
 
+### 7.3a Job Tracker
+
+Student and alumni page at `/dashboard/student/tracker` (menu: My Applications, first item). API: `GET /api/student/job-tracker` (read-only). Drafts: `POST /api/student/application-drafts` and `DELETE /api/student/application-drafts/[id]`; table `student_application_drafts` (migration 120).
+
+- **Views by status:** applied is *Awaiting review* and shortlisted / in progress / on hold are *In progress* (both under Active); selected and rejected are Outcomes; withdrawn is its own view. Each application appears once.
+- **Selected** shows the formal offer state from the `offers` table, because accepting, declining or expiry of an offer does not change the application status.
+- **Needs your action** means a pending offer that has not passed its deadline, or an internship PPO waiting for the student. Responding uses the existing My Offers and PPO pages. No reminders are sent.
+- **Drafts** are created only by Save draft. They are not applications, are invisible to employers and colleges, and are removed after a successful submit through the existing apply endpoints. There is no expiry.
+- **Withdrawn** shows who withdrew only where the stored data identifies it (student, or employer withdrawing the posting); otherwise plain Withdrawn. The tracker has no Withdraw action and no status-change history.
+
+### 7.3b Opportunity search (keyword and AI)
+
+One search box on Drives, Internships, Alumni Jobs, Projects and Hackathons. Interpret API: `POST /api/student/opportunity-search/interpret` (body: page and typed text only). Operations note: `docs/project-cortex/domains/ai-opportunity-search.md`.
+
+- **Local first:** keyword search, pay, date, eligibility and mode words are understood in the browser and filter the list the page already loaded. With an empty box the page behaves exactly as before.
+- **AI only on a longer, descriptive submit**, after a one-time notice that names the provider (DeepSeek). Only the typed text is sent; no user id, profile or résumé. The model returns criteria; it never sees, ranks or writes postings. A fixed scorer ranks the page's own list.
+- **Shown to the student:** criteria chips (removable), a "Not applied" note for anything the page cannot filter on, and "Best match" as a sort while a search is active.
+- **Safe failure:** rate limit (10 per user per minute), timeout, cancel or a disabled service all fall back to keyword results. Kill switch: `AI_SEARCH_ENABLED=false`; no key means keyword-only.
+- **Alumni pay:** alumni salary is annual CTC and is labelled per year. Searches such as "over 8 LPA", "6-10 LPA" or "at least ₹50,000 per month" (converted to per year) filter Alumni Jobs by pay. A band counts if any part of it meets the figure. "More than" and "under" exclude the figure itself; "at least" and "up to" include it. Jobs without a salary are left out and can be included again. A bare figure with no unit or period ("over 50k") shows "Not applied: pay".
+
+### 7.3c CV review (AI Resume Strength Review)
+
+Students and alumni, on My CVs, per active PDF or DOCX CV. Routes: `POST /api/student/cv-review/[cvId]` (body: `stage: 'local' | 'ai'`, `noticeVersion`; legacy `useAi` is mapped) and `GET /api/student/cv-review/[cvId]` (opens the stored latest review). Operations note: `docs/project-cortex/domains/resume-strength-review.md`. Both switches are off by default (`RESUME_REVIEW_ENABLED`, `RESUME_REVIEW_AI_ENABLED`).
+
+- **On demand only:** nothing runs on upload or page load. The dialog shows the notice first; Cancel sends nothing.
+- **Check without AI:** local checks on the server (contact details, education, experience of any kind, skills, length, date styles, repeated lines, headings). Fair to freshers: projects, internships, hackathons and volunteering count as experience; CGPA, LinkedIn, GitHub and certifications are never required.
+- **With AI (when enabled):** personal identifiers and the student's college are removed first (best effort, not anonymisation); the reply is validated (exact quotes, allowed types, term allow-list, mixed spelling only when both styles appear, no rewritten sentences) before display, and labelled as AI-assisted.
+- **Honest coverage:** "No issues found" only when everything was read and every check ran; otherwise "No issues found in the part we could read", "No issues found by the checks that ran" or "Could not check".
+- **Replace CV (2026-12-16):** "Replace CV" on each active CV in My CVs and "Upload revised CV" in the review dialog use one endpoint, `POST /api/student/cv-replace/[id]`. The replacement is a new CV row with the same label and default status; the old row is archived in the same transaction, so applications already submitted (which reference the CV row) keep the original file for employers and the college. The old CV's stored review is deleted, unsubmitted drafts move to the new CV, the profile résumé follows the default, and the college Verified badge is cleared (as on every upload). A per-CV college verification starts again for the new file. A byte-identical file changes nothing. Same validation as upload (PDF/DOC/DOCX, 5 MB, magic bytes).
+- **One AI review per CV version:** a second AI-assisted review of the same CV is refused (`ai_already_reviewed`) before any file is read; uploading a revised CV gives a fresh standard and AI review.
+- **Local first:** PlacementHub's own checks run first; "Enhance review with AI" is a separate step with its own consent panel, shown every time.
+- **Limits:** separate allowances per student, set in SuperAdmin → CV review: local 10 per hour / 30 per day, AI 5 per hour / 15 per day by default. No in-memory reuse; each new review reads the file again.
+- **Stored latest review (`student_cv_reviews`, one row per CV):** kept while the CV is active, with no expiry and no scheduled clean-up (product retention decision 2026-12-16, not a legal-compliance confirmation). Re-review updates the same row (local part replaced, latest completed AI part kept; a new AI review replaces the AI part). Archiving the CV deletes the review in the same transaction. College archive of a student keeps the reviews (the student is blocked) and SuperAdmin restore brings them back. Permanent deletion of the student cascades.
+
 ### 7.4 FCFS (first-come-first-served)
 
 When enabled in college settings, the **first employer to confirm** a student on a track (internship, placement, jobs) blocks other employers from selecting that student on the same track for that campus. **Unavailable (FCFS)** on the employer menu lists students already claimed.
@@ -321,6 +358,7 @@ These share the same tenant and partnership model as hiring but do not replace t
 - Employers post **alumni jobs** (lateral roles).
 - Alumni-flagged students browse **Alumni Jobs** instead of campus placement drives.
 - Separate application tabs and interview flows where configured.
+- The **Job Tracker** shows alumni job applications (and saved drafts) the same way it shows campus applications for students; alumni never see drives or campus programs there.
 - **Alumni Job Assessment Online** on employer menu for alumni hiring updates.
 
 ---

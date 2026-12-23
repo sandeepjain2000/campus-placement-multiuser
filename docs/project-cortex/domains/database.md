@@ -1,0 +1,129 @@
+# Domain: Database
+
+## Responsibility
+
+PostgreSQL schema, migrations, seeds, and which database has which migration.
+
+## Central sources
+
+| Path | Role |
+|------|------|
+| `src/lib/db.js` | `pg` pool: `query`, `getClient`, `transaction`. Pool max 1 on serverless, 20 otherwise |
+| `src/lib/pgSsl.js` | SSL options |
+| `db/schema.sql` | Base schema. Not complete |
+| `db/migrations/` | Numbered changes `002`–`124` |
+| `scripts/db_exec_sql_file.js` | Applies one SQL file in one transaction |
+| `docs/help/developer/database-schema.md` | Generated full schema (`npm run db:generate-docs`) |
+
+## Environments ↔ database
+
+| Database | Used by | Migration state (recorded 2026-12-23) |
+|---|---|---|
+| Supabase (shared) | Local dev **and** Vercel | Through 123; 124 not recorded |
+| AWS RDS (shared server with InternSafar; PH tables plain names, IP tables `ip_` / `ism_`) | `app.placementhub.online` | Through 119 |
+
+A migration or seed run locally changes Vercel's data at once. Never restore a whole-database snapshot on AWS: it would roll InternSafar back too.
+
+## Core relationships
+
+```mermaid
+erDiagram
+  tenants ||--o{ users : employs
+  users ||--o| student_profiles : has
+  users ||--o| employer_profiles : has
+  employer_profiles ||--o{ employer_approvals : "tie-up"
+  tenants ||--o{ employer_approvals : approves
+  employer_profiles ||--o{ job_postings : posts
+  job_postings ||--o{ job_posting_visibility : "per campus"
+  tenants ||--o{ job_posting_visibility : approves
+  student_profiles ||--o{ applications : submits
+  student_profiles ||--o{ program_applications : submits
+  placement_drives ||--o{ applications : receives
+  job_postings ||--o{ program_applications : receives
+  applications ||--o{ offers : leads_to
+  student_profiles ||--o{ student_cvs : owns
+  student_cvs ||--o| student_cv_reviews : reviewed
+```
+
+## Core tables (by area)
+
+| Area | Tables |
+|---|---|
+| Accounts | `users` (role, `is_active`, `email_verified_at`, `registration_approved_at`, `registration_rejected_at`, `communication_email`), `tenants`, `student_profiles`, `employer_profiles` |
+| Partnerships & postings | `employer_approvals`, `job_postings`, `job_posting_visibility` (`college_status`), `placement_drives` |
+| Applying | `applications`, `program_applications`, `student_application_drafts` (120), `student_cvs` (099), `student_cv_reviews` (121) |
+| Outcomes | `offers` (`is_latest`), hiring results, `employer_assessment_*` |
+| Academic | `taxonomy_*` (096), `tenant_academic_years` |
+| Platform | `platform_settings` (JSON namespaces), `menu_highlight_config` (118), `system_email_templates` (+ versions, 116), `notifications`, `documentation_help_chunks`, `feature_ideas`, `user_data_exports`, `login_support_messages`, `marketplace_*` (108) |
+| Logs | `platform_error_logs`, `mail_delivery_logs`, audit log tables |
+
+## Migration eras
+
+| Range | Theme |
+|-------|-------|
+| 002–017 | Feedback, group tenants, visibility, calendar, sponsorships, platform settings |
+| 018–060 | Offers `is_latest`, mail logs, student profile sections, academic years |
+| 061–089 | Login support, college approval of postings, assessments, alumni jobs, offer templates |
+| 090–116 | Internship outcomes, taxonomy, CVs, placement committee, rollover, marketplace, email template versions |
+| 117–124 | Project attachments, menu highlight, approval timestamp, drafts, CV reviews, gender |
+
+### Notable recent migrations
+
+| # | File | What | Shared DB | AWS |
+|---|------|------|-----------|-----|
+| 117 | `project_attachments` | Project files | applied | applied |
+| 118 | `menu_highlight_config` | Menu highlighting | applied | applied |
+| 119 | `registration_approved_at` | Approval timestamp + trigger | applied | applied |
+| 120 | `student_application_drafts` | Saved apply drafts | applied | **not applied** |
+| 121 | `student_cv_reviews` | Stored CV review. Guarded 2026-12-23 if `expires_at` is already gone | applied 2026-12-16 | **not applied** |
+| 122 | `cv_reviews_expiry_nullable` | Retention step 1. Guarded the same way | applied 2026-12-16 | **not applied** |
+| 123 | `post-deploy/123_drop_cv_reviews_expires_at.sql` | Retention step 2, post-deploy only | applied 2026-12-18 | **not applied** |
+| 124 | `student_gender_canonical` | One stored gender form + CHECK | **not recorded** | **not applied** |
+
+**062** (`062_reset_all_passwords_admin123.sql`) was retired on 2026-12-23. It is now a no-op. The `db:reset-passwords` npm script was removed.
+
+Two files share `087` and two share `088`. Apply both of each.
+
+### Migration order for CV review retention
+
+```mermaid
+flowchart LR
+  M121[121 create student_cv_reviews] --> M122[122 expiry nullable]
+  M122 --> Code[Deploy code that ignores expires_at]
+  Code --> Verify[Verify My CVs]
+  Verify --> M123[post-deploy/123 drop expires_at]
+```
+
+### Blank-fill (not grandfather flags)
+
+New columns blank on old rows: one-time fill with values that keep today's behaviour. Do not invent a second status system. Migration 119 used a temporary fill (39 shared / 8 AWS rows).
+
+## Status values
+
+| Column | Values |
+|--------|--------|
+| `users.role` | `super_admin`, `college_admin`, `placement_committee`, `employer`, `student` |
+| Application status | `applied`, `shortlisted`, `in_progress`, `on_hold`, `selected`, `rejected`, `withdrawn` |
+| Offer status (normalised) | `pending`, `accepted`, `rejected`, `expired`, `revoked` (`offerStatusNormalize.js`) |
+| Hiring result | Applied, Not Applied, Shortlist, Reject, Select, Decline, Withdraw (`hiringResult.js`) |
+| `job_posting_visibility.college_status` | `pending` on insert; college approves |
+| Student gender (124) | `male`, `female`, `other`, `prefer_not_to_say`, or NULL |
+
+Application outcomes that the status column cannot store are markers in `applications.notes` / `program_applications.notes` (`applicationOutcome.js`, 2026-12-23).
+
+## Constraints
+
+- **No migration table.** Status per database is recorded by hand here and in `db/migrations/README.md`.
+- Apply with `node scripts/db_exec_sql_file.js <file>`.
+- Destructive change = post-deploy step after the new code is verified.
+- Code reading a new column must work while it is missing on the other database.
+- Tenant scoping is done in SQL by the server-resolved tenant id.
+- Do not run `supabase db push` against the shared database.
+
+## Related domains
+
+Auth, workflow-core, deployment.
+
+## Inspect before modifying
+
+`db/migrations/`, `src/lib/db.js`, and the route that reads the changed column.

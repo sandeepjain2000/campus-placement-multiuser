@@ -1,6 +1,25 @@
-# AWS first-time setup — plan for 2026-10-19
+# Domain: Deployment
 
-Status: **server setup finished on 2026-10-21, public address still waiting.** The runnable steps are the Word guide. HTTPS is not on yet. Add the Namecheap A record for host `app` only, then issue the subdomain certificate. Do not change `@` or `www`.
+## Responsibility
+
+AWS setup and every push since, and Vercel deploy rules.
+
+## Central sources
+
+| Path | Role |
+|------|------|
+| `deploy.bat` | Vercel deploy |
+| `push-vercel-env.ps1` | Vercel env values |
+| `STATUS.md` | Current versions on each host |
+| `domains/push-checklist.md` | What must ship with the next push |
+
+## Confirmed behaviour
+
+AWS first-time setup — plan for 2026-10-19.
+
+Current state is in `STATUS.md`: AWS live on `6410734` (2026-12-08); Vercel working-tree deploy 2026-12-23.
+
+Historical first-time note: **server setup finished on 2026-10-21.** The runnable steps are the Word guide. Do not change `@` or `www`.
 
 ## What must stay up
 
@@ -81,25 +100,27 @@ PlacementHub and InternSafar deploy to different Vercel accounts. A GitHub push 
 
 Run `deploy.bat` in this folder. It reads `.env.vercel.local` and deploys as `lawcarelegal20-6778`. Do not run `vercel` yourself, and do not keep or read `.vercel\project.json`. InternSafar uses the sibling folder’s `deploy.bat` and the account `placementhubsupport-7197`.
 
+**Env values on Vercel (2026-12-14):** do not add them in the dashboard. Put the keys in `.env.vercel.production.local` (gitignored), run `push-vercel-env.ps1` in this folder (same token, account and project checks as `deploy.bat`; prints names only), then run `deploy.bat`. Steps: `ai-opportunity-search.md` → "Vercel env values".
+
 `/` opens the sign-in page on AWS, Vercel, and local. The old Vercel demo landing is saved at `saved-demo-landing/page.js` and is not served.
 
 ## Next sync push (2026-11-02)
 
-Plan + log: `09-work/2026-11-02-env-sync-push/`.
+Plan + log: `work/2026-11-02-env-sync-push/`.
 
 - **AWS:** executed 2026-11-02 — commit `4ed6263…`, additive `project_attachments` (`117`), no account backfill. Old app: `~/placementhub-old-20261102-1206`.
 - **Vercel:** not executed in that pass. Still use `deploy.bat` only when the owner asks.
 
 ## AWS app push (2026-11-06) — executed
 
-Plan + log: `09-work/2026-11-06-published-desc-push/` (+ workspace `aws deploy/AWS-PUSH-PLAN-2026-11-06-ph.md`).
+Plan + log: `work/2026-11-06-published-desc-push/` (+ workspace `aws deploy/AWS-PUSH-PLAN-2026-11-06-ph.md`).
 
 - **AWS:** executed 2026-11-06 — commit `657ea3e` (published description-only save fix). **No schema / no backfill.** Old app: `~/placementhub-old-20261106-1154`.
 - **Vercel:** not executed in that pass.
 
 ## AWS catch-up from Vercel (2026-11-13) — executed
 
-Plan + log: `09-work/2026-11-13-aws-catchup/` (+ workspace `aws deploy/push-2026-11-13-ph/`).
+Plan + log: `work/2026-11-13-aws-catchup/` (+ workspace `aws deploy/push-2026-11-13-ph/`).
 
 - **AWS:** executed 2026-11-13 — app pack of working tree matching Vercel (register/verify/mail, browse-gate messaging, related UI). **No schema / no backfill** (migration tip still `117`). Old app: `~/placementhub-old-20261113-1147`.
 - **Env:** did not copy Vercel `OUTBOUND_EMAIL_OVERRIDE`; AWS `testEnvironment` remains **No**.
@@ -107,7 +128,7 @@ Plan + log: `09-work/2026-11-13-aws-catchup/` (+ workspace `aws deploy/push-2026
 
 ## AWS Active-status + import template (2026-11-14) — executed
 
-Plan + log: `09-work/2026-11-14-active-status-push/` (+ workspace `aws deploy/push-2026-11-14-ph/`).
+Plan + log: `work/2026-11-14-active-status-push/` (+ workspace `aws deploy/push-2026-11-14-ph/`).
 
 - **AWS:** executed 2026-11-14 — git `c988cf2` (college Active vs inactive-admin heal + Pending approval UI + student import template sample). **No schema / no blank-fill.** Old app: `~/placementhub-old-20261114-1137`.
 - **Data:** runtime heal flipped 6 college tenants off when no active college admin (not a schema backfill).
@@ -116,14 +137,14 @@ Plan + log: `09-work/2026-11-14-active-status-push/` (+ workspace `aws deploy/pu
 
 ## AWS CSV Sections ignore + Verified Yes (2026-11-18) — executed
 
-Plan + log: `09-work/2026-11-18-csv-sections-push/` (+ workspace `aws deploy/push-2026-11-18-ph/`).
+Plan + log: `work/2026-11-18-csv-sections-push/` (+ workspace `aws deploy/push-2026-11-18-ph/`).
 
 - **Vercel + AWS:** executed 2026-11-18 — git `02055bf` (ignore Sections on student CSV import; template Verified sample Yes). **No schema / no blank-fill.** Old app: `~/placementhub-old-20261118-0942` (later removed before evening push).
 - **InternSafar:** not restarted (PID unchanged).
 
 ## AWS titles + create attachments (2026-11-18 evening) — executed
 
-Plan + log: `09-work/2026-11-18-titles-attachments-push/` (+ workspace `aws deploy/push-2026-11-18-ph-titles/`).
+Plan + log: `work/2026-11-18-titles-attachments-push/` (+ workspace `aws deploy/push-2026-11-18-ph-titles/`).
 
 - **AWS:** executed 2026-11-18 ~17:48 IST — git `9b4d38d` (truncation title tooltips; project attachments on create). **No schema / no blank-fill.**
 - **Disk:** removed older `~/placementhub-old-20261118-0942` before swap; new rollback `~/placementhub-old-20261118-1218` only.
@@ -131,7 +152,7 @@ Plan + log: `09-work/2026-11-18-titles-attachments-push/` (+ workspace `aws depl
 
 ## AWS proxy login + menu highlight 118 (2026-11-24) — executed
 
-Plan + log: `09-work/2026-11-24-proxy-login-push/` (+ workspace `aws deploy/push-2026-11-24-ph/` / `AWS-PUSH-PLAN-2026-11-24-ph.md`).
+Plan + log: `work/2026-11-24-proxy-login-push/` (+ workspace `aws deploy/push-2026-11-24-ph/` / `AWS-PUSH-PLAN-2026-11-24-ph.md`).
 
 - **GitHub:** `0189596` Super Admin proxy login (pushed to `main` before AWS).
 - **Schema:** additive **118** `menu_highlight_config` (table was missing on AWS). **No account blank-fill.**
@@ -141,7 +162,7 @@ Plan + log: `09-work/2026-11-24-proxy-login-push/` (+ workspace `aws deploy/push
 
 ## AWS Register in card + SA Students + sort fixes (2026-12-02) — executed
 
-Plan + log: `09-work/2026-12-02-students-register-push/` (+ workspace `aws deploy/push-2026-12-02-ph/` / `AWS-PUSH-PLAN-2026-12-02-ph.md`).
+Plan + log: `work/2026-12-02-students-register-push/` (+ workspace `aws deploy/push-2026-12-02-ph/` / `AWS-PUSH-PLAN-2026-12-02-ph.md`).
 
 - **AWS:** executed 2026-12-02 — git `b11d1dc` (Register link inside login card, Super Admin Students page + API, Newest/Oldest + Name sort wiring, filter menu widen, `createdAt` in list APIs). **No schema / no blank-fill.** Migration tip stays 118. Live AWS DB checked read-only twice (all columns the new code reads exist; 21 active users, 0 unverified).
 - **Rollback:** `~/placementhub-old-20261202-1135` (prior `20261124-0432` kept; disk 64% after, no prune needed).
@@ -152,7 +173,7 @@ Plan + log: `09-work/2026-12-02-students-register-push/` (+ workspace `aws deplo
 
 ## Students server-side pagination (2026-12-02 evening) — executed
 
-Log: `09-work/2026-12-02-students-register-push/Implementation Log.md` (section "Pagination push"). Scripts: workspace `aws deploy/push-2026-12-02-ph-paging/`.
+Log: `work/2026-12-02-students-register-push/Implementation Log.md` (section "Pagination push"). Scripts: workspace `aws deploy/push-2026-12-02-ph-paging/`.
 
 - **Change:** `GET /api/admin/students` takes `page`, `limit` (max 100), `sort`, `collegeId`, `q`; `LIMIT/OFFSET` + separate `COUNT(*)`; returns `{ students, total, totalAll, page, limit, sort, colleges }`. Students page pages on the server (50 per page, Previous/Next); CSV export fetches every page. Replaces the silent `LIMIT 5000`.
 - **Order:** local (build + temp route test, 8/8) → Vercel `deploy.bat` → AWS Path B → GitHub.
@@ -163,7 +184,7 @@ Log: `09-work/2026-12-02-students-register-push/Implementation Log.md` (section 
 
 ## Approval status fix + migration 119 (2026-12-02 / 03) — executed
 
-Log: `09-work/2026-12-02-approval-status/Implementation Log.md`. Plan: workspace `aws deploy/AWS-PUSH-PLAN-2026-12-02-ph-approval-status.md`.
+Log: `work/2026-12-02-approval-status/Implementation Log.md`. Plan: workspace `aws deploy/AWS-PUSH-PLAN-2026-12-02-ph-approval-status.md`.
 
 - **Change:** git `bfc8c0e`. New registrations no longer show "Reactivate"; deactivated accounts no longer show "Pending approval" or appear in Onboard colleges & employers.
 - **Schema:** migration **119** (`users.registration_approved_at` + trigger), additive. **Blank-fill:** local/Vercel 39 rows, AWS 8 rows (active college admins / employers), by a temporary script removed afterwards.
@@ -174,7 +195,7 @@ Log: `09-work/2026-12-02-approval-status/Implementation Log.md`. Plan: workspace
 
 ## CSP + logo rehost security (2026-12-04) — executed
 
-Log: `09-work/2026-12-04-security-csp-logo/Implementation Log.md`. Plan: workspace `aws deploy/AWS-PUSH-PLAN-2026-12-04-ph-security.md`. Scripts: `aws deploy/push-2026-12-04-ph-security/`.
+Log: `work/2026-12-04-security-csp-logo/Implementation Log.md`. Plan: workspace `aws deploy/AWS-PUSH-PLAN-2026-12-04-ph-security.md`. Scripts: `aws deploy/push-2026-12-04-ph-security/`.
 
 - **Change:** git `a6bed5f` (docs tip `f0490e8`). Tight CSP (self + S3 only), HSTS on static, SSRF-safe logo rehost, inline styles → `component-styles.css`.
 - **Schema / backfill: none.** S3 env already present on EC2.
@@ -184,10 +205,18 @@ Log: `09-work/2026-12-04-security-csp-logo/Implementation Log.md`. Plan: workspa
 
 ## Sign-in throttle (2026-12-08) — executed on GitHub, Vercel and AWS
 
-Log: `09-work/2026-12-08-login-throttle/Implementation Log.md`.
+Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 
 - **Change:** git `398670d`. 10 failed sign-ins per email or 50 per IP in 15 minutes pause further attempts for that email or IP. In-memory counts, **no schema change, no backfill**.
 - **Shipped:** GitHub `main`, Vercel (`deploy.bat`) and **AWS Path B** (app swap only, no SQL, no backfill). Packed `6410734` (same code as `398670d`); sha256 `2C4A5853…2962`; live folder equals GitHub HEAD on all 1,250 code files (0 mismatches).
 - **AWS rollback:** `~/placementhub-old-20261208-1050` (newest backup). Removed the two older backups `~/placementhub-old-20261203-1230` and `~/placementhub-old-20261204-1202` and the empty `~/placementhub-new` left by the 4 Dec push. Disk 64% → 56% (13 GB free). InternSafar not restarted (PID `206368`). New PH process logged only the SQLite startup warning.
 - **Unlock any time:** `pm2 restart placementhub` clears all throttle counts (sessions stay signed in).
 - **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
+
+## Job Tracker + AI opportunity search (2026-12-14) — Vercel only
+- **Change:** working tree (uncommitted; GitHub does **not** match Vercel until the owner approves a commit and push). Job Tracker, AI opportunity search, alumni salary label fix (per year).
+- **Env:** `DEEPSEEK_API_KEY` pushed to Vercel Production with `push-vercel-env.ps1` (HTTP 201, confirmed present). Privacy notice and help text approved by the owner the same day.
+- **Schema:** migration `120_student_application_drafts.sql` present on the Supabase database local uses (read-only check, table + 4 indexes). Per the env-sync plan Vercel uses Supabase too; same instance not separately confirmed.
+- **Deploy:** `deploy.bat` (`deploy.ps1`), ready in 4 min, aliased to `https://campus-placement-omega.vercel.app`. `/` and `/login` 200 with the sign-in form, no demo landing; interpret API 401 without sign-in. No `.vercel` folder left.
+- **`.env.local` after deploy:** same 21 names; only `VERCEL_OIDC_TOKEN` changed (backup `.local-secrets/campus-placement-multiuser.env.local.bak-2026-12-14-pre-vercel-env`).
+- **AWS: not done.** Needs the code pack, migration 120 and `DEEPSEEK_API_KEY` in the server env.

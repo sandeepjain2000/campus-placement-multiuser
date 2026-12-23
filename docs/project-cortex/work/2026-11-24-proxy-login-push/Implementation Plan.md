@@ -2,7 +2,7 @@
 
 Status: **executed**. See `Implementation Log.md`.
 
-Related: `07-operations/deployment.md`, workspace `aws deploy/AWS-PUSH-PLAN-2026-11-24-ph.md`, pack `aws deploy/push-2026-11-24-ph/`.
+Related: `domains/deployment.md`, workspace `aws deploy/AWS-PUSH-PLAN-2026-11-24-ph.md`, pack `aws deploy/push-2026-11-24-ph/`.
 
 ## Schema / backfill
 

@@ -4,6 +4,8 @@ backups
 PlacementHub_AWS_First_Time_Setup_Guide.docx
 qa/data/placementhub_create_results.json
 docs/test-cases/PlacementHub-Manual-Test-Set.xlsx
+docs/project-cortex
+docs/placementhub-project-cortex.zip
 qa2
 .agents
 playwright-report
@@ -21,3 +23,10 @@ scripts/alias-college-gmail-internsafar.js
 scripts/pull-aws-database-url-oneoff.ps1
 scripts/rewrite-aws-db-host-public.js
 .local
+# Chat-transcript prompt index: contains secrets, local only
+data/cursor_prompts.sqlite
+
+# Local QA screenshots and stray root files
+qa/artifacts
+skill-suggestions-inline.cjs
+PlacementHub_AI_Feature_Comparison_P1_P2.xlsx

@@ -2,7 +2,7 @@
 
 Status: **AWS executed 2026-11-14** (see `Implementation Log.md`). App-only. No SQL migration. No account blank-fill.
 
-Related: `07-operations/deployment.md`, prior push `09-work/2026-11-13-aws-catchup/`, workspace `aws deploy/push-2026-11-14-ph/`.
+Related: `domains/deployment.md`, prior push `work/2026-11-13-aws-catchup/`, workspace `aws deploy/push-2026-11-14-ph/`.
 
 ## Baseline
 

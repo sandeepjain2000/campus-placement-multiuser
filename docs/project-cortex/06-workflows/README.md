@@ -1,7 +1,9 @@
-# Workflows
+# Moved
 
-| Topic | File |
-|-------|------|
-| When to update Cortex | `Documentation Maintenance.md` |
+This folder moved:
 
-Build and verify still follow the standing prompts in the workspace folder `Development prompts for cursor to use/`. Filenames there are swapped relative to their contents. Go by the content.
+| Old | New |
+|---|---|
+| Documentation Maintenance.md | [../CONTEXT_UPDATE.md](../CONTEXT_UPDATE.md) |
+| Development Workflow.md | [../workflows/development.md](../workflows/development.md) |
+| Database Changes.md | [../workflows/database-changes.md](../workflows/database-changes.md) |

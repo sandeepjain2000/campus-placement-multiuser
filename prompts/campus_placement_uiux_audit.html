@@ -346,7 +346,7 @@
       <tr>
         <td class="cat">Demo Credentials</td>
         <td class="loc">Login Page<br><code>login/page.js</code> · role-select-grid</td>
-        <td class="issue-text">Every demo account card displays the raw password "Admin@123" as visible text via <code>🔑 Admin@123</code>. While this is a demo app, shipping this pattern to staging/production exposes credentials on the public-facing login page. It also establishes an anti-pattern: users learn that passwords are meant to be shown in the UI.</td>
+        <td class="issue-text">Every demo account card displays the raw demo password as visible text via <code>🔑 &lt;demo password&gt;</code>. While this is a demo app, shipping this pattern to staging/production exposes credentials on the public-facing login page. It also establishes an anti-pattern: users learn that passwords are meant to be shown in the UI.</td>
         <td><span class="sev Medium">Medium</span></td>
         <td class="fix-text">Replace the password display with a "Click to auto-fill" instruction pattern. Remove the password from the card entirely — use a single line: <em>"Auto-fills credentials"</em>. On click, fill both fields and show the success banner. If the demo password must be shown for development, gate it behind a <code>process.env.NEXT_PUBLIC_SHOW_DEMO_PW === 'true'</code> environment variable.</td>
       </tr>

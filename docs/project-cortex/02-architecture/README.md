@@ -1,7 +1,10 @@
-# Architecture
+# Moved
 
-| Topic | File |
-|-------|------|
-| Stack and where each environment stores data | `stack-and-environments.md` |
+This folder moved:
 
-Auth, database, and workflow notes are still in the live source (`src/lib`, `src/app/api`, `db/`). Add a page here only when a task needs a stable summary. Live code wins.
+| Old | New |
+|---|---|
+| auth-and-access.md | [../domains/auth.md](../domains/auth.md) |
+| database.md | [../domains/database.md](../domains/database.md) |
+| integrations.md | [../domains/integrations.md](../domains/integrations.md) |
+| stack-and-environments.md | [../domains/stack-and-environments.md](../domains/stack-and-environments.md) |

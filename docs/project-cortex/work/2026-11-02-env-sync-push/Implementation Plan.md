@@ -2,7 +2,7 @@
 
 Status: **AWS executed 2026-11-02** (see `Implementation Log.md`). Vercel still **not** executed. Do not re-run AWS pack/migration unless a new commit is pinned.
 
-Related standing rules: `07-operations/deployment.md`, `05-decisions/README.md`, hard constraints in `PROJECT_INDEX.md`.
+Related standing rules: `domains/deployment.md`, `DECISIONS.md`, hard constraints in `PROJECT_INDEX.md`.
 
 ## 1. Confirmed current state (checked 2026-11-02)
 
@@ -16,7 +16,7 @@ Related standing rules: `07-operations/deployment.md`, `05-decisions/README.md`,
 | AWS app | `https://app.placementhub.online/` — sign-in home; Demo accounts hidden |
 | DBs | Local/Vercel → Supabase. AWS → shared Postgres with InternSafar (same server/EC2) |
 
-Cortex note: some index lines still say “AWS not started.” `07-operations/deployment.md` is the accurate ops note: server/tables done 2026-10-21; app URL answers.
+Cortex note: some index lines still say “AWS not started.” `domains/deployment.md` is the accurate ops note: server/tables done 2026-10-21; app URL answers.
 
 ## 2. What kind of push this is
 

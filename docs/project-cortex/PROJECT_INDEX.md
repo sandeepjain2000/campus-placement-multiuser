@@ -1,41 +1,136 @@
-# Placement Hub — Project Cortex index
+# Placement Hub — Project Cortex index (Level 1)
 
-Entry point for agents working in `campus-placement-multiuser`. Not a product manual. The product manual is `docs/product/placementhub-functionality.md`.
+Compact map for AI agents. **Not** a full README of the product. The product manual is `docs/product/placementhub-functionality.md`.
 
-**Last refresh:** 2026-11-02.
+**Last refresh:** 2026-12-23 (restructured to the InternSafar context-pack layout: `FOLDER_STRUCTURE.md`, `RELATED_WORKSPACE.md`, `SKILLS_MAP.md`, `DECISIONS.md`, `CONTEXT_UPDATE.md`, `domains/*.md`, `workflows/`, `work/`). Today's product changes are recorded in the matching domain files.
 
-## What this product is
+After this file: open `FOLDER_STRUCTURE.md` to locate paths, then **one** `domains/*.md`, then live source.
 
-Placement Hub is a multi-tenant campus placement platform (package `campus-placement`). Students, college admins, and employers share one system. A super admin runs the platform. Colleges are tenants. Employers can partner with more than one college.
+All paths below are relative to the app root `campus-placement-multiuser/` unless marked otherwise.
 
-Today the running app is Vercel + Supabase. The first AWS setup is planned, not started. See `07-operations/deployment.md`.
+---
+
+## What is this product?
+
+**Placement Hub** (npm package `campus-placement`) is a multi-tenant campus placement platform. Colleges are tenants. Employers can partner with more than one college. A posting is visible to a college's students only after that college approves it.
+
+| Role | Portal home | Typical work |
+|------|-------------|--------------|
+| **student** | `/dashboard/student` | Profile, CVs, browse and apply (jobs, internships, drives, projects, hackathons), Job Tracker, offers |
+| **student** + `is_alumni` | `/dashboard/student` (alumni jobs under `/dashboard/alumni`) | Alumni jobs, alumni offers and interviews |
+| **college_admin** | `/dashboard/college` | Students, posting approval, drives, interviews, offers, calendar, settings |
+| **placement_committee** | `/dashboard/college` | Read-only college staff |
+| **employer** | `/dashboard/employer` | Campus tie-ups, postings, applications, assessments, interviews, offers |
+| **super_admin** | `/dashboard/admin` | Onboarding approvals, directory, settings, logs, audit, proxy login |
+
+Public surfaces: `/` (sign-in), `/login`, `/register`, `/forgot-password`, `/help`, `/jobs/[id]`. `/developer` and `/data-entry` sit behind a team-password gate.
+
+```mermaid
+flowchart LR
+  SA[Super admin] -->|approves registrations| C[College admin]
+  SA -->|approves registrations| E[Employer]
+  C -->|creates| S[Student]
+  C -->|read-only staff| PC[Placement committee]
+  E -->|tie-up request| C
+  E -->|posting per campus| V[Visibility row]
+  C -->|approves visibility| V
+  V --> S
+  S -->|applies| A[Application]
+  E -->|rounds, interviews, offers| A
+  S -->|alumni flag| AL[Alumni jobs]
+```
+
+---
 
 ## Which tree to edit
 
 | Role | Path |
 |------|------|
-| Edit this product | `campus-placement-multiuser/` |
+| **Edit this product** | `campus-placement-multiuser/` |
 | InternSafar (separate app) | Sibling `internship-portal/` |
-| Frozen — do not edit | `campus-placement-multiuser/internship-portal/` |
+| **Frozen — do not edit** | `campus-placement-multiuser/internship-portal/` |
 
-## Where to go next
+---
 
-| Need | File |
-|------|------|
-| Product behaviour | `01-product/README.md` → `docs/product/placementhub-functionality.md` |
-| Stack | `02-architecture/stack-and-environments.md` |
-| Folders | `03-codebase/README.md` |
-| Locked choices | `05-decisions/README.md` |
-| AWS setup plan (2026-10-19 / updated in place) | `07-operations/deployment.md` |
-| Env sync push 2026-11-02 (AWS done; Vercel pending) | `09-work/2026-11-02-env-sync-push/Implementation Plan.md` |
-| Published desc AWS push 2026-11-06 (AWS done; no schema; Vercel pending) | `09-work/2026-11-06-published-desc-push/Implementation Plan.md` |
-| AWS catch-up from Vercel 2026-11-13 (AWS done; no schema) | `09-work/2026-11-13-aws-catchup/Implementation Plan.md` |
-| Security findings verification 2026-11-11 (plan only; no fixes yet) | `09-work/2026-11-11-security-findings-remediation/Implementation Plan.md` |
-| Open UI notes | `09-work/project-health/Known Gaps.md` |
-| How to update Cortex | `06-workflows/Documentation Maintenance.md` |
-| Secrets rule | `AGENTS.md` and `cortex.toml` |
+## Stack (confirmed from `package.json` + source)
 
-## Hard constraints
+| Area | Stack |
+|------|--------|
+| App | Next.js `16.2.3` App Router, React `19.2.4`, **JavaScript**. Webpack for dev and build |
+| UI | Tailwind 4, shadcn / AdminCN on Base UI (`src/components/ui`) |
+| Auth | NextAuth 4 credentials + JWT (`src/lib/auth.js`). Edge `src/middleware.js` guards pages |
+| DB | Postgres via `pg` (`src/lib/db.js`). Migrations `db/migrations/` |
+| Files | AWS S3 (`src/lib/s3.js`) |
+| Mail | Email provider API, then SMTP (`src/lib/mailer.js`) |
+| AI | DeepSeek; older NVIDIA → OpenAI chain for screen search. Help FAQ is keyword-only |
+| Deploy | Vercel via `deploy.bat`; AWS EC2 Path B |
+| QA | Jest, Playwright under `qa/tests/`, workbook runners, Excel workbooks |
+
+### Environments ↔ database (recorded 2026-12-23; confirm on the host before acting)
+
+| Host | Code | Database | Migrations |
+|------|------|----------|------------|
+| Local `npm run dev` → `http://localhost:3000` | Working tree | Shared Supabase from `.env.local` | Same database as Vercel |
+| Vercel `campus-placement-omega.vercel.app` | Working tree deployed with `deploy.bat` on 2026-12-23 (`campus-placement-ndri1wmhz`), including PH-FN-06 to PH-FN-10 | Shared Supabase | Through **123** applied; **124** not recorded |
+| AWS `https://app.placementhub.online` (PM2 `placementhub`, port 3001) | `6410734` (sign-in throttle, 2026-12-08) | AWS RDS, shared server with InternSafar | Through **119** |
+| GitHub `main` | `b08bad6` (2026-12-15) | — | Split commits exist locally. GitHub still has the old history |
+| Local `main` | Split commits on top of `4b86861` (2026-12-23, history purge of two secrets) | — | Not pushed. A force-push needs the owner's approval |
+
+Local writes hit the same database Vercel uses. AWS is separate.
+
+**AWS backlog:** migration 120; 121 → 122 → code → `post-deploy/123`; decide 124; `SANDBOX_DEFAULT_PASSWORD`; `DEEPSEEK_API_KEY`; `CRON_SECRET`; `DEVELOPER_NOTES_PASSWORD`; deactivate developer help rows. Checklist: `domains/push-checklist.md`.
+
+---
+
+## Domains → context file → source
+
+| Domain | Context file | Primary source |
+|--------|--------------|----------------|
+| Product concepts and journeys | `domains/product.md` | `docs/product/placementhub-functionality.md` |
+| Auth / sessions / access | `domains/auth.md` | `src/lib/auth.js`, `src/middleware.js` |
+| Database | `domains/database.md` | `db/`, `src/lib/db.js` |
+| Student and alumni | `domains/student.md` | `src/app/dashboard/student/`, `alumni/`, `src/app/api/student/` |
+| Employer | `domains/employer.md` | `src/app/dashboard/employer/`, `src/app/api/employer/` |
+| College admin and placement committee | `domains/college.md` | `src/app/dashboard/college/`, `src/app/api/college/` |
+| Super admin | `domains/superadmin.md` | `src/app/dashboard/admin/`, `src/app/api/admin/` |
+| Apply → hiring → offer | `domains/workflow-core.md` | applications, offers, assessments |
+| UI | `domains/ui-ux.md` | `src/components/`, `src/app/globals.css` |
+| Integrations and env names | `domains/integrations.md` | `src/lib/s3.js`, `mailer.js`, AI clients |
+| AI opportunity search | `domains/ai-opportunity-search.md` | `src/lib/aiSearch/` |
+| CV review | `domains/resume-strength-review.md` | `src/lib/resumeReview/` |
+| Suggest Skills and Skill Dictionary | `domains/skill-suggest.md` | `src/lib/skillSuggest/`, `skillDictionary/` |
+| Help Chat | `domains/help-chat.md` | `src/lib/helpRag.js`, `src/app/api/help/` |
+| API contracts | `domains/api-contracts.md` | `src/app/api/` |
+| Stack and environments | `domains/stack-and-environments.md` | `package.json` |
+| Deployment | `domains/deployment.md`, `domains/push-checklist.md` | `deploy.bat`, `push-vercel-env.ps1` |
+| Testing | `domains/testing.md`, `domains/testing-case-map.md` | `qa/`, `docs/test-cases/` |
+
+---
+
+## Changes made 2026-12-23
+
+PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and are committed locally in split commits. GitHub is not pushed because that would need an owner-approved force-push. AWS is still `6410734`.
+
+| Change | Where |
+|--------|-------|
+| Employer Decline / Withdraw outcomes on student applications (Vercel) | `domains/workflow-core.md` (PH-FN-06) |
+| Closed offers close selected applications (Vercel) | `domains/workflow-core.md` (PH-FN-07) |
+| Alumni scope on offers, interviews, calendar, reminders, campus-only routes (Vercel) | `domains/student.md` (PH-FN-08) |
+| Eligibility group on drives and opportunities (Vercel) | `domains/student.md` (PH-FN-09) |
+| Program withdrawal notes line break (Vercel) | `domains/workflow-core.md` (PH-FN-10) |
+| AI notices state training and retention terms | `domains/resume-strength-review.md`, `domains/skill-suggest.md`, `domains/ai-opportunity-search.md` |
+| Student CSV import: only Name, Roll, Email required | `domains/college.md` (PH-FN-02, PH-FN-03) |
+| Help Chat length and per-caller limits; FAQ is keyword-only | `domains/help-chat.md` (PH-SEC-07) |
+| Semester-rollover cron fails closed | `domains/college.md` (PH-OPS-06) |
+| Migration 062 retired; 121/122 guarded; 123 in `post-deploy/` | `domains/database.md` |
+| Storage cleanup on permanent student delete; data export includes CVs | `domains/student.md` |
+| Help-sync no longer overwrites help markdown | `domains/help-chat.md` (PH-OPS-03) |
+| QA page-load Passes become Not Run | `domains/testing.md` (PH-QA-02) |
+| Vendor name removed from screens | `domains/ui-ux.md` (PH-UI-34) |
+
+---
+
+## Hard constraints (do not violate)
 
 1. Do not edit the nested `internship-portal` folder.
 2. Do not blank `.env`, `.env.local`, or `.env.*`.
@@ -44,7 +139,59 @@ Today the running app is Vercel + Supabase. The first AWS setup is planned, not 
 5. Do not publish this Cortex, or the AWS guide, as a page on `https://placementhub.online/`.
 6. `https://placementhub.online/` and `https://www.placementhub.online/` stay on the existing homepage. It will be the same server, the same database, and the same EC2. The only thing different is the domain: `https://app.placementhub.online/`.
 7. InternSafar stays running on its current server. Placement Hub is added beside it. It does not replace that server, that database, or that public site.
-8. **No bounce-causing mail (2026-10-21).** Never run a test, script, or manual step that sends mail to an address that will bounce. Sign-in does not send mail. `src/lib/auth.js` only checks that `email_verified_at` is already stored. The 20 AWS core accounts already have that timestamp, so they can sign in without a message and do not need to be changed for login. A new registration still sends a verification email and blocks sign-in until the link is used. Known bounce deliveries: `arjun.verma@iitm.edu`, `test-notifications@nitt.edu`, `qa-create-check@placementhub.online`, and `@campus-placement.work`. The other 18 core accounts deliver to `sandeepjain200019@gmail.com`. Details: `08-quality/README.md`.
-9. **Core accounts stay unused (2026-10-21).** Do not test the 20 core accounts. Test only with a genuine account. Leave the core accounts for a demo if one is required; a demo is expected on Vercel, not on AWS. No production process may touch them. Details: `08-quality/README.md`.
-10. **Vercel deploy (2026-10-22).** PlacementHub and InternSafar are different Vercel accounts. Deploy PlacementHub only by running `deploy.bat` in this folder. It uses `.env.vercel.local` and the account `lawcarelegal20-6778`. Do not run `vercel`, `vercel ls`, or `vercel --prod` yourself. Do not read or create `.vercel\project.json`. A GitHub push does not deploy this app. InternSafar uses its own `deploy.bat` and the account `placementhubsupport-7197`.
+8. **No bounce-causing mail (2026-10-21).** Never run a test, script, or manual step that sends mail to an address that will bounce. Sign-in does not send mail. `src/lib/auth.js` only checks that `email_verified_at` is already stored. The 20 AWS core accounts already have that timestamp, so they can sign in without a message and do not need to be changed for login. A new registration still sends a verification email and blocks sign-in until the link is used. Known bounce deliveries: `arjun.verma@iitm.edu`, `test-notifications@nitt.edu`, `qa-create-check@placementhub.online`, and `@campus-placement.work`. The other 18 core accounts deliver to the owner's safe inbox. Details: `domains/testing.md`.
+9. **Core accounts stay unused (2026-10-21).** Do not test the 20 core accounts. Test only with a genuine account. Leave the core accounts for a demo if one is required; a demo is expected on Vercel, not on AWS. No production process may touch them. Details: `domains/testing.md`.
+10. **Vercel deploy (2026-10-22).** PlacementHub and InternSafar are different Vercel accounts. Deploy PlacementHub only by running `deploy.bat` in this folder. It uses `.env.vercel.local` and the account `lawcarelegal20-6778`. Do not run `vercel`, `vercel ls`, or `vercel --prod` yourself. Do not read or create `.vercel\project.json`. A GitHub push does not deploy this app. InternSafar uses its own `deploy.bat` and the account `placementhubsupport-7197`. Vercel env values (2026-12-14): use `push-vercel-env.ps1` with `.env.vercel.production.local`, then `deploy.bat`; not the dashboard.
 11. **Home is sign-in (2026-10-22).** `/` opens the sign-in page on AWS, Vercel, and local. The Vercel demo landing, including the YOPmail Demo Emails line and Developer Notes, is saved at `saved-demo-landing/page.js` and is not a route. Do not put that page back on `/`.
+12. **Keep folder READMEs and this Cortex current (2026-12-22, strengthened 2026-12-23).** Every main code folder has a `README.md` (index in `FOLDER_STRUCTURE.md`). A code, migration, script or behaviour change updates the matching Cortex domain file and folder README in the same task. Steps: `CONTEXT_UPDATE.md`.
+13. **Local secret stores (2026-12-22).** Never open `data/cursor_prompts.sqlite` or anything under `nvidia_keys/` except its README, and never open env-page screenshots to copy values.
+14. **No secret values in Cortex (2026-12-23).** Env **names** only. No passwords, keys, tokens, database URLs, server addresses, or SSH paths. Personal inboxes are named only where a safety rule needs them.
+
+---
+
+## Open items worth knowing first
+
+| Item | Status |
+|------|--------|
+| PH-SEC-04 `/api/s3/view` has no ownership check | Open |
+| PH-SEC-05 Vercel env-page screenshot committed in `prompts/` | Unverified |
+| PH-SEC-03 developer help rows on AWS | Open on AWS |
+| PH-SEC-01 GitHub history still holds older secrets until an owner-approved force-push | Open on GitHub |
+| PH-PRIV-01 no platform-wide privacy / retention policy | Open (owner: do not implement now) |
+| PH-FN-01 Hiring Results Dashboard ignores "Selected" | Decided not now |
+| PH-FN-06 to PH-FN-10 | On Vercel production 2026-12-23 and in local split commits. Not on GitHub or AWS |
+| Kiro review fixes (2026-12-23) | Recorded as local only in `STATUS.md` |
+
+Full list: `work/project-health/Known Gaps.md`.
+
+---
+
+## How an AI should work a task
+
+```text
+1. Understand the task
+2. Pick domain(s) from the table above
+3. Check SKILLS_MAP.md for a matching skill — load only if it matches
+4. Read only that domains/*.md file
+5. Open the real page / API / lib / migration involved
+6. If the change crosses auth, DB, or another role — inspect those contracts too
+7. Implement the smallest change that fits existing architecture
+8. Verify (lint/build/tests — see workflows/development.md)
+9. Update this Cortex in the same task if a feature, route, API, schema, auth rule,
+   script, or decision changed (CONTEXT_UPDATE.md)
+```
+
+---
+
+## Related paths
+
+| Need | Where |
+|------|--------|
+| Folder tree | `FOLDER_STRUCTURE.md` |
+| Workspace siblings | `RELATED_WORKSPACE.md` |
+| Skills | `SKILLS_MAP.md` |
+| Stable decisions | `DECISIONS.md` |
+| Build and database workflows | `workflows/` |
+| Current host status | `STATUS.md` |
+| Dated work | `work/` |
+| Secrets deny-list | `AGENTS.md`, `cortex.toml` |

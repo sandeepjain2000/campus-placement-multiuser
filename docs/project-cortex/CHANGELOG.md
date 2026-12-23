@@ -2,11 +2,70 @@
 
 Changes to this folder, not to the product.
 
+## 2026-12-23
+
+- Split the working tree into separate local commits: database, AI features, student import and data, job tracker and drafts, application outcomes and alumni access, remaining screens, help docs, QA, and Cortex. GitHub `main` is still `b08bad6`. A normal push was rejected because the local history purge rewrote the earlier commits. Publishing the cleaned history still needs an owner-approved force-push.
+- SuperAdmin can approve the current CV review and Suggest Skills consent notices on Platform Settings → CV review. The approval is stored in `platform_settings` and does not need a redeploy. Deployed to Vercel. Not committed to GitHub.
+- Vercel env now approves CV review notice `cvreview-v5-2026-12-23` and Suggest Skills notice `skills-v2-2026-12-23`, and `CRON_SECRET` is set. Redeployed. Both AI features report available.
+- Restructured the pack to the InternSafar layout (PH-DOC-01): `FOLDER_STRUCTURE.md`, `RELATED_WORKSPACE.md`, `CONTEXT_UPDATE.md`, `DECISIONS.md`, `SKILLS_MAP.md`, `domains/`, `workflows/`, `work/`. Added student, employer, college, superadmin, workflow-core, ui-ux, skill-suggest, help-chat and testing-case-map domains. Old numbered folders are redirect stubs. `AGENTS.md` and `.cursor/rules/update-project-cortex.mdc` now require a Cortex update after a code change. Personal inbox address removed from testing and decisions. Handoff zip added.
+
+- Vercel production deploy of the working tree, including PH-FN-06 to PH-FN-10. Focused smoke on Vercel passed. CV review AI stays closed because `RESUME_REVIEW_AI_APPROVED_NOTICE` does not include `cvreview-v5-2026-12-23`. GitHub was not pushed.
+- Known Gaps PH-FN-06 to PH-FN-10 fixed locally: employer Decline and Withdraw outcomes, closed offers close selected applications, alumni scope on offers, interviews and campus-only routes, eligibility group on drives and opportunities, and program withdrawal notes. AI consent notices now state DeepSeek's training and retention terms.
+- Resume Strength Review: DeepSeek API training and retention terms checked against DeepSeek's published policies. API inputs may be used for training unless a separate written agreement says otherwise. No fixed API retention period is published.
+- Known Gaps PH-FN-03: Photo URL restored as an optional import column and saved when filled. Sections stays removed. The iLEAD and K.R. College import files were restored to their earlier contents.
+- Known Gaps: PH-FN-02, PH-FN-03, PH-QA-02, PH-DATA-01, PH-DATA-02, PH-OPS-03 and PH-UI-23 fixed locally. PH-PRIV-01 stays open. Import requires only Name, Roll and Email; optional columns are saved only when filled.
+
+- Known Gaps: Kiro findings 9–16 reviewed. PH-OPS-06 (semester-rollover cron fails closed) and PH-REPO-01 (stray files ignored) fixed locally. Findings 11, 12, 13, 15 and 16 recorded as not issues.
+- PH-OPS-05: read-only AWS check confirmed live AWS still hardcodes the starting password and does not have `SANDBOX_DEFAULT_PASSWORD`.
+- Known Gaps PH-SEC-06, PH-SEC-07, PH-OPS-04, PH-OPS-05, PH-UI-34: Help Chat limits, retired migration 062, guarded migrations 121/122, migration 123 moved to `post-deploy/`, `SANDBOX_DEFAULT_PASSWORD` on the push checklist, and vendor name removed from screens. Decisions: Help Chat stays public, with per-caller limits and no daily cap.
+- Known Gaps PH-SEC-01: local git history purged of `data/cursor_prompts.sqlite` and the hardcoded Supabase URL in `scripts/run_seed.js`. Local `main` `4b86861`; GitHub still `b08bad6`.
+
+## 2026-12-22 (full refresh + folder READMEs)
+
+- Folder `README.md` added (purpose, key files, change rules) in: repo root (replaced boilerplate), `src`, `src/app`, `src/app/api`, `src/app/dashboard` + `student` / `employer` / `alumni` / `college` / `admin`, `src/components`, `src/components/ui`, `src/lib` + `aiSearch` / `resumeReview` / `skillSuggest` / `skillDictionary` / `email` / `academicTaxonomy`, `src/config`, `src/content`, `db`, `db/migrations`, `db/seeds`, `scripts`, `public`, `supabase`, `sql`, `prompts`, `scratch`, `cybersecurity`, `saved-demo-landing`, `backups`, `data`. Rewritten: `qa/README.md`, `db/sqlite/README.md` (was describing the wrong SQLite file), `docs/README.md` (README index; help-sync warning).
+- `PROJECT_INDEX.md`: where each host runs today (GitHub `b08bad6`, Vercel working tree, AWS `6410734`, migrations per database), AWS backlog, open items, navigation; constraints 1–11 unchanged; new 12 (keep folder READMEs current) and 13 (local secret stores).
+- `STATUS.md`: current table added; 2026-10 setup checks kept as history.
+- New: `02-architecture/auth-and-access.md`, `database.md`, `integrations.md` (env names only); `06-workflows/Development Workflow.md`, `Database Changes.md`. Rewritten: `01-product`, `02-architecture` README + `stack-and-environments.md` (AWS live), `03-codebase` (full map + README index), `04-contracts` (contract rules), `06-workflows` README + `Documentation Maintenance.md` (folder READMEs required), `skills` README. `08-quality`: test layers table. `09-work`: added the `2026-12-04-security-csp-logo` row and a note on `.kiro/specs`. `07-operations`: push list updated (123 applied on the shared database; new rows for `CRON_SECRET`, PH-SEC-01/03 on AWS, Suggest Skills, migration 124, fixed-not-deployed list).
+- Known Gaps: new PH-SEC-04 (`/api/s3/view` has no ownership check) and PH-SEC-05 (Vercel env-page screenshot committed, unverified). PH-SEC-02 updated: Suggest Skills is rebuilt in the working tree (deploy status not recorded). `resume-strength-review.md` line about `extractResumeText.js` corrected (file deleted).
+- Logged PH-DOC-01 (owner: match the InternSafar context-pack structure and depth; planned for 2026-12-23).
+- Found while checking: the workspace rule's CV picker `name="apply-cv-picker"` does not exist in the code; College Clarifications is read-only in code but editable in the manual; `qa:sync-routes` named in `scripts/sync_routes_by_role.mjs` is not an npm script; migration 124 status not recorded anywhere.
+
+## 2026-12-16 (CV review retention, Option A)
+
+- `07-operations/resume-strength-review.md`: new "Stored review retention" section (latest review kept while the CV is active, no expiry, no clean-up job; what was removed; migrations 122 and post-deploy 123 and their order; notice v3; status not applied / not deployed). Code map and notice version updated.
+- Product doc §7.3c: routes, local-first step, separate allowances, stored-review retention.
+- PH-UI-32 (every `Badge` blank: leftover `mergeProps<'span'>` in `badge.jsx`) fixed and deployed. PH-SEC-03 (Help Chat served the demo password and core emails) fixed on Vercel and the shared database: developer chunks removed from the corpus code, 10 developer rows deactivated; AWS still open. alias2 got a working synthetic default CV `Meera Iyer CV` (08-quality keep-list updated).
+- Later the same day (owner approved): migration 122 applied, deployed to Vercel, verified; Help Chat knowledge re-indexed (database only). Logged PH-OPS-03 (help sync script broken since 2026-08-17; its markdown export would overwrite hand-written help docs). Ops note and PH-OPS-02 progress updated. 123 not applied.
+- Known Gaps: PH-OPS-02 marked decided (remove), implemented in the working tree, still OPEN until deploy and verification. New PH-DATA-01 (S3 files left after permanent deletion), PH-DATA-02 (student data export omits CVs, documents and CV reviews), PH-DATA-03 (re-running migration 103/110 leaves hidden review rows), PH-PRIV-01 (no platform-wide privacy/retention/deletion-request rules). None fixed.
+
+## 2026-12-15 (AI Resume Strength Review)
+
+- Closed PH-QA-03 (stale test expectation; test-only fix, no app change). `07-operations/resume-strength-review.md`: integrated AI check in the running app recorded (42/42, 1 live call); release checklist regrouped into done locally / Vercel runtime outstanding / privacy approval; DeepSeek email status corrected (drafted, sending not recorded).
+
+- Added `07-operations/resume-strength-review.md` (env names, switches, limits, per-instance notes, cost controls, measured quality on synthetic CVs, DeepSeek questions, local verification, not verified, release checklist).
+- Product doc: "CV review" row in 5.1 and section 7.3c.
+- Logged PH-FN-05 (CV uploaded before the My CVs list loads becomes default) and PH-QA-03 (failing apply-button eligibility test, not from this feature) in `09-work/project-health/Known Gaps.md`. No code change for either.
+
+## 2026-12-15
+
+- Logged PH-SEC-02 in `09-work/project-health/Known Gaps.md`: student skill suggestions send profile or CV text to the shared NVIDIA/OpenAI chain without a notice; their PDF reading is broken (pdf-parse 2.x call style); fixing that alone would send more CV text. No code change.
+
 ## 2026-12-11
 
 - Logged PH-QA-02 in `09-work/project-health/Known Gaps.md`: the 297 generic rows were removed from the main test workbook (42 concrete manual cases added, 568 → 313); still open: specific cases that pass on a page load, and cases expecting CGPA/backlog/season rules to block applying.
-- Repo cleanup on GitHub main: developer notes password removed from source and test files (PH-SEC-01); `backups/`, the nested `internship-portal/`, `PlacementHub-Test-Cases - Copy.xlsx` and `PlacementHub-Manual-Test-Set.xlsx` untracked (kept on disk, gitignored); TC-24-004 retired; TC-ET-06-001 no longer names the email provider. Logged PH-QA-01 (two Delta cases use core accounts).
-- `08-quality/README.md`: owner rule for test data on Vercel (keep the demo data; a test run removes only what it created).
+
+## 2026-12-14
+
+- Logged PH-UI-31 in `09-work/project-health/Known Gaps.md` (student edit form: **Academic program \*** star, but Department alone is enough). No code change.
+- Added "Before the next Placement Hub push" reminder list to `07-operations/README.md`.
+- Logged PH-FN-02 (CSV import Academic Year stored as `academicYear`, app reads `academicYearLabel`; default still 2025-26). Added to the push reminder list. No code change.
+- Logged PH-FN-03 (owner request: N/A choice for every fixed-value student field in import, template, form and export). Added to the push reminder list. No code change.
+- PH-FN-03: added Options A (N/A value), B (optional fields, fill if given), C (remove unneeded columns from import API + template) as a plan, no option chosen.
+- Vercel env values are now pushed with `push-vercel-env.ps1` from `.env.vercel.production.local` (owner decision; dashboard step removed). Recorded in `05-decisions`, rule 10 in `PROJECT_INDEX.md`, `07-operations/deployment.md` (incl. the 2026-12-14 Vercel deploy) and `ai-opportunity-search.md`.
+- Logged PH-FN-04 in `09-work/project-health/Known Gaps.md` (posting batch year matched against admission year instead of pass-out year); fixed locally, not deployed.
+- `08-quality/README.md`: owner rule for test data on Vercel (keep list of demo internships and alias2's placeholder CV; a test run removes only what it created).
+- Added `07-operations/ai-opportunity-search.md` (AI opportunity search: env names, kill switch, limits, local verification results, release checklist) and its row in the push reminder list. Added the Job Tracker migration 120 reminder row.
+- Added PH-FN-03 follow-up: after N/A ships, replace guessed iLEAD and K.R. College values with N/A (marked files `bcc-2026-student-import/ilead-kolkata-GUESSES-MARKED.xlsx`, 56 cells, and `kr-college-kovilpatti-GUESSES-MARKED.xlsx`, 42 cells).
 
 ## 2026-11-24
 

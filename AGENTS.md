@@ -10,6 +10,8 @@ PlacementHub and InternSafar use different Vercel accounts. A GitHub push does n
 
 Deploy PlacementHub only by running `deploy.bat` in this folder. That script reads `.env.vercel.local` and deploys as `lawcarelegal20-6778`. Do not run `vercel`, `vercel ls`, or `vercel --prod` yourself. Do not read or create `.vercel\project.json`. That file caused a deploy to be checked with the wrong account on 2026-10-22. `/` opens the sign-in page. The old demo landing is saved at `saved-demo-landing/page.js` and is not a route.
 
+Vercel env values: do not use the dashboard. Put the keys in `.env.vercel.production.local` (gitignored), run `push-vercel-env.ps1` here (same token, account and project checks as `deploy.bat`; prints names only), then `deploy.bat`.
+
 InternSafar deploys only by running `deploy.bat` in the sibling `internship-portal` folder, as `placementhubsupport-7197`. Do not use that script, that token, or that login for PlacementHub.
 
 <!-- BEGIN:skills-auto-fetch -->
@@ -85,12 +87,41 @@ ALL frontend work in this project MUST meet production-grade, v0-level design qu
 Read both before writing any significant UI code.
 <!-- END:ui-quality-standard -->
 
+## Keep the Project Cortex current (mandatory)
+
+The Project Cortex is tracked in git and pushed to GitHub with the app. It must describe the **current** product, so it is updated **in the same task** as the code change — not later.
+
+**Update the matching Cortex file whenever a change adds, removes, or changes:**
+
+- A feature or role behaviour (student, employer, college, super admin flows, approvals, offers, outcomes)
+- A page route or API endpoint (path, auth/role check, request/response contract)
+- DB schema: new migration, table, column, status value, or apply-order change
+- Auth / session / registration / verification / login rules
+- Env var **names** (never values), npm scripts, QA commands, deploy steps
+- A stable product decision (→ `docs/project-cortex/DECISIONS.md`)
+- Deploy or migration state (→ `docs/project-cortex/STATUS.md`)
+
+**Skip the update** for pure CSS/copy tweaks and bug fixes that do not change behaviour or contracts.
+
+**How:** follow [`docs/project-cortex/CONTEXT_UPDATE.md`](docs/project-cortex/CONTEXT_UPDATE.md) — edit only the affected file(s), write concrete paths, bump the refresh dates, then rebuild `docs/placementhub-project-cortex.zip`.
+
+**Before any `git push` or Vercel deploy** (only when the user explicitly asks):
+
+1. Review the diff being shipped against the list above.
+2. If any item applies and the Cortex was not updated yet, update it + rebuild the zip first.
+3. Confirm the Cortex contains no secret values.
+4. Ship pack + zip changes in the **same commit / push** as the code they describe.
+
+**Always report** at the end of a feature task one line: `Cortex: updated <files>` or `Cortex: no update needed (<reason>)`.
+
 ## Documentation layout
 
 | Path | Contents |
 |------|----------|
 | [`docs/README.md`](docs/README.md) | Master doc index |
-| [`docs/project-cortex/PROJECT_INDEX.md`](docs/project-cortex/PROJECT_INDEX.md) | Project Cortex entry. Facts and plans only; no secret values |
+| [`docs/project-cortex/PROJECT_INDEX.md`](docs/project-cortex/PROJECT_INDEX.md) | Project Cortex entry (overall context: hosts, deploy state, hard constraints). Facts and plans only; no secret values |
+| [`docs/project-cortex/FOLDER_STRUCTURE.md`](docs/project-cortex/FOLDER_STRUCTURE.md) | Folder and route map |
+| Folder `README.md` files | Every main code folder (`src/app`, each dashboard role, `src/app/api`, `src/components`, `src/lib` + feature folders, `db`, `scripts`, `qa`, …) has one. Read it before editing there and update it in the same change. Index: `docs/project-cortex/FOLDER_STRUCTURE.md` |
 | [`docs/product/placementhub-functionality.md`](docs/product/placementhub-functionality.md) | Features & flows |
 | [`docs/test-cases/`](docs/test-cases/) | Excel/CSV test case suites |
 | [`docs/help/`](docs/help/) | In-app help export |

@@ -1,6 +1,6 @@
 # Feature folder template
 
-Create `09-work/<feature-name>/` with:
+Create `work/<feature-name>/` with:
 
 - `Implementation Plan.md` — scope, what is confirmed, what is still open
 - `Implementation Log.md` — dated notes after code changes, including what was checked

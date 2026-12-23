@@ -1,0 +1,43 @@
+# Domain: Push checklist
+
+## Responsibility
+
+Items that must ship with the next push or deploy.
+
+## Central sources
+
+| Topic | File |
+|-------|------|
+| AWS setup and every push since (latest AWS: `6410734`, 2026-12-08), Vercel deploy rules | `deployment.md` |
+| AI opportunity search (env names, kill switch, limits, how to push Vercel env values) | `ai-opportunity-search.md` |
+| CV review (AI Resume Strength Review): env names, limits, retention, release checklist | `resume-strength-review.md` |
+| Current version on each host | `../STATUS.md` |
+| Past push plans and logs | `../work/README.md` |
+
+## Before the next Placement Hub push (AWS + Vercel)
+
+Remind the owner of these before packing or running `deploy.bat`. Ask whether to include each one. Do not change them without a yes.
+
+| Added | Item | Details |
+|-------|------|---------|
+| 2026-12-14 | Student edit form shows **Academic program \*** as required, but Department alone is enough | `../work/project-health/Known Gaps.md` → PH-UI-31 |
+| 2026-12-23 | CSV import Academic Year now saves as `academicYearLabel`; default is 2026-27. Fixed locally | `../work/project-health/Known Gaps.md` → PH-FN-02 |
+| 2026-12-23 | Student import requires only Name, Roll and Email. Optional columns are saved only when filled. Sections removed. Photo URL is optional and saved when filled. The iLEAD and K.R. College files were left as they were. Existing imported students were not rewritten | `../work/project-health/Known Gaps.md` → PH-FN-03 |
+| 2026-12-23 | Permanent student deletion now removes stored files. Student data export includes CVs, documents and CV reviews. Help sync no longer overwrites hand-written help docs | `../work/project-health/Known Gaps.md` → PH-DATA-01, PH-DATA-02, PH-OPS-03 |
+| 2026-12-14 | Job Tracker needs **migration 120** (`120_student_application_drafts.sql`) on AWS before or with the AWS code pack. Save draft fails until then. Present on the Supabase database used locally (and by Vercel per the env-sync plan); Vercel deployed 2026-12-14 | `.kiro/specs/job-tracker/tasks.md` 8.4 |
+| 2026-12-14 | AI opportunity search: **Vercel done 2026-12-14** (privacy text approved, `DEEPSEEK_API_KEY` pushed with `push-vercel-env.ps1`, deployed with `deploy.bat`). **AWS still to do:** add `DEEPSEEK_API_KEY` to the server env with the code pack; without it AWS is keyword-only | `ai-opportunity-search.md` |
+| 2026-12-16 | CV review retention (no expiry, no clean-up job). **Shared database + Vercel done: 122 applied and deployed 2026-12-16, 123 applied 2026-12-18.** Rule: **migration 122 before the deploy, post-deploy 123 only after the new code is verified.** Dropping the column first breaks My CVs on the old code. AWS: 121 → 122 before its code pack, 123 after it is verified | `resume-strength-review.md` → Stored review retention; Known Gaps PH-OPS-02 |
+| 2026-12-22 | Semester-rollover cron: GET handler fixed locally (PH-OPS-01). Set `CRON_SECRET` on Vercel and AWS or every scheduled call gets 401 | Known Gaps PH-OPS-01 |
+| 2026-12-22 | Help Chat corpus: deactivate the developer help rows on AWS (done on the shared database 2026-12-16) | Known Gaps PH-SEC-03 |
+| 2026-12-22 | Developer notes password: AWS env still needs the one-file rule change (Vercel done) | Known Gaps PH-SEC-01 |
+| 2026-12-22 | Suggest Skills rebuilt (keyword + optional DeepSeek, Skill Dictionary in super admin settings). Deploy status not recorded. AI part needs `SKILL_SUGGEST_AI_APPROVED_NOTICE` = `skills-v1-2026-12-16` on each host once approved | Known Gaps PH-SEC-02; `src/lib/skillSuggest/README.md` |
+| 2026-12-22 | Migration **124** (student gender, CHECK constraint): status on the shared database not recorded. Order: read-only preview → deploy code that writes canonical values → apply. AWS after its code pack | `db/migrations/124_student_gender_canonical.sql` header |
+| 2026-12-22 | Fixed locally, not deployed anywhere: PH-UI-11, 13–18, 24, 30, 33, PH-FN-04, PH-OPS-01. Fixed on Vercel, AWS pending: PH-UI-21, 26, 31, 32, PH-FN-05 | Known Gaps |
+| 2026-12-23 | `SANDBOX_DEFAULT_PASSWORD` must be set on each host before the working-tree code is deployed. College add-student and bulk upload refuse new students without it. Read-only AWS check 2026-12-23: live AWS code still hardcodes the starting password, and AWS `.env` does not have `SANDBOX_DEFAULT_PASSWORD`. AWS does not need it until the next AWS pack | Known Gaps PH-OPS-05 |
+| 2026-12-23 | Semester-rollover cron now requires `CRON_SECRET` in every environment. Confirm `CRON_SECRET` is set before deploying | Known Gaps PH-OPS-06 |
+| 2026-12-23 | Application outcomes and alumni access are on Vercel production and need no migration. Committed locally in split commits. GitHub is not pushed because the cleaned history needs an owner-approved force-push. Vercel env now has `RESUME_REVIEW_AI_APPROVED_NOTICE=cvreview-v5-2026-12-23,cvreview-v4-2026-12-16,cvreview-v3-2026-12-16`, `SKILL_SUGGEST_AI_APPROVED_NOTICE=skills-v2-2026-12-23,skills-v1-2026-12-16` and `CRON_SECRET`. AWS still needs those notice versions before its next pack | Known Gaps PH-FN-06 to PH-FN-10; `resume-strength-review.md` |
+| 2026-12-23 | Help Chat limits, retired migration 062, guarded migrations 121/122, and migration 123 in `post-deploy/` are fixed locally. AWS still needs 121 → 122 → code → `post-deploy/123` | Known Gaps PH-SEC-06, PH-SEC-07, PH-OPS-04, PH-UI-34 |
+
+Remove a row once it ships or the owner drops it.
+
+Commands with Ctrl+H placeholders live in `PlacementHub_AWS_First_Time_Setup_Guide.docx` at the repo root. This folder records the decisions and the server check. It does not replace the guide.

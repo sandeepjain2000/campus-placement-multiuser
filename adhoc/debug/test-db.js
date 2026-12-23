@@ -2,7 +2,11 @@ const { useRepoRoot } = require('../lib/repo-root');
 useRepoRoot();
 
 const { Pool } = require('pg');
-const pool = new Pool({ connectionString: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/postgres' });
+const { envOrEnvLocal } = require('../../qa/envLocalValue.cjs');
+
+const databaseUrl = envOrEnvLocal('DATABASE_URL');
+if (!databaseUrl) throw new Error('Set DATABASE_URL in .env.local');
+const pool = new Pool({ connectionString: databaseUrl });
 async function test() {
   try {
     const res = await pool.query('SELECT id, tenant_id FROM placement_drives WHERE status = $1 LIMIT 1', ['requested']);

@@ -2,7 +2,7 @@
 
 Status: **executed**. App-only. No SQL migration. No account blank-fill.
 
-Related: `07-operations/deployment.md`, prior push `09-work/2026-11-14-active-status-push/`, workspace `aws deploy/push-2026-11-18-ph/`.
+Related: `domains/deployment.md`, prior push `work/2026-11-14-active-status-push/`, workspace `aws deploy/push-2026-11-18-ph/`.
 
 ## Baseline
 
