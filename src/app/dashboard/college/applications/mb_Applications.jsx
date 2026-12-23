@@ -73,7 +73,7 @@ export default function mb_Applications() {
           <div className="flex flex-col gap-3">
             {applications.map((a) => {
               const kindMeta = getApplicationKindMeta(a);
-              const statusMeta = getApplicationStatusMeta(a.status);
+              const statusMeta = getApplicationStatusMeta(a.status, a);
               const initials = studentInitials(a.student_name);
               return (
                 <Card key={`${a.source_kind}-${a.id}`} size="sm" className="gap-3">

@@ -10,6 +10,8 @@ import {
 import { hasColumn, jobPostingNotDeletedSql } from '@/lib/migrationReady';
 import { respondPlatformError , withApiHandlers } from '@/lib/platformErrorRoute';
 import { PLATFORM_ERROR_CONTEXT } from '@/lib/platformErrorContext';
+import { reconcileStaleOfferApplications } from '@/lib/applicationOutcomeSync';
+import { driveHiringResultSql, studentApplicationOutcome } from '@/lib/applicationOutcome';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -151,7 +153,8 @@ async function queryRecentApplications(employerId, campusId, filters) {
   const params = statsParams(employerId, campusId, yearParam);
   const sql = `
       SELECT a.id, u.first_name || ' ' || COALESCE(u.last_name, '') as name, pd.title as role,
-             t.name as college, sp.cgpa, a.status, a.applied_at as "appliedAt"
+             t.name as college, sp.cgpa, a.status, a.notes, a.withdrawal_reason,
+             ${driveHiringResultSql('a')} AS hiring_result, a.applied_at as "appliedAt"
       FROM applications a
       JOIN placement_drives pd ON a.drive_id = pd.id
       JOIN student_profiles sp ON a.student_id = sp.id
@@ -168,7 +171,7 @@ async function queryRecentApplications(employerId, campusId, filters) {
     if (err?.code !== '42703' && err?.code !== '42P01') throw err;
     return query(`
       SELECT a.id, u.first_name || ' ' || COALESCE(u.last_name, '') as name, pd.title as role,
-             t.name as college, sp.cgpa, a.status, a.applied_at as "appliedAt"
+             t.name as college, sp.cgpa, a.status, a.notes, a.withdrawal_reason, a.applied_at as "appliedAt"
       FROM applications a
       JOIN placement_drives pd ON a.drive_id = pd.id
       JOIN student_profiles sp ON a.student_id = sp.id
@@ -234,6 +237,7 @@ async function __platform_GET(request) {
     const academicYearId = await resolveDashboardAcademicYear(employerId, campusId, searchParams);
 
     const filters = await buildDashboardFilters(academicYearId);
+    await reconcileStaleOfferApplications({ employerId });
 
     const [statsQuery, appsQuery, drivesQuery] = await Promise.all([
       queryDashboardStats(employerId, campusId, filters),
@@ -252,7 +256,17 @@ async function __platform_GET(request) {
         interviewStage: parseInt(statsRow.interview_stage || 0, 10),
         selectedCount: parseInt(statsRow.selected_count || 0, 10),
       },
-      recentApplications: appsQuery.rows,
+      recentApplications: appsQuery.rows.map((row) => {
+        const { notes, withdrawal_reason, hiring_result, ...rest } = row;
+        const outcome = studentApplicationOutcome({
+          kind: 'drive',
+          status: row.status,
+          notes,
+          withdrawalReason: withdrawal_reason,
+          hiringResult: hiring_result,
+        });
+        return { ...rest, outcomeLabel: outcome?.label || null };
+      }),
       upcomingDrives: drivesQuery.rows,
     });
   } catch (error) {

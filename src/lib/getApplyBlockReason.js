@@ -11,7 +11,7 @@ import {
   STUDENT_RESUME_REQUIRED_APPLY_MESSAGE,
   STUDENT_CV_VERIFICATION_REQUIRED_APPLY_MESSAGE,
 } from '@/lib/studentApplyMessages';
-import { resolveEffectiveStudentBatchYear } from '@/lib/studentBatch';
+import { normalizeGraduationYear, resolveEffectiveStudentBatchYear } from '@/lib/studentBatch';
 
 const DEFAULT_OPEN_STATUSES = ['published'];
 
@@ -29,6 +29,7 @@ const DEFAULT_OPEN_STATUSES = ['published'];
  *   branch?: string | null;
  *   department?: string | null;
  *   batchYear?: number | null;
+ *   graduationYear?: number | null;
  *   backlogsActive?: number | null;
  *   hasResume?: boolean;
  *   isPlacementLocked?: boolean;
@@ -98,7 +99,8 @@ export function getApplyBlockReason(opportunity, student, options = {}) {
       return branchCheck.reason;
     }
 
-    const batchCheck = evaluateBatchYearEligibility(opportunity?.batchYear, student?.batchYear);
+    // Posting batch year = graduating batch, so it is matched to the student's pass-out year.
+    const batchCheck = evaluateBatchYearEligibility(opportunity?.batchYear, student?.graduationYear);
     if (!batchCheck.eligible && batchCheck.reason) {
       return batchCheck.reason;
     }
@@ -140,6 +142,7 @@ export function postingEligibilityFromJobRow(row) {
         graduation_year: row.student_graduation_year,
         joining_academic_year: row.student_joining_academic_year,
       }),
+      graduationYear: normalizeGraduationYear(row.student_graduation_year),
       backlogsActive: Number(row.student_backlogs_active ?? row.backlogs_active ?? 0),
     },
   };

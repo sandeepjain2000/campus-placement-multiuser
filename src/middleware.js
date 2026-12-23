@@ -257,7 +257,30 @@ export default async function proxy(request) {
       return redirectTo(redirectTarget(request, ALUMNI_GETTING_STARTED_PATH), request, nonce);
     }
 
-    if (role === 'student' && token.isAlumni && pathname === '/dashboard/student/clarifications') {
+    if (
+      role === 'student' &&
+      token.isAlumni &&
+      (pathname === '/dashboard/student/clarifications' ||
+        pathname.startsWith('/dashboard/student/clarifications/') ||
+        pathname === '/dashboard/student/drives' ||
+        pathname.startsWith('/dashboard/student/drives/') ||
+        pathname === '/dashboard/student/internships' ||
+        pathname.startsWith('/dashboard/student/internships/') ||
+        pathname === '/dashboard/student/projects' ||
+        pathname.startsWith('/dashboard/student/projects/') ||
+        pathname === '/dashboard/student/hackathons' ||
+        pathname.startsWith('/dashboard/student/hackathons/') ||
+        pathname === '/dashboard/student/applications/drives' ||
+        pathname === '/dashboard/student/applications/internships' ||
+        pathname === '/dashboard/student/applications/projects' ||
+        pathname === '/dashboard/student/applications/hackathons' ||
+        pathname === '/dashboard/student/internship-ppo' ||
+        pathname.startsWith('/dashboard/student/internship-ppo/') ||
+        pathname === '/dashboard/student/internship-feedback' ||
+        pathname.startsWith('/dashboard/student/internship-feedback/') ||
+        pathname === '/dashboard/student/mentorship-requests' ||
+        pathname.startsWith('/dashboard/student/mentorship-requests/'))
+    ) {
       return redirectTo(redirectTarget(request, ALUMNI_BROWSE_JOBS_PATH), request, nonce);
     }
 

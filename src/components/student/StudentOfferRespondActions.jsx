@@ -73,7 +73,12 @@ export default function StudentOfferRespondActions({
         return;
       }
       await onUpdated?.();
-      addToast(action === 'accept' ? 'Offer accepted.' : 'Offer declined.', 'success');
+      addToast(
+        action === 'accept'
+          ? 'Offer accepted.'
+          : 'Offer declined. This application is closed and is no longer selected.',
+        'success',
+      );
     } catch {
       addToast(STUDENT_OFFER_LETTER_ERRORS.RESPOND_FAILED, 'error');
     } finally {
@@ -154,7 +159,10 @@ export default function StudentOfferRespondActions({
         title={confirmAction?.action === 'accept' ? 'Accept this offer?' : 'Decline this offer?'}
         message={
           confirmAction
-            ? `${confirmAction.action === 'accept' ? 'Accept' : 'Decline'} ${confirmAction.role || 'this role'} at ${confirmAction.company || 'the company'}? Your college and employer will see this decision.`
+            ? confirmAction.action === 'accept'
+              ? `Accept ${confirmAction.role || 'this role'} at ${confirmAction.company || 'the company'}? Your college and employer will see this decision.`
+              : `Decline ${confirmAction.role || 'this role'} at ${confirmAction.company || 'the company'}? Declining closes this application. Your college and employer will see this decision.`
+
             : ''
         }
         confirmLabel={confirmAction?.action === 'accept' ? 'Accept offer' : 'Decline offer'}

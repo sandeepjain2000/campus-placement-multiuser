@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { campusProgramsForbiddenForAlumniResponse, isAlumniJobType } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,13 +21,20 @@ export async function GET(request, { params }) {
 
   // Confirm the posting exists and is published (don't leak attachments of draft projects)
   const jpRow = await query(
-    `SELECT id FROM job_postings
+    `SELECT id, job_type FROM job_postings
      WHERE id = $1 AND status = 'published' AND COALESCE(is_deleted, false) = false
      LIMIT 1`,
     [jobId],
   );
   if (!jpRow.rows.length) {
     return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+  }
+
+  const userId = session.user?.id || session.user?.sub;
+  if (session.user?.role === 'student' && userId && (await resolveAlumniStudentFlag(userId, session.user))) {
+    if (!isAlumniJobType(jpRow.rows[0].job_type)) {
+      return campusProgramsForbiddenForAlumniResponse();
+    }
   }
 
   const result = await query(

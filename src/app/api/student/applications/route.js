@@ -10,12 +10,23 @@ import { assertStudentMayApplyToPlacement } from '@/lib/studentApplyEligibility'
 import { loadStudentApplyProfile } from '@/lib/studentApplyProfile';
 import { getOrCreateStudentProfileId, isStudentProfileArchived } from '@/lib/studentServer';
 import { assertActiveEmployerTieUp } from '@/lib/employerTieUp';
-import { campusProgramsForbiddenForAlumniResponse, isAlumniStudent } from '@/lib/studentAlumni';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 import { syncPlacementDriveRegisteredCount, syncPlacementDriveSelectedCount } from '@/lib/employerApplicationCounts';
-import { applicationStatusFromHiringResult } from '@/lib/hiringResult';
+import { applicationStatusFromHiringResult, normalizeHiringResult } from '@/lib/hiringResult';
+import {
+  driveEmployerCandidateWithdrawnSql,
+  driveHiringResultSql,
+  studentApplicationOutcome,
+  studentVisibleApplicationNotes,
+  stripOutcomeMarkersSql,
+  EMPLOYER_CANDIDATE_WITHDRAW_MARKER,
+} from '@/lib/applicationOutcome';
+import { reconcileApplicationsWithOffersForStudent } from '@/lib/applicationOutcomeSync';
 import { notifyStudentApplicationSubmitted } from '@/lib/studentApplicationSubmittedNotify';
 import { hasColumn } from '@/lib/migrationReady';
 import { resolveCvForApplication, assertStudentCvVerifiedForCampusApply } from '@/lib/studentCv';
+import { deleteDraftAfterSubmit } from '@/lib/studentApplicationDrafts';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -30,19 +41,29 @@ async function __platform_GET() {
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (isAlumniStudent(session.user)) {
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
       return campusProgramsForbiddenForAlumniResponse();
     }
 
     const userId = session.user.id;
-    const apps = await query(
-      `
+    try {
+      const profile = await query(`SELECT id FROM student_profiles WHERE user_id = $1 LIMIT 1`, [userId]);
+      if (profile.rows[0]?.id) {
+        await reconcileApplicationsWithOffersForStudent(profile.rows[0].id);
+      }
+    } catch (err) {
+      console.error('offer outcome reconcile:', err?.message || err);
+    }
+    const appsSql = (hiringResultSql) => `
       SELECT
         a.id,
         a.drive_id,
         a.status,
+        a.notes,
+        a.withdrawal_reason,
         a.current_round,
         a.applied_at,
+        ${hiringResultSql} AS hiring_result,
         d.drive_date,
         ep.company_name AS company,
         ep.website AS website,
@@ -56,23 +77,42 @@ async function __platform_GET() {
         AND COALESCE(a.is_deleted, false) = false
         AND COALESCE(d.is_deleted, false) = false
       ORDER BY a.applied_at DESC
-      `,
-      [userId],
-    );
+      `;
+    let apps;
+    try {
+      apps = await query(appsSql(driveHiringResultSql('a')), [userId]);
+    } catch (err) {
+      if (err?.code !== '42P01' && err?.code !== '42703') throw err;
+      apps = await query(appsSql('NULL::text'), [userId]);
+    }
 
     return NextResponse.json({
-      items: apps.rows.map((row) => ({
-        id: row.id,
-        drive_id: row.drive_id,
-        company: row.company,
-        website: row.website || null,
-        role: row.role,
-        status: row.status,
-        currentRound: row.current_round,
-        appliedAt: row.applied_at,
-        driveDate: row.drive_date,
-        jobType: row.job_type || 'placement_drive',
-      })),
+      items: apps.rows.map((row) => {
+        const outcome = studentApplicationOutcome({
+          kind: 'drive',
+          status: row.status,
+          notes: row.notes,
+          withdrawalReason: row.withdrawal_reason,
+          hiringResult: row.hiring_result,
+        });
+        return {
+          id: row.id,
+          drive_id: row.drive_id,
+          company: row.company,
+          website: row.website || null,
+          role: row.role,
+          status: row.status,
+          notes: studentVisibleApplicationNotes(row.notes),
+          hiringResult: row.hiring_result || null,
+          outcomeLabel: outcome?.label || null,
+          outcomeAlert: outcome?.alert || null,
+          canReapply: Boolean(outcome?.canReapply),
+          currentRound: row.current_round,
+          appliedAt: row.applied_at,
+          driveDate: row.drive_date,
+          jobType: row.job_type || 'placement_drive',
+        };
+      }),
     });
   } catch (error) {
     console.error('GET /api/student/applications', error);
@@ -86,7 +126,7 @@ async function __platform_POST(req) {
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (isAlumniStudent(session.user)) {
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
       return campusProgramsForbiddenForAlumniResponse();
     }
 
@@ -199,15 +239,49 @@ async function __platform_POST(req) {
         return NextResponse.json({ error: cvVerifyGate.error }, { status: 403 });
       }
 
+      // Includes soft-deleted rows on purpose: a withdrawn application stays final even when hidden,
+      // matching POST /api/student/program-applications.
       const existing = await query(
         `SELECT status FROM applications
          WHERE student_id = $1::uuid AND drive_id = $2::uuid
-           AND COALESCE(is_deleted, false) = false
          LIMIT 1`,
         [studentId, drive_id],
       );
+      let employerWithdrew = false;
       if (existing.rows.length && isWithdrawnApplicationStatus(existing.rows[0].status)) {
+        const employerWithdrawn = await query(
+          `SELECT ${driveEmployerCandidateWithdrawnSql('applications')} AS employer_withdrawn
+           FROM applications
+           WHERE student_id = $1::uuid AND drive_id = $2::uuid
+           LIMIT 1`,
+          [studentId, drive_id],
+        );
+        employerWithdrew = Boolean(employerWithdrawn.rows[0]?.employer_withdrawn);
+      }
+      if (existing.rows.length && isWithdrawnApplicationStatus(existing.rows[0].status) && !employerWithdrew) {
         return NextResponse.json({ error: WITHDRAWAL_IS_FINAL_STUDENT_MESSAGE }, { status: 409 });
+      }
+      if (employerWithdrew) {
+        await query(
+          `UPDATE applications
+           SET status = 'applied',
+               current_round = 0,
+               notes = ${stripOutcomeMarkersSql('notes', [EMPLOYER_CANDIDATE_WITHDRAW_MARKER])},
+               applied_at = NOW(),
+               updated_at = NOW()
+           WHERE student_id = $1::uuid AND drive_id = $2::uuid AND ${driveEmployerCandidateWithdrawnSql('applications')}`,
+          [studentId, drive_id],
+        );
+        await query(
+          `UPDATE employer_assessment_rows ear
+           SET hiring_result = 'Applied'
+           FROM employer_assessment_uploads eau
+           WHERE eau.id = ear.upload_id
+             AND ear.student_profile_id = $1::uuid
+             AND eau.drive_id = $2::uuid
+             AND LOWER(TRIM(COALESCE(ear.hiring_result, ''))) IN ('withdraw', 'withdrawn')`,
+          [studentId, drive_id],
+        );
       }
 
       const assessmentRes = await query(
@@ -225,20 +299,30 @@ async function __platform_POST(req) {
       let initialStatus = 'applied';
       if (assessmentRow?.hiring_result) {
         const mapped = applicationStatusFromHiringResult(assessmentRow.hiring_result);
-        if (mapped) {
+        if (mapped && normalizeHiringResult(assessmentRow.hiring_result) !== 'Withdraw') {
           initialStatus = mapped;
         }
       }
 
       const hasCvCol = await hasColumn('applications', 'student_cv_id');
+      // First submission sets the initial status ($4). A repeat submission (conflict) may refresh
+      // notes and CV but must never rewrite the status of a live application: employers and the
+      // assessment sync own it after submit.
+      // The one exception is a soft-deleted row: re-applying restores that same row (no duplicate)
+      // and starts it again at the initial status, like the program-applications route.
+      // Postgres evaluates every right-hand side against the old row, so is_deleted = false
+      // does not affect the CASE expressions. Withdrawn rows are never updated (WHERE below).
+      const restoreSoftDeletedSql = `
+          status = CASE WHEN COALESCE(applications.is_deleted, false) THEN $4 ELSE applications.status END,
+          current_round = CASE WHEN COALESCE(applications.is_deleted, false) THEN 0 ELSE applications.current_round END,
+          is_deleted = false,`;
       const ins = await query(
         hasCvCol
           ? `
         INSERT INTO applications (student_id, drive_id, job_id, status, notes, student_cv_id)
         VALUES ($1, $2, $3, $4, $5, $6::uuid)
         ON CONFLICT (student_id, drive_id)
-        DO UPDATE SET
-          status = $4,
+        DO UPDATE SET${restoreSoftDeletedSql}
           notes = COALESCE(EXCLUDED.notes, applications.notes),
           student_cv_id = COALESCE(EXCLUDED.student_cv_id, applications.student_cv_id),
           updated_at = NOW()
@@ -249,8 +333,7 @@ async function __platform_POST(req) {
         INSERT INTO applications (student_id, drive_id, job_id, status, notes)
         VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (student_id, drive_id)
-        DO UPDATE SET
-          status = $4,
+        DO UPDATE SET${restoreSoftDeletedSql}
           notes = COALESCE(EXCLUDED.notes, applications.notes),
           updated_at = NOW()
         WHERE applications.status <> 'withdrawn'
@@ -278,7 +361,11 @@ async function __platform_POST(req) {
       if (assessmentRow && ins.rows[0]?.id) {
         await query(
           `UPDATE employer_assessment_rows
-           SET application_id = $1::uuid, is_unregistered_student = false
+           SET application_id = $1::uuid, is_unregistered_student = false,
+               hiring_result = CASE
+                 WHEN LOWER(TRIM(COALESCE(hiring_result, ''))) IN ('withdraw', 'withdrawn') THEN 'Applied'
+                 ELSE hiring_result
+               END
            WHERE id = $2::uuid`,
           [ins.rows[0].id, assessmentRow.id]
         );
@@ -288,6 +375,9 @@ async function __platform_POST(req) {
       }
 
       await syncPlacementDriveRegisteredCount(drive_id);
+
+      // Job Tracker: the submit succeeded, so drop any saved draft for this drive (never throws).
+      await deleteDraftAfterSubmit({ studentId, driveId: drive_id });
 
       try {
         const driveInfo = await query(

@@ -386,6 +386,11 @@ export default function EmployerAssessmentUpdateOnlinePage() {
         Rows greyed out were confirmed by another employer (FCFS). See{' '}
         <Link href="/dashboard/employer/fcfs-unavailable">Unavailable candidates</Link>.
       </AlertDescription></Alert>
+      <Alert className="mb-4"><AlertDescription>
+        <strong>Reject</strong> tells the student they were not qualified. <strong>Decline</strong> tells the student
+        the employer declined the application. <strong>Withdraw</strong> withdraws the candidate and lets the student
+        apply again while this opening is open. The student gets an in-app alert for Decline and Withdraw.
+      </AlertDescription></Alert>
 
       <Card>
         <CardHeader><CardTitle>Candidate results</CardTitle><CardDescription>Edit results inline, then save before submitting.</CardDescription></CardHeader>

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { refreshOfferLatestFlagsForStudent } from '@/lib/offersLatestFlag';
+import { reconcileStaleOfferApplications } from '@/lib/applicationOutcomeSync';
 import { notifyStudentFormalOfferByOfferId } from '@/lib/studentFormalOfferNotify';
 import { validateEmployerOfferPayload, validateTitlePayload } from '@/lib/apiInputValidation';
 import { normalizeTitle } from '@/lib/validators';
@@ -45,6 +46,7 @@ async function __platform_GET() {
       return NextResponse.json({ offers: [] });
     }
 
+    await reconcileStaleOfferApplications({ employerId });
     const offers = await OfferService.getEmployerOffers(employerId);
     return NextResponse.json({ offers });
   } catch (error) {

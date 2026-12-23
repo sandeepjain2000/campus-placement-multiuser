@@ -22,9 +22,9 @@ export function getApplicationKindMeta(a) {
   return { label: 'Program', tone: 'gray' };
 }
 
-export function getApplicationStatusMeta(status) {
+export function getApplicationStatusMeta(status, row = null) {
   const tone = getStatusColor(status);
-  const label = formatStatus(status) || 'Applied';
+  const label = row?.outcomeLabel || formatStatus(status) || 'Applied';
   return { label, tone };
 }
 

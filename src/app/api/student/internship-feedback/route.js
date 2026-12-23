@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 import {
   isEligibleInternshipApplicationStatus,
   mapInternshipFeedbackRow,
@@ -23,6 +25,9 @@ async function __platform_GET() {
     const session = await getServerSession(authOptions);
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
     }
 
     const userId = session.user.id || session.user.sub;
@@ -136,6 +141,9 @@ async function __platform_POST(req) {
     const session = await getServerSession(authOptions);
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
     }
 
     const userId = session.user.id || session.user.sub;

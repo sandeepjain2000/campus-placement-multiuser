@@ -16,6 +16,8 @@ import { getOrCreateStudentProfileId } from '@/lib/studentServer';
 import { resolveStudentPlacementTenantIds } from '@/lib/sessionTenant';
 import { uuidInClause } from '@/lib/sqlPlaceholders';
 import { studentListedJobPostingSql } from '@/lib/studentOpportunityQuery';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -32,6 +34,9 @@ async function __platform_GET() {
     }
 
     const userId = session.user.id || session.user.sub;
+    if (await resolveAlumniStudentFlag(userId, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
+    }
     const sessionTenant = session.user.tenantId || session.user.tenant_id;
     const tenantIds = await resolveStudentPlacementTenantIds(userId, sessionTenant);
     if (!userId || !tenantIds.length) {

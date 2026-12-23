@@ -452,7 +452,7 @@ export default function EmployerApplicationsPage() {
       ) : null}
 
       {!isLoading && !error && filtered.length === 0 ? (
-        <Card className="border-dashed">
+        <Card className="border-border border border-dashed ring-0">
           <CardContent className="flex flex-col items-center py-16 text-center">
             <ClipboardList className="text-muted-foreground mb-4 size-12 opacity-40" />
             <CardTitle className="text-lg">No applications yet</CardTitle>
@@ -543,7 +543,7 @@ export default function EmployerApplicationsPage() {
                   const statusCell = (
                     <TableCell className="min-w-[6.5rem]" data-label="Status">
                       <StatusBadge status={app.status} showDot>
-                        {formatStatus(app.status) || 'Applied'}
+                        {app.outcomeLabel || formatStatus(app.status) || 'Applied'}
                       </StatusBadge>
                     </TableCell>
                   );

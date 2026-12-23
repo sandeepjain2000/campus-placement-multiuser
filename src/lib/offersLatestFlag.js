@@ -54,6 +54,12 @@ const RANK_LEGACY_NO_REPORTED_SQL = `WITH ranked AS (
 export async function refreshOfferLatestFlagsForStudent(studentId) {
   if (!studentId) return;
   try {
+    const { reconcileApplicationsWithOffersForStudent } = await import('@/lib/applicationOutcomeSync');
+    await reconcileApplicationsWithOffersForStudent(studentId);
+  } catch (e) {
+    console.warn('reconcileApplicationsWithOffersForStudent:', e?.message || e);
+  }
+  try {
     await query(RANK_UNIFIED_SQL, [studentId]);
   } catch (e) {
     if (isMissingReportedCompanyColumnError(e)) {

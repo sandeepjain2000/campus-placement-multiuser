@@ -180,6 +180,14 @@ export default function AssessmentImportReviewPage({ params }) {
               ) : null}
             </AlertDescription>
           </Alert>
+          <Alert className="mb-4">
+            <AlertDescription>
+              <strong>Reject</strong> tells the student they were not qualified. <strong>Decline</strong> tells the
+              student the employer declined the application. <strong>Withdraw</strong> withdraws the candidate and
+              lets the student apply again while this opening is open. The student gets an in-app alert for Decline
+              and Withdraw.
+            </AlertDescription>
+          </Alert>
 
           <Card>
             <CardHeader>

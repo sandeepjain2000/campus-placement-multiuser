@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { profileFromDb } from '@/lib/studentProfileDbMap';
+import { genderLabel } from '@/lib/studentGender';
 import {
 
 
@@ -167,6 +168,8 @@ async function __platform_GET(request) {
         collegeVerifiedAt: sp.verified_at || null,
         profile: {
           ...profile,
+          // Employer view is read-only: send the label, not the stored value.
+          gender: genderLabel(profile.gender),
           resumeUrl,
           cvFileName: primaryResumeFileName || profile.cvFileName,
         },
@@ -197,7 +200,7 @@ async function __platform_GET(request) {
         documents: displayDocuments,
         languages,
         subjects,
-        gender: profile.gender || '',
+        gender: genderLabel(profile.gender),
         address: profile.address || null,
         expectedSalaryMin: profile.expectedSalaryMin,
         expectedSalaryMax: profile.expectedSalaryMax,

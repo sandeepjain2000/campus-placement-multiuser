@@ -149,7 +149,7 @@ export default function StudentOverviewPage() {
               <div key={app.id} className="hover:bg-muted/40 flex flex-col gap-2 px-6 py-4 transition-colors">
                 <div className="flex min-w-0 items-center justify-between gap-3">
                   <h3 className="m-0 truncate font-medium"><CompanyNameLink name={app.company} website={app.website} /></h3>
-                  <StatusBadge status={app.status} showDot>{formatStatus(app.status) || 'Applied'}</StatusBadge>
+                  <StatusBadge status={app.status} showDot>{app.outcomeLabel || formatStatus(app.status) || 'Applied'}</StatusBadge>
                 </div>
                 <p className="text-muted-foreground m-0 truncate text-sm">{app.role}</p>
                 <div className="text-muted-foreground flex justify-between gap-3 text-xs">

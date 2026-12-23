@@ -6,6 +6,13 @@ import { isArchiveSchemaError, ARCHIVE_COLUMN_HINT } from '@/lib/collegeStudentA
 import { SP_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
 import { resolveCollegeStaffTenantFromSession } from '@/lib/sessionTenant';
 import { assertCollegeStaff } from '@/lib/collegeAccess';
+import { reconcileStaleOfferApplications } from '@/lib/applicationOutcomeSync';
+import {
+  driveHiringResultSql,
+  programHiringResultSql,
+  studentVisibleApplicationNotes,
+  studentApplicationOutcome,
+} from '@/lib/applicationOutcome';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -18,12 +25,16 @@ function getTenantId(session) {
   return session?.user?.tenantId || session?.user?.tenant_id || null;
 }
 
-const APPLICATIONS_SQL = `
+const applicationsSql = (withHiring) => `
   SELECT * FROM (
     SELECT
       a.id,
       'drive'::text AS source_kind,
       a.status,
+      a.notes,
+      a.withdrawal_reason,
+      ${withHiring ? driveHiringResultSql('a') : 'NULL::text'} AS hiring_result,
+      NULL::text AS opening_status,
       a.current_round,
       a.applied_at,
       d.title AS drive_title,
@@ -49,6 +60,10 @@ const APPLICATIONS_SQL = `
       pa.id,
       'program'::text AS source_kind,
       pa.status,
+      pa.notes,
+      NULL::text AS withdrawal_reason,
+      ${withHiring ? programHiringResultSql('pa') : 'NULL::text'} AS hiring_result,
+      jp.status::text AS opening_status,
       NULL::int AS current_round,
       pa.applied_at,
       NULL::text AS drive_title,
@@ -92,15 +107,34 @@ function sqlWithActiveClause(baseSql, includeArchivedFilter) {
 }
 
 async function loadApplications(tenantId, includeArchivedFilter) {
-  const appsSql = sqlWithActiveClause(APPLICATIONS_SQL, includeArchivedFilter);
   const countsSql = sqlWithActiveClause(COUNTS_SQL, includeArchivedFilter);
-  const [appsRes, countsRes] = await Promise.all([
-    query(appsSql, [tenantId]),
-    query(countsSql, [tenantId]),
-  ]);
+  let appsRes;
+  try {
+    appsRes = await query(sqlWithActiveClause(applicationsSql(true), includeArchivedFilter), [tenantId]);
+  } catch (error) {
+    if (error?.code !== '42P01' && error?.code !== '42703') throw error;
+    if (!/employer_assessment/i.test(String(error?.message || ''))) throw error;
+    appsRes = await query(sqlWithActiveClause(applicationsSql(false), includeArchivedFilter), [tenantId]);
+  }
+  const countsRes = await query(countsSql, [tenantId]);
   const counts = countsRes.rows[0] || { drives: 0, programs: 0 };
   return {
-    applications: appsRes.rows,
+    applications: appsRes.rows.map((row) => {
+      const { notes, withdrawal_reason, hiring_result, opening_status, ...rest } = row;
+      const outcome = studentApplicationOutcome({
+        kind: row.source_kind === 'program' ? 'program' : 'drive',
+        status: row.status,
+        notes,
+        withdrawalReason: withdrawal_reason,
+        hiringResult: hiring_result,
+        openingStatus: opening_status,
+      });
+      return {
+        ...rest,
+        notes: notes ? studentVisibleApplicationNotes(notes) : null,
+        outcomeLabel: outcome?.label || null,
+      };
+    }),
     counts: {
       drives: Number(counts.drives) || 0,
       programs: Number(counts.programs) || 0,
@@ -122,6 +156,7 @@ async function __platform_GET() {
       return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
     }
 
+    await reconcileStaleOfferApplications({ tenantId });
     try {
       const payload = await loadApplications(tenantId, true);
       return NextResponse.json(payload);

@@ -62,7 +62,11 @@ export default function StudentInterviewsPage() {
             <CalendarDays className="text-muted-foreground size-7" strokeWidth={1.5} />
             My Interviews
           </h1>
-          <p className="text-muted-foreground mt-1 mb-0 text-sm">Track date, time, company, and interview status.</p>
+          <p className="text-muted-foreground mt-1 mb-0 text-sm">
+            {data?.audience === 'alumni'
+              ? 'Alumni accounts see interview progress for alumni jobs only.'
+              : 'Track date, time, company, and interview status.'}
+          </p>
         </div>
         <div className="bg-muted flex w-fit rounded-lg p-1" role="group" aria-label="Interview view">
             <Button type="button" size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} aria-pressed={view === 'list'} onClick={() => setView('list')}>

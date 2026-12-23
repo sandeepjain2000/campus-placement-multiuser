@@ -1,17 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import useSWR from 'swr';
 import { clientDebugLog, flushClientDebugLog, debugFetch } from '@/lib/clientDebugLog';
 import DataTableToolbar from '@/components/DataTableToolbar';
-import { useDataTableQuery } from '@/hooks/useDataTableQuery';
+import { useSearchableOpportunityList } from '@/hooks/useSearchableOpportunityList';
+import OpportunitySearchBox from '@/components/student/OpportunitySearchBox';
 import {
   COMPANY_SORT_OPTIONS,
   STUDENT_OPPORTUNITY_FILTER_OPTIONS,
   opportunityFilterFn,
-  opportunitySearchText,
 } from '@/lib/tableQueryPresets';
 import { Briefcase, Mail } from 'lucide-react';
 import { formatCurrency, formatDate, formatStatus } from '@/lib/utils';
@@ -81,12 +81,17 @@ export default function StudentJobsPage() {
     fetchApply: debugFetch,
   });
 
-  const items = data?.items || [];
+  const items = useMemo(() => data?.items ?? [], [data]);
   const placementLocked = data?.placementLocked === true;
   const applyBlockedReason = data?.applyBlockedReason || '';
-  const currentStudent = buildStudentApplyContext(data);
+  const currentStudent = useMemo(() => buildStudentApplyContext(data), [data]);
   const canApply = data?.canApply !== false;
   const globalBlockedReason = globalApplyBlockedReason(canApply, applyBlockedReason);
+  // What can apply now means in search: the same rules the Apply buttons use (alumni jobs skip campus criteria).
+  const searchEligibility = useMemo(
+    () => ({ currentStudent, applyOptions: {}, globalBlockedReason }),
+    [currentStudent, globalBlockedReason],
+  );
   const canBrowseListings = data?.canBrowseListings === true && !error;
   const browseGateProps = {
     canBrowseListings,
@@ -98,19 +103,21 @@ export default function StudentJobsPage() {
   };
 
   const {
-    search,
-    setSearch,
+    search: oppSearch,
     filter,
     setFilter,
     sort,
     setSort,
-    filtered: displayItems,
+    sortOptions: tableSortOptions,
+    displayItems,
     filteredCount,
     totalCount,
     hasActiveFilters,
-    clearFilters,
-  } = useDataTableQuery(items, {
-    getSearchText: opportunitySearchText,
+    clearAll: clearFilters,
+  } = useSearchableOpportunityList({
+    page: 'job',
+    items,
+    eligibility: searchEligibility,
     filterFn: opportunityFilterFn,
     sortOptions: COMPANY_SORT_OPTIONS,
     defaultSort: 'company_asc',
@@ -283,17 +290,15 @@ export default function StudentJobsPage() {
                       Showing {filteredCount} of {totalCount}
                     </CardDescription>
                   </div>
+                  <OpportunitySearchBox search={oppSearch} />
                   <DataTableToolbar
-                    search={search}
-                    onSearchChange={setSearch}
-                    searchPlaceholder="Search company, role, or status…"
                     filter={filter}
                     onFilterChange={setFilter}
                     filterOptions={STUDENT_OPPORTUNITY_FILTER_OPTIONS}
                     filterLabel="Status"
                     sort={sort}
                     onSortChange={setSort}
-                    sortOptions={COMPANY_SORT_OPTIONS}
+                    sortOptions={tableSortOptions}
                     filteredCount={filteredCount}
                     totalCount={totalCount}
                     hasActiveFilters={hasActiveFilters}
@@ -345,7 +350,7 @@ export default function StudentJobsPage() {
                                 Number(row.salaryMax) !== Number(row.salaryMin)
                                   ? ` – ${formatCurrency(row.salaryMax)}`
                                   : ''
-                              } /mo`
+                              } /yr`
                             : '—';
                         return (
                           <TableRow
@@ -385,7 +390,7 @@ export default function StudentJobsPage() {
                                   Number(row.salaryMax) !== Number(row.salaryMin)
                                     ? ` – ${formatCurrency(row.salaryMax)}`
                                     : ''}
-                                  <span className="text-muted-foreground"> /mo</span>
+                                  <span className="text-muted-foreground"> /yr</span>
                                 </>
                               ) : (
                                 '—'
@@ -409,7 +414,7 @@ export default function StudentJobsPage() {
                             <TableCell className="min-w-[6.5rem]" data-label="Status">
                               {row.hasApplied ? (
                                 <StatusBadge status={row.applicationStatus || 'applied'} showDot>
-                                  {formatStatus(row.applicationStatus) || 'Applied'}
+                                  {row.outcomeLabel || formatStatus(row.applicationStatus) || 'Applied'}
                                 </StatusBadge>
                               ) : (
                                 <StatusBadge tone="gray" showDot>

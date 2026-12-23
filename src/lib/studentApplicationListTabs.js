@@ -1,3 +1,5 @@
+import { studentApplicationOutcome } from '@/lib/applicationOutcome';
+
 export function normalizeAppStatus(status) {
   return String(status || '').toLowerCase().trim();
 }
@@ -8,6 +10,9 @@ export function normalizeAppStatus(status) {
  */
 export function studentApplicationStageLabel(item) {
   const status = normalizeAppStatus(item?.status ?? item?.applicationStatus);
+  if (item?.outcomeLabel) return item.outcomeLabel;
+  const outcome = studentApplicationOutcome(item);
+  if (outcome?.label) return outcome.label;
   if (status === 'withdrawn') return 'Withdrawn';
   if (status === 'selected') return 'Selected — formal offer pending';
   if (status === 'rejected') return 'Not qualified';

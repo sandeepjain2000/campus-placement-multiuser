@@ -11,6 +11,8 @@ import {
   validateMentorshipRequestPayload,
 } from '@/lib/studentMentorshipRequest';
 import { notifyCollegeAdminsOfTenant } from '@/lib/notificationService';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -33,6 +35,9 @@ async function __platform_GET() {
     const session = await getServerSession(authOptions);
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
     }
 
     const studentId = await getOrCreateStudentProfileId(session.user.id);
@@ -76,6 +81,9 @@ async function __platform_POST(request) {
     const session = await getServerSession(authOptions);
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
     }
 
     const tenantId = session.user.tenant_id ?? session.user.tenantId;

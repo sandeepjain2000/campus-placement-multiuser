@@ -32,7 +32,7 @@ export default function ApplicationDetailModal({ row, onClose }) {
   if (!row) return null;
 
   const kindMeta = getApplicationKindMeta(row);
-  const statusMeta = getApplicationStatusMeta(row.status);
+  const statusMeta = getApplicationStatusMeta(row.status, row);
   const opening = openingLabel(row);
 
   return (

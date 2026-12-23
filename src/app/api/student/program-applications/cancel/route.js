@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { AND_PA_NOT_DELETED } from '@/lib/softDeleteSql';
 import { SP_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
+import { ALUMNI_JOB_TYPES, campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -28,9 +30,10 @@ async function __platform_POST(req) {
 
     // Identify the student and the application
     const appQuery = await query(`
-      SELECT pa.id
+      SELECT pa.id, jp.job_type
       FROM program_applications pa
       JOIN student_profiles sp ON pa.student_id = sp.id
+      JOIN job_postings jp ON jp.id = pa.job_id
       WHERE pa.id = $1::uuid AND sp.user_id = $2::uuid
         AND ${SP_ACTIVE_CLAUSE} ${AND_PA_NOT_DELETED}
     `, [application_id, userId]);
@@ -38,11 +41,17 @@ async function __platform_POST(req) {
     if (appQuery.rowCount === 0) {
       return NextResponse.json({ error: 'Application not found' }, { status: 404 });
     }
+    if (
+      (await resolveAlumniStudentFlag(userId, session.user)) &&
+      !ALUMNI_JOB_TYPES.includes(String(appQuery.rows[0].job_type || ''))
+    ) {
+      return campusProgramsForbiddenForAlumniResponse();
+    }
 
     // Withdraw the application
     await query(`
       UPDATE program_applications 
-      SET status = 'withdrawn', notes = COALESCE(notes, '') || '\nWithdrawal Reason: ' || $1::text, updated_at = NOW()
+      SET status = 'withdrawn', notes = COALESCE(notes, '') || E'\nWithdrawal Reason: ' || $1::text, updated_at = NOW()
       WHERE id = $2::uuid
     `, [withdrawal_reason || 'Student cancelled', application_id]);
 

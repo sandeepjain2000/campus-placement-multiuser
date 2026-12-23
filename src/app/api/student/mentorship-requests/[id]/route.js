@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 import { getOrCreateStudentProfileId } from '@/lib/studentServer';
 import {
@@ -48,6 +50,9 @@ async function __platform_GET(_request, { params }) {
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
+    }
 
     const studentId = await getOrCreateStudentProfileId(session.user.id);
     if (!studentId) {
@@ -73,6 +78,9 @@ async function __platform_PATCH(request, { params }) {
     const session = await getServerSession(authOptions);
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
     }
 
     const studentId = await getOrCreateStudentProfileId(session.user.id);

@@ -100,6 +100,11 @@ function OfferEditorFields({ form, setForm, students, editingRow }) {
           emptyMapsToAll={false}
           items={STATUS_OPTIONS.map((status) => ({ label: formatStatus(status), value: status }))}
         />
+        {['rejected', 'expired', 'revoked'].includes(String(form.status || '').toLowerCase()) ? (
+          <FieldDescription>
+            Declined, expired or revoked closes the linked application if it was selected. The student is alerted.
+          </FieldDescription>
+        ) : null}
       </Field>
     </FieldGroup>
   );

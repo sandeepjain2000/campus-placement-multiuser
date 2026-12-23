@@ -145,7 +145,7 @@ export default function EmployerOverviewPage() {
   if (!activeCampus) {
     return (
       <div className="animate-fadeIn">
-        <Card className="mx-auto my-16 max-w-xl border-dashed">
+        <Card className="mx-auto my-16 max-w-xl border-border border border-dashed ring-0">
           <CardContent className="flex flex-col items-center py-16 text-center">
           <div style={{
             width: 64, height: 64, borderRadius: '50%',
@@ -359,7 +359,7 @@ export default function EmployerOverviewPage() {
                     </span>
                   </TableCell>
                   <TableCell>
-                    <StatusBadge status={app.status} showDot>{formatStatus(app.status) || 'Applied'}</StatusBadge>
+                    <StatusBadge status={app.status} showDot>{app.outcomeLabel || formatStatus(app.status) || 'Applied'}</StatusBadge>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">{formatDate(app.appliedAt)}</TableCell>
                   <TableCell className="pr-6 text-right">

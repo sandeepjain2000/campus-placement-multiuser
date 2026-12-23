@@ -58,7 +58,9 @@ export default function StudentOpportunityDetailModal({
   if (!row) return null;
 
   const payFieldLabel = kind === 'job' ? 'Salary' : 'Stipend';
-  const applyLabel = kind === 'job' ? 'Apply to this Job' : 'Apply to this Internship';
+  const applyLabel = row?.canReapply
+    ? 'Apply again'
+    : kind === 'job' ? 'Apply to this Job' : 'Apply to this Internship';
 
   const opportunity = programOpportunityFromRow(row);
   const globalBlockedReason = globalApplyBlockedReason(canApply, applyBlockedReason);
@@ -93,7 +95,7 @@ export default function StudentOpportunityDetailModal({
           <div>
             {row.hasApplied ? (
               <StatusBadge status={row.applicationStatus} showDot className="px-3 py-1.5 text-[0.85rem]">
-                {formatStatus(row.applicationStatus) || 'Applied'}
+                {row.outcomeLabel || formatStatus(row.applicationStatus) || 'Applied'}
               </StatusBadge>
             ) : (
               <StatusBadge tone="blue" className="px-3 py-1.5 text-[0.85rem]">
@@ -146,7 +148,7 @@ export default function StudentOpportunityDetailModal({
         </div>
 
         <DialogFooter className="flex-col items-stretch gap-3 sm:flex-col">
-          {!row.hasApplied ? (
+          {!row.hasApplied || row.canReapply ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex gap-2">

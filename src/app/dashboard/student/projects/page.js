@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import useSWR from 'swr';
+import OpportunitySearchBox from '@/components/student/OpportunitySearchBox';
+import { useSearchableOpportunityList } from '@/hooks/useSearchableOpportunityList';
 import { BookOpen, Calendar, FolderGit2, IndianRupee, Paperclip, FileText, Image as ImageIcon, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatCurrency, formatDate, formatStatus } from '@/lib/utils';
 import { useToast } from '@/components/ToastProvider';
@@ -89,13 +91,23 @@ export default function StudentProjectsPage() {
     dedupingInterval: 0,
   });
 
-  const items = data?.items || [];
+  const items = useMemo(() => data?.items ?? [], [data]);
   const totalCount = items.length;
   const placementLocked = data?.placementLocked === true;
   const applyBlockedReason = data?.applyBlockedReason || '';
-  const currentStudent = buildStudentApplyContext(data);
+  const currentStudent = useMemo(() => buildStudentApplyContext(data), [data]);
   const canApply = data?.canApply !== false;
   const globalBlockedReason = globalApplyBlockedReason(canApply, applyBlockedReason);
+  // "Can apply now" in search means the same rules the Apply buttons use.
+  const searchEligibility = useMemo(
+    () => ({ currentStudent, applyOptions: {}, globalBlockedReason }),
+    [currentStudent, globalBlockedReason],
+  );
+  const { search: oppSearch, displayItems } = useSearchableOpportunityList({
+    page: 'project',
+    items,
+    eligibility: searchEligibility,
+  });
   const canBrowseListings = data?.canBrowseListings !== false;
   const browseGateProps = {
     canBrowseListings,
@@ -184,7 +196,8 @@ export default function StudentProjectsPage() {
 
             {canBrowseListings && totalCount > 0 ? (
         <div className="flex flex-col gap-3">
-          {items.map((row) => {
+          <OpportunitySearchBox search={oppSearch} />
+          {displayItems.map((row) => {
             const jobType = typeMeta(row.jobType);
             return (
               <Card key={row.id} size="sm" className="gap-3">
@@ -196,7 +209,7 @@ export default function StudentProjectsPage() {
                     </StatusBadge>
                     {row.hasApplied ? (
                       <StatusBadge status={row.applicationStatus || 'applied'} showDot>
-                        {formatStatus(row.applicationStatus) || 'Applied'}
+                        {row.outcomeLabel || formatStatus(row.applicationStatus) || 'Applied'}
                       </StatusBadge>
                     ) : (
                       <StatusBadge tone="gray" showDot>
@@ -269,7 +282,7 @@ export default function StudentProjectsPage() {
                       </div>
                     ) : null}
                   </div>
-                  {!row.hasApplied ? (
+                  {!row.hasApplied || row.canReapply ? (
                     <PostingEligibilitySection
                       opportunity={programOpportunityFromRow(row)}
                       student={currentStudent}
@@ -277,15 +290,15 @@ export default function StudentProjectsPage() {
                     />
                   ) : null}
                   <div className="flex justify-end border-t pt-3">
-                    {row.hasApplied ? (
+                    {row.hasApplied && !row.canReapply ? (
                       <StatusBadge status={row.applicationStatus || 'applied'} showDot>
-                        {formatStatus(row.applicationStatus) || 'Applied'}
+                        {row.outcomeLabel || formatStatus(row.applicationStatus) || 'Applied'}
                       </StatusBadge>
                     ) : (
                       <StudentApplyEligibilityControls
                         opportunity={programOpportunityFromRow(row)}
                         student={currentStudent}
-                        applyLabel="Apply"
+                        applyLabel={row.canReapply ? 'Apply again' : 'Apply'}
                         globalBlockedReason={globalBlockedReason}
                         applying={applyingId === row.id}
                         onApply={() => apply(row.id, row.title)}

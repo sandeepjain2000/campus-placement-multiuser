@@ -508,7 +508,7 @@ export default function StudentApplicationsPage({ params }) {
                     </TableCell>
                     <TableCell data-label="Status" className="min-w-[6.5rem]">
                       <StatusBadge status={app.status || 'applied'} showDot>
-                        {formatStatus(app.status) || 'Applied'}
+                        {app.outcomeLabel || formatStatus(app.status) || 'Applied'}
                       </StatusBadge>
                     </TableCell>
                     <TableCell data-label="Stage" className="text-sm">
@@ -644,7 +644,7 @@ export default function StudentApplicationsPage({ params }) {
             <div className="grid max-h-[min(60vh,28rem)] gap-3 overflow-y-auto pr-1">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={selectedApp.status || 'applied'} showDot className="px-3 py-1.5 text-[0.85rem]">
-                  {formatStatus(selectedApp.status) || 'Applied'}
+                  {selectedApp.outcomeLabel || formatStatus(selectedApp.status) || 'Applied'}
                 </StatusBadge>
                 {normalizeAppStatus(selectedApp.status) === 'selected' ? (
                   <StatusBadge tone="blue" className="px-3 py-1.5 text-[0.85rem]">
@@ -652,6 +652,25 @@ export default function StudentApplicationsPage({ params }) {
                   </StatusBadge>
                 ) : null}
               </div>
+
+              {selectedApp.outcomeAlert ? (
+                <Alert>
+                  <AlertTitle>{selectedApp.outcomeLabel || 'Application update'}</AlertTitle>
+                  <AlertDescription>{selectedApp.outcomeAlert}</AlertDescription>
+                  {selectedApp.canReapply ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      render={<Link href={browseHref} />}
+                      nativeButton={false}
+                    >
+                      Apply again
+                    </Button>
+                  ) : null}
+                </Alert>
+              ) : null}
 
               {normalizeAppStatus(selectedApp.status) === 'selected' ? (
                 <StudentSelectionOfferPanel

@@ -3,6 +3,17 @@
  */
 
 import { AND_APP_NOT_DELETED, AND_PA_NOT_DELETED } from '@/lib/softDeleteSql';
+import {
+  OFFER_CLOSED_MARKERS,
+  driveEmployerCandidateWithdrawnSql,
+  programEmployerCandidateWithdrawnSql,
+} from '@/lib/applicationOutcome';
+
+function offerClosedSql(notesExpr) {
+  return OFFER_CLOSED_MARKERS.map(
+    (marker) => `POSITION('${marker.replace(/'/g, "''")}' IN COALESCE(${notesExpr}, '')) > 0`,
+  ).join(' OR ');
+}
 
 export const APPLICATION_STATUS_WITHDRAWN = 'withdrawn';
 
@@ -42,6 +53,8 @@ export async function isStudentWithdrawnFromTarget(db, studentProfileId, { drive
       `SELECT 1
        FROM applications a
        WHERE a.student_id = $1::uuid AND a.drive_id = $2::uuid AND a.status = $3
+         AND NOT ${driveEmployerCandidateWithdrawnSql('a')}
+         AND NOT (${offerClosedSql('a.notes')})
          ${AND_APP_NOT_DELETED}
        LIMIT 1`,
       [studentProfileId, driveId, APPLICATION_STATUS_WITHDRAWN],
@@ -52,7 +65,10 @@ export async function isStudentWithdrawnFromTarget(db, studentProfileId, { drive
     const r = await db.query(
       `SELECT 1
        FROM program_applications pa
+       LEFT JOIN job_postings jp ON jp.id = pa.job_id
        WHERE pa.student_id = $1::uuid AND pa.job_id = $2::uuid AND pa.status = $3
+         AND NOT ${programEmployerCandidateWithdrawnSql('pa', 'jp')}
+         AND NOT (${offerClosedSql('pa.notes')})
          ${AND_PA_NOT_DELETED}
        LIMIT 1`,
       [studentProfileId, jobId, APPLICATION_STATUS_WITHDRAWN],
@@ -73,7 +89,10 @@ export async function getWithdrawnStudentProfileIdsForTarget(db, { driveId = nul
     const r = await db.query(
       `SELECT a.student_id AS student_profile_id
        FROM applications a
-       WHERE a.drive_id = $1::uuid AND a.status = $2 ${AND_APP_NOT_DELETED}`,
+       WHERE a.drive_id = $1::uuid AND a.status = $2
+         AND NOT ${driveEmployerCandidateWithdrawnSql('a')}
+         AND NOT (${offerClosedSql('a.notes')})
+         ${AND_APP_NOT_DELETED}`,
       [driveId, APPLICATION_STATUS_WITHDRAWN],
     );
     return new Set(r.rows.map((row) => String(row.student_profile_id)));
@@ -82,7 +101,11 @@ export async function getWithdrawnStudentProfileIdsForTarget(db, { driveId = nul
     const r = await db.query(
       `SELECT pa.student_id AS student_profile_id
        FROM program_applications pa
-       WHERE pa.job_id = $1::uuid AND pa.status = $2 ${AND_PA_NOT_DELETED}`,
+       LEFT JOIN job_postings jp ON jp.id = pa.job_id
+       WHERE pa.job_id = $1::uuid AND pa.status = $2
+         AND NOT ${programEmployerCandidateWithdrawnSql('pa', 'jp')}
+         AND NOT (${offerClosedSql('pa.notes')})
+         ${AND_PA_NOT_DELETED}`,
       [jobId, APPLICATION_STATUS_WITHDRAWN],
     );
     return new Set(r.rows.map((row) => String(row.student_profile_id)));

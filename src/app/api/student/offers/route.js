@@ -9,6 +9,8 @@ import { resolveStudentProfileByUserId } from '@/lib/studentProfileResolve';
 import { markStudentPlacedAfterOfferAccept } from '@/lib/studentApplyEligibility';
 import { assertStudentMayAcceptOffer } from '@/lib/offerPlacementRules';
 import { AND_OFFER_NOT_DELETED } from '@/lib/softDeleteSql';
+import { reconcileApplicationsWithOffersForStudent } from '@/lib/applicationOutcomeSync';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -34,9 +36,17 @@ function isMissingRenderedLetterError(e) {
   return e?.code === '42703' && String(e?.message || '').includes('rendered_letter_html');
 }
 
-function buildStudentOffersSql(latestOnly, useReportedCompany, selectLatestField, includeRenderedLetter) {
+const ALUMNI_OFFER_SCOPE_SQL = `AND EXISTS (
+           SELECT 1 FROM program_applications pa_al
+           JOIN job_postings jp_al ON jp_al.id = pa_al.job_id
+           WHERE pa_al.id = o.program_application_id
+             AND jp_al.job_type IN ('full_time', 'contract')
+         )`;
+
+function buildStudentOffersSql(latestOnly, useReportedCompany, selectLatestField, includeRenderedLetter, alumniOnly = false) {
   const latestClause =
-    latestOnly && selectLatestField ? `AND (o.is_latest = 1 OR ${OFFER_PENDING_STATUS_SQL})` : '';
+    (latestOnly && selectLatestField ? `AND (o.is_latest = 1 OR ${OFFER_PENDING_STATUS_SQL})` : '') +
+    (alumniOnly ? ` ${ALUMNI_OFFER_SCOPE_SQL}` : '');
   const latestSel = selectLatestField ? ', o.is_latest as "isLatest"' : '';
   const renderedSel = includeRenderedLetter ? ', o.rendered_letter_html AS "renderedLetterHtml"' : '';
   const companyExpr = useReportedCompany
@@ -61,43 +71,43 @@ function buildStudentOffersSql(latestOnly, useReportedCompany, selectLatestField
     ORDER BY o.created_at DESC`;
 }
 
-async function loadStudentOffersRows(studentId) {
+async function loadStudentOffersRows(studentId, alumniOnly = false) {
   try {
-    return await query(buildStudentOffersSql(true, true, true, true), [studentId]);
+    return await query(buildStudentOffersSql(true, true, true, true, alumniOnly), [studentId]);
   } catch (e) {
     if (isMissingRenderedLetterError(e)) {
       try {
-        return await query(buildStudentOffersSql(true, true, true, false), [studentId]);
+        return await query(buildStudentOffersSql(true, true, true, false, alumniOnly), [studentId]);
       } catch (e0) {
         e = e0;
       }
     }
     if (isMissingIsLatestError(e)) {
       try {
-        return await query(buildStudentOffersSql(false, true, false, true), [studentId]);
+        return await query(buildStudentOffersSql(false, true, false, true, alumniOnly), [studentId]);
       } catch (e2) {
         if (isMissingRenderedLetterError(e2)) {
           try {
-            return await query(buildStudentOffersSql(false, true, false, false), [studentId]);
+            return await query(buildStudentOffersSql(false, true, false, false, alumniOnly), [studentId]);
           } catch (e3) {
             if (isMissingReportedColumnError(e3)) {
-              return await query(buildStudentOffersSql(false, false, false, false), [studentId]);
+              return await query(buildStudentOffersSql(false, false, false, false, alumniOnly), [studentId]);
             }
             throw e3;
           }
         }
         if (isMissingReportedColumnError(e2)) {
-          return await query(buildStudentOffersSql(false, false, false, false), [studentId]);
+          return await query(buildStudentOffersSql(false, false, false, false, alumniOnly), [studentId]);
         }
         throw e2;
       }
     }
     if (isMissingReportedColumnError(e)) {
       try {
-        return await query(buildStudentOffersSql(true, false, true, true), [studentId]);
+        return await query(buildStudentOffersSql(true, false, true, true, alumniOnly), [studentId]);
       } catch (e2) {
         if (isMissingIsLatestError(e2)) {
-          return await query(buildStudentOffersSql(false, false, false, false), [studentId]);
+          return await query(buildStudentOffersSql(false, false, false, false, alumniOnly), [studentId]);
         }
         throw e2;
       }
@@ -178,7 +188,17 @@ async function __platform_GET() {
     const profile = await resolveStudentProfileByUserId(userId);
     if (!profile?.id) return NextResponse.json({ error: 'Student profile not found' }, { status: 404 });
 
-    const offersResult = await loadStudentOffersRows(profile.id);
+    const isAlumni = await resolveAlumniStudentFlag(userId, session.user);
+    let offersResult;
+    try {
+      offersResult = await loadStudentOffersRows(profile.id, isAlumni);
+    } catch (err) {
+      if (isAlumni && err?.code === '42703' && String(err?.message || '').includes('program_application_id')) {
+        offersResult = { rows: [] };
+      } else {
+        throw err;
+      }
+    }
     const now = new Date();
     const updatedOffers = [];
 
@@ -187,6 +207,7 @@ async function __platform_GET() {
       const withExpiry = await expireOfferIfNeeded(mapped, now);
       updatedOffers.push(withExpiry);
     }
+    await reconcileApplicationsWithOffersForStudent(profile.id);
 
     return NextResponse.json(updatedOffers);
   } catch (error) {
@@ -221,8 +242,9 @@ async function __platform_PATCH(request) {
       return NextResponse.json({ error: 'id and valid action (accept or decline) are required' }, { status: 400 });
     }
 
+    const isAlumni = await resolveAlumniStudentFlag(userId, session.user);
     const existing = await query(
-      `SELECT id, status, deadline FROM offers o WHERE o.id = $1::uuid AND o.student_id = $2::uuid ${AND_OFFER_NOT_DELETED}`,
+      `SELECT id, status, deadline FROM offers o WHERE o.id = $1::uuid AND o.student_id = $2::uuid ${isAlumni ? ALUMNI_OFFER_SCOPE_SQL : ''} ${AND_OFFER_NOT_DELETED}`,
       [id, studentId],
     );
     const offer = existing.rows[0];
@@ -255,8 +277,9 @@ async function __platform_PATCH(request) {
       } catch {
         /* ignore */
       }
+      await reconcileApplicationsWithOffersForStudent(studentId);
       return NextResponse.json(
-        { error: 'This offer has expired and can no longer be accepted or declined.' },
+        { error: 'This offer has expired and can no longer be accepted or declined. The linked application is closed.' },
         { status: 410 },
       );
     }
@@ -279,6 +302,7 @@ async function __platform_PATCH(request) {
     } catch (refreshErr) {
       console.warn('refreshOfferLatestFlagsForStudent after student decision:', refreshErr?.message || refreshErr);
     }
+    await reconcileApplicationsWithOffersForStudent(studentId);
 
     if (action === 'accept') {
       try {

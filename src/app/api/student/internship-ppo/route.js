@@ -10,6 +10,8 @@ import {
 } from '@/lib/internshipPpo';
 import { getOrCreateStudentProfileId } from '@/lib/studentServer';
 import { AND_JP_NOT_DELETED, AND_PA_NOT_DELETED } from '@/lib/softDeleteSql';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +25,9 @@ async function __platform_GET() {
     }
 
     const userId = session.user.id || session.user.sub;
+    if (await resolveAlumniStudentFlag(userId, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
+    }
     const studentId = await getOrCreateStudentProfileId(userId);
     if (!studentId) {
       return NextResponse.json({ items: [] });
@@ -97,6 +102,9 @@ async function __platform_POST(req) {
     }
 
     const userId = session.user.id || session.user.sub;
+    if (await resolveAlumniStudentFlag(userId, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
+    }
     const studentId = await getOrCreateStudentProfileId(userId);
     if (!studentId) {
       return NextResponse.json({ error: 'Student profile not found' }, { status: 400 });

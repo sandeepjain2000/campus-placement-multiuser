@@ -11,6 +11,7 @@ export function buildStudentApplyContext(data) {
   const cs = data?.currentStudent && typeof data.currentStudent === 'object' ? data.currentStudent : {};
   const cgpaRaw = cs.cgpa ?? data?.studentCgpa;
   const batchRaw = cs.batchYear ?? cs.batch_year;
+  const gradRaw = cs.graduationYear ?? cs.graduation_year;
   const backlogsRaw = cs.backlogsActive ?? cs.backlogs_active;
   return {
     cgpa: cgpaRaw != null && cgpaRaw !== '' && !Number.isNaN(Number(cgpaRaw)) ? Number(cgpaRaw) : null,
@@ -18,6 +19,8 @@ export function buildStudentApplyContext(data) {
     department: cs.department || '',
     batchYear:
       batchRaw != null && batchRaw !== '' && !Number.isNaN(Number(batchRaw)) ? Number(batchRaw) : null,
+    graduationYear:
+      gradRaw != null && gradRaw !== '' && !Number.isNaN(Number(gradRaw)) ? Number(gradRaw) : null,
     backlogsActive:
       backlogsRaw != null && backlogsRaw !== '' && !Number.isNaN(Number(backlogsRaw))
         ? Number(backlogsRaw)

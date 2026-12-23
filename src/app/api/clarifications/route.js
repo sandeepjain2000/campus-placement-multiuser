@@ -9,6 +9,8 @@ import {
 } from '@/lib/employerTieUp';
 import { resolveStudentProfileByUserId } from '@/lib/studentProfileResolve';
 import { isUuid } from '@/lib/tenantContext';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 import {
   buildPlatformErrorResponse,
   postgresErrorHint,
@@ -125,6 +127,12 @@ async function __platform_GET(request) {
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    if (
+      session.user.role === 'student' &&
+      (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user))
+    ) {
+      return campusProgramsForbiddenForAlumniResponse();
+    }
     const tenantId = await resolveClarificationsTenantId(session);
     if (!tenantId || !isUuid(tenantId)) {
       return NextResponse.json(
@@ -154,6 +162,12 @@ async function __platform_POST(request) {
     session = await getServerSession(authOptions);
     if (!session?.user || !['college_admin', 'super_admin', 'student'].includes(session.user.role)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (
+      session.user.role === 'student' &&
+      (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user))
+    ) {
+      return campusProgramsForbiddenForAlumniResponse();
     }
     tenantId = await resolveClarificationsTenantId(session);
     if (!tenantId || !isUuid(tenantId)) {

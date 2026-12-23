@@ -15,6 +15,7 @@ import {
   shouldNotifyStudentSelectionOnStatusChange,
 } from '@/lib/employerApplicationList';
 import { assertEmployerMayConfirmStudent } from '@/lib/campusFcfsSelection';
+import { hiringResultNotesSql, notifyHiringResultOutcome } from '@/lib/applicationOutcomeSync';
 
 /**
  * Atomically update application status and send at most one selection notification.
@@ -127,11 +128,12 @@ export async function updateEmployerApplicationStatus({
       }
     }
 
+    const employerWithdrew = nextStatus === 'withdrawn' && String(currentStatus || '') !== 'withdrawn';
     let updatedRes;
     if (sourceKind === 'drive') {
       updatedRes = await runQuery(
         `UPDATE applications a
-         SET status = $1, updated_at = NOW()
+         SET status = $1, ${employerWithdrew ? `notes = ${hiringResultNotesSql('a.notes', 'Withdraw')}, ` : ''}updated_at = NOW()
          FROM placement_drives d
          WHERE a.id = $2::uuid
            AND d.id = a.drive_id
@@ -143,7 +145,7 @@ export async function updateEmployerApplicationStatus({
     } else {
       updatedRes = await runQuery(
         `UPDATE program_applications pa
-         SET status = $1, updated_at = NOW()
+         SET status = $1, ${employerWithdrew ? `notes = ${hiringResultNotesSql('pa.notes', 'Withdraw')}, ` : ''}updated_at = NOW()
          FROM job_postings jp
          WHERE pa.id = $2::uuid
            AND jp.id = pa.job_id
@@ -157,6 +159,53 @@ export async function updateEmployerApplicationStatus({
     const updatedRow = updatedRes.rows[0];
     if (!updatedRow) {
       return { error: 'Application not found', status: 404 };
+    }
+
+    if (employerWithdrew) {
+      const who =
+        sourceKind === 'drive'
+          ? await runQuery(
+              `SELECT sp.user_id AS student_user_id, d.title AS role_title, ep.company_name
+               FROM applications a
+               INNER JOIN student_profiles sp ON sp.id = a.student_id
+               INNER JOIN placement_drives d ON d.id = a.drive_id
+               LEFT JOIN employer_profiles ep ON ep.id = d.employer_id
+               WHERE a.id = $1::uuid
+               LIMIT 1`,
+              [applicationId],
+            )
+          : await runQuery(
+              `SELECT sp.user_id AS student_user_id, jp.title AS role_title, jp.job_type, ep.company_name
+               FROM program_applications pa
+               INNER JOIN student_profiles sp ON sp.id = pa.student_id
+               INNER JOIN job_postings jp ON jp.id = pa.job_id
+               LEFT JOIN employer_profiles ep ON ep.id = jp.employer_id
+               WHERE pa.id = $1::uuid
+               LIMIT 1`,
+              [applicationId],
+            );
+      const meta = who.rows[0];
+      if (meta?.student_user_id) {
+        const kind = String(meta.job_type || '').toLowerCase();
+        const link =
+          sourceKind === 'drive'
+            ? '/dashboard/student/applications/drives'
+            : kind === 'full_time' || kind === 'contract'
+              ? '/dashboard/alumni/applications/jobs'
+              : kind === 'short_project'
+                ? '/dashboard/student/applications/projects'
+                : kind === 'hackathon'
+                  ? '/dashboard/student/applications/hackathons'
+                  : '/dashboard/student/applications/internships';
+        await notifyHiringResultOutcome(runQuery, {
+          studentUserId: meta.student_user_id,
+          applicationId,
+          hiringResult: 'Withdraw',
+          companyName: meta.company_name,
+          roleTitle: meta.role_title,
+          link,
+        });
+      }
     }
 
     let pendingEmail = null;

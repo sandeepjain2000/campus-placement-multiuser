@@ -3,9 +3,14 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { getOrCreateStudentProfileId } from '@/lib/studentServer';
-import { AND_DRIVE_NOT_DELETED, AND_JP_NOT_DELETED } from '@/lib/softDeleteSql';
+import { AND_DRIVE_NOT_DELETED } from '@/lib/softDeleteSql';
 import { SP_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
-import { campusProgramsForbiddenForAlumniResponse, isAlumniStudent } from '@/lib/studentAlumni';
+import { ALUMNI_JOB_TYPES } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
+import { jobPostingNotDeletedSql, jobVisibilityCollegeApprovedSql } from '@/lib/migrationReady';
+import { resolveStudentPlacementTenantIds } from '@/lib/sessionTenant';
+import { uuidInClause } from '@/lib/sqlPlaceholders';
+import { studentListedJobPostingSql } from '@/lib/studentOpportunityQuery';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -34,12 +39,52 @@ async function __platform_GET() {
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (isAlumniStudent(session.user)) {
-      return campusProgramsForbiddenForAlumniResponse();
-    }
-
-    const studentId = await getOrCreateStudentProfileId(session.user.id);
+    const userId = session.user.id || session.user.sub;
+    const studentId = await getOrCreateStudentProfileId(userId);
     if (!studentId) return NextResponse.json({ events: [] });
+
+    if (await resolveAlumniStudentFlag(userId, session.user)) {
+      const sessionTenant = session.user.tenantId || session.user.tenant_id;
+      const tenantIds = await resolveStudentPlacementTenantIds(userId, sessionTenant);
+      if (!tenantIds.length) return NextResponse.json({ events: [], audience: 'alumni' });
+      const { sql: tenantInSql, params: tenantInParams } = uuidInClause(tenantIds, 1);
+      const typesIdx = tenantInParams.length + 1;
+      const collegeApprovedSql = await jobVisibilityCollegeApprovedSql();
+      const listedSql = studentListedJobPostingSql('jp');
+      const jpNotDeletedSql = await jobPostingNotDeletedSql('jp');
+      const alumniJobs = await query(
+        `SELECT jp.id, COALESCE(ep.company_name, 'Company') AS company,
+                jp.title AS role, jp.application_deadline, jp.status
+         FROM job_postings jp
+         LEFT JOIN employer_profiles ep ON ep.id = jp.employer_id
+         WHERE jp.job_type = ANY($${typesIdx}::text[])
+           AND jp.application_deadline IS NOT NULL
+           ${jpNotDeletedSql}
+           AND ${listedSql}
+           AND EXISTS (
+             SELECT 1
+             FROM job_posting_visibility jpv
+             INNER JOIN employer_approvals ea
+               ON ea.employer_id = jp.employer_id
+              AND ea.tenant_id = jpv.tenant_id
+              AND ea.status = 'approved'
+             WHERE jpv.job_id = jp.id
+               AND jpv.tenant_id IN (${tenantInSql})
+               ${collegeApprovedSql}
+           )
+         ORDER BY jp.application_deadline ASC, jp.created_at DESC
+         LIMIT 500`,
+        [...tenantInParams, ALUMNI_JOB_TYPES],
+      );
+      const events = alumniJobs.rows.map((r) => ({
+        id: r.id,
+        date: rowDateToYmd(r.application_deadline),
+        title: `${r.company} — ${r.role || 'Alumni job'} deadline`,
+        type: 'deadline',
+        status: r.status || 'published',
+      }));
+      return NextResponse.json({ events, audience: 'alumni' });
+    }
 
     /* Same visibility rules as GET /api/student/drives — avoids calendar vs browse mismatch */
     const res = await query(

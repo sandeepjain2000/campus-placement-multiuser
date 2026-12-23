@@ -207,7 +207,7 @@ export default function DtCollegeApplications() {
                 ) : null}
                 {filtered.map((a) => {
                   const kindMeta = getApplicationKindMeta(a);
-                  const statusMeta = getApplicationStatusMeta(a.status);
+                  const statusMeta = getApplicationStatusMeta(a.status, a);
                   const initials = studentInitials(a.student_name);
                   return (
                     <TableRow key={`${a.source_kind}-${a.id}`}>

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import useSWR from 'swr';
+import { useSession } from 'next-auth/react';
+import { isAlumniStudent } from '@/lib/studentAlumni';
 import { List, CalendarDays, Calendar as CalendarIcon, LayoutGrid } from 'lucide-react';
 import { CampusCalendarGrid } from '@/components/calendar/CampusCalendarGrid';
 import { studentEventsToCalendarItems } from '@/lib/calendarItems';
@@ -20,8 +22,10 @@ export default function StudentPlacementCalendarPage() {
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [viewMode, setViewMode] = useState('month'); // list, week, month, year
 
+  const { data: session } = useSession();
   const { data, isLoading } = useSWR('/api/student/calendar', fetcher);
   const events = useMemo(() => (Array.isArray(data?.events) ? data.events : []), [data]);
+  const alumniCalendar = data?.audience === 'alumni' || isAlumniStudent(session?.user);
 
   const today = new Date();
   const calItems = useMemo(() => studentEventsToCalendarItems(events), [events]);
@@ -32,10 +36,12 @@ export default function StudentPlacementCalendarPage() {
         <div className="min-w-0">
           <h1 className="text-foreground m-0 flex items-center gap-3 text-2xl font-semibold tracking-tight">
             <CalendarIcon className="text-muted-foreground size-7 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            Placement Calendar
+            {alumniCalendar ? 'Alumni Calendar' : 'Placement Calendar'}
           </h1>
           <p className="text-muted-foreground mt-1 mb-0 text-sm">
-            See when companies visit, deadlines land, and off-campus venues are scheduled.
+            {alumniCalendar
+              ? 'See application deadlines for alumni jobs.'
+              : 'See when companies visit, deadlines land, and off-campus venues are scheduled.'}
           </p>
         </div>
         <Tabs value={viewMode} onValueChange={setViewMode}>
@@ -90,9 +96,9 @@ export default function StudentPlacementCalendarPage() {
                     <div className="border-border min-w-0 flex-1 border-l pl-4">
                       <h3 className="text-foreground m-0 truncate font-medium" title={ev.title}>{ev.title}</h3>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <StatusBadge tone={ev.type === 'virtual' ? 'blue' : 'indigo'} showDot>
-                          {ev.type === 'virtual' ? 'Virtual' : 'On-Campus'}
-                        </StatusBadge>
+                      <StatusBadge tone={ev.type === 'virtual' ? 'blue' : 'indigo'} showDot>
+                        {ev.type === 'deadline' ? 'Deadline' : ev.type === 'virtual' ? 'Virtual' : 'On-Campus'}
+                      </StatusBadge>
                         <StatusBadge status={ev.status} showDot>
                           {ev.status}
                         </StatusBadge>
@@ -121,7 +127,11 @@ export default function StudentPlacementCalendarPage() {
 
       <Card size="sm" className="bg-muted/30">
         <CardContent className="text-muted-foreground">
-          Tip: Use <strong className="text-foreground">Browse Drives</strong> to apply to upcoming events. This calendar is a read-only snapshot for planning.
+          {alumniCalendar ? (
+            <>Tip: Use <strong className="text-foreground">Browse Alumni Jobs</strong> to apply before a deadline. This calendar is a read-only snapshot for planning.</>
+          ) : (
+            <>Tip: Use <strong className="text-foreground">Browse Drives</strong> to apply to upcoming events. This calendar is a read-only snapshot for planning.</>
+          )}
         </CardContent>
       </Card>
     </div>

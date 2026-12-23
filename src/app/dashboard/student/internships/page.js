@@ -1,17 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { clientDebugLog, flushClientDebugLog, debugFetch } from '@/lib/clientDebugLog';
 import DataTableToolbar from '@/components/DataTableToolbar';
-import { useDataTableQuery } from '@/hooks/useDataTableQuery';
+import { useSearchableOpportunityList } from '@/hooks/useSearchableOpportunityList';
+import OpportunitySearchBox from '@/components/student/OpportunitySearchBox';
 import {
   COMPANY_SORT_OPTIONS,
   STUDENT_OPPORTUNITY_FILTER_OPTIONS,
   opportunityFilterFn,
-  opportunitySearchText,
 } from '@/lib/tableQueryPresets';
 import { GraduationCap } from 'lucide-react';
 import { formatCurrency, formatDate, formatStatus } from '@/lib/utils';
@@ -63,19 +63,27 @@ export default function StudentInternshipsPage() {
     fetchApply: debugFetch,
   });
 
-  const items = data?.items || [];
+  const items = useMemo(() => data?.items ?? [], [data]);
   const placementLocked = data?.placementLocked === true;
   const internshipLocked = data?.internshipLocked === true;
   const selectedInternship = data?.selectedInternship;
   const notProcessedCount = data?.notProcessedCount ?? 0;
   const applyBlockedReason = data?.applyBlockedReason || '';
-  const currentStudent = buildStudentApplyContext(data);
-  const applyOptions = {
-    internshipLocked,
-    requireCvVerification: Boolean(currentStudent.cvVerificationRequired),
-  };
+  const currentStudent = useMemo(() => buildStudentApplyContext(data), [data]);
+  const applyOptions = useMemo(
+    () => ({
+      internshipLocked,
+      requireCvVerification: Boolean(currentStudent.cvVerificationRequired),
+    }),
+    [internshipLocked, currentStudent],
+  );
   const canApply = data?.canApply !== false;
   const globalBlockedReason = globalApplyBlockedReason(canApply, applyBlockedReason);
+  // What can apply now means in search: the same rules the Apply buttons use.
+  const searchEligibility = useMemo(
+    () => ({ currentStudent, applyOptions, globalBlockedReason }),
+    [currentStudent, applyOptions, globalBlockedReason],
+  );
   const canBrowseListings = data?.canBrowseListings !== false;
   const browseGateProps = {
     canBrowseListings,
@@ -87,19 +95,21 @@ export default function StudentInternshipsPage() {
   };
 
   const {
-    search,
-    setSearch,
+    search: oppSearch,
     filter,
     setFilter,
     sort,
     setSort,
-    filtered: displayItems,
+    sortOptions: tableSortOptions,
+    displayItems,
     filteredCount,
     totalCount,
     hasActiveFilters,
-    clearFilters,
-  } = useDataTableQuery(items, {
-    getSearchText: opportunitySearchText,
+    clearAll: clearFilters,
+  } = useSearchableOpportunityList({
+    page: 'internship',
+    items,
+    eligibility: searchEligibility,
     filterFn: opportunityFilterFn,
     sortOptions: COMPANY_SORT_OPTIONS,
     defaultSort: 'company_asc',
@@ -251,17 +261,15 @@ export default function StudentInternshipsPage() {
                       Showing {filteredCount} of {totalCount}
                     </CardDescription>
                   </div>
+                  <OpportunitySearchBox search={oppSearch} />
                   <DataTableToolbar
-                    search={search}
-                    onSearchChange={setSearch}
-                    searchPlaceholder="Search company, role, or status…"
                     filter={filter}
                     onFilterChange={setFilter}
                     filterOptions={STUDENT_OPPORTUNITY_FILTER_OPTIONS}
                     filterLabel="Status"
                     sort={sort}
                     onSortChange={setSort}
-                    sortOptions={COMPANY_SORT_OPTIONS}
+                    sortOptions={tableSortOptions}
                     filteredCount={filteredCount}
                     totalCount={totalCount}
                     hasActiveFilters={hasActiveFilters}
@@ -346,7 +354,7 @@ export default function StudentInternshipsPage() {
                               <TableCell className="min-w-[6.5rem]" data-label="Status">
                                 {row.hasApplied ? (
                                   <StatusBadge status={row.applicationStatus || 'applied'} showDot>
-                                    {formatStatus(row.applicationStatus) || 'Applied'}
+                                    {row.outcomeLabel || formatStatus(row.applicationStatus) || 'Applied'}
                                   </StatusBadge>
                                 ) : (
                                   <StatusBadge tone="gray" showDot>
@@ -361,7 +369,7 @@ export default function StudentInternshipsPage() {
                                   showLabel={false}
                                   onClick={() => setSelectedRow(row)}
                                 />
-                                {!row.hasApplied && (
+                                {(!row.hasApplied || row.canReapply) && (
                                   <StudentOpportunityApplyButton
                                     row={row}
                                     currentStudent={currentStudent}

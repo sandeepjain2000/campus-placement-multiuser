@@ -1,6 +1,6 @@
 import { query } from '@/lib/db';
 import { getApplyBlockReason } from '@/lib/getApplyBlockReason';
-import { resolveEffectiveStudentBatchYear } from '@/lib/studentBatch';
+import { normalizeGraduationYear, resolveEffectiveStudentBatchYear } from '@/lib/studentBatch';
 import {
   resolveStudentEligibilityGroupCode,
   resolveStudentEligibilityGroupName,
@@ -51,6 +51,7 @@ export async function loadStudentApplyProfile(studentId, tenantId = null) {
       branch: '',
       department: '',
       batchYear: null,
+      graduationYear: null,
       backlogsActive: 0,
       hasResume: false,
       isPlacementLocked: false,
@@ -88,6 +89,8 @@ export async function loadStudentApplyProfile(studentId, tenantId = null) {
       batchLabel: aux.batchLabel,
       joiningAcademicYear: aux.joiningAcademicYear,
     }),
+    // Pass-out year: what a posting's batch year is matched against.
+    graduationYear: normalizeGraduationYear(row.graduation_year),
     backlogsActive: Number(row.backlogs_active ?? 0),
     hasResume: resumeState.hasResume,
     isPlacementLocked: Boolean(placementLock.locked),

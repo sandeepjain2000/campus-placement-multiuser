@@ -14,6 +14,8 @@ import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 import { ALUMNI_JOB_TYPES } from '@/lib/studentAlumni';
 import { evaluateStudentOverviewCompletion } from '@/lib/studentProfileCompletion';
 import { countStudentVisibleOffers } from '@/lib/studentOffersCount';
+import { reconcileApplicationsWithOffersForStudent } from '@/lib/applicationOutcomeSync';
+import { driveHiringResultSql, programHiringResultSql, studentApplicationOutcome } from '@/lib/applicationOutcome';
 import { formatSalaryRangeParts } from '@/lib/utils';
 import { respondPlatformError, withApiHandlers } from '@/lib/platformErrorRoute';
 import { PLATFORM_ERROR_CONTEXT } from '@/lib/platformErrorContext';
@@ -31,6 +33,13 @@ async function __platform_GET(request) {
 
     const userId = session.user.id;
     const isAlumni = await resolveAlumniStudentFlag(userId, session.user);
+    const profileIdRes = await query(
+      `SELECT sp.id FROM student_profiles sp WHERE sp.user_id = $1::uuid AND ${SP_ACTIVE_CLAUSE} LIMIT 1`,
+      [userId],
+    );
+    if (profileIdRes.rows[0]?.id) {
+      await reconcileApplicationsWithOffersForStudent(profileIdRes.rows[0].id);
+    }
     const paNotDeletedSql = await programApplicationNotDeletedSql('pa');
     const jpNotDeletedSql = await jobPostingNotDeletedSql('jp');
     const appNotDeletedSql = await applicationNotDeletedSql('a');
@@ -48,8 +57,10 @@ async function __platform_GET(request) {
           COALESCE(SUM(CASE WHEN pa.status IN ('shortlisted', 'in_progress', 'selected') THEN 1 ELSE 0 END), 0) AS "shortlisted"
         FROM program_applications pa
         JOIN student_profiles sp ON sp.id = pa.student_id
-        WHERE sp.user_id = $1 AND ${SP_ACTIVE_CLAUSE} ${paNotDeletedSql}`,
-        [userId],
+        JOIN job_postings jp ON jp.id = pa.job_id
+        WHERE sp.user_id = $1 AND ${SP_ACTIVE_CLAUSE} ${paNotDeletedSql}
+          AND jp.job_type = ANY($2::text[])`,
+        [userId, ALUMNI_JOB_TYPES],
       );
 
       drivesQuery = await query(
@@ -96,14 +107,17 @@ async function __platform_GET(request) {
         );
       });
 
-      appsQuery = await query(
-        `SELECT
+      const alumniAppsSql = (hiringSql) => `SELECT
           pa.id,
           pa.job_id AS "driveId",
           ep.company_name AS company,
           ep.website AS website,
           jp.title AS role,
           pa.status,
+          pa.notes,
+          jp.status AS "openingStatus",
+          ${hiringSql} AS "hiringResult",
+          'program' AS kind,
           0 AS "currentRound",
           pa.applied_at AS "appliedAt"
         FROM program_applications pa
@@ -112,10 +126,15 @@ async function __platform_GET(request) {
         JOIN student_profiles sp ON pa.student_id = sp.id
         WHERE sp.user_id = $1 AND ${SP_ACTIVE_CLAUSE}
           ${paNotDeletedSql} ${jpNotDeletedSql}
+          AND jp.job_type = ANY($2::text[])
         ORDER BY pa.applied_at DESC
-        LIMIT 3`,
-        [userId],
-      );
+        LIMIT 3`;
+      try {
+        appsQuery = await query(alumniAppsSql(programHiringResultSql('pa')), [userId, ALUMNI_JOB_TYPES]);
+      } catch (err) {
+        if (err?.code !== '42P01' && err?.code !== '42703') throw err;
+        appsQuery = await query(alumniAppsSql('NULL::text'), [userId, ALUMNI_JOB_TYPES]);
+      }
     } else {
       statsQuery = await query(
         `SELECT
@@ -145,14 +164,17 @@ async function __platform_GET(request) {
         [session.user.tenantId],
       );
 
-      appsQuery = await query(
-        `SELECT
+      const campusAppsSql = (hiringSql) => `SELECT
           a.id,
           a.drive_id AS "driveId",
           ep.company_name AS company,
           ep.website AS website,
           d.title AS role,
           a.status,
+          a.notes,
+          a.withdrawal_reason AS "withdrawalReason",
+          ${hiringSql} AS "hiringResult",
+          'drive' AS kind,
           a.current_round AS "currentRound",
           a.applied_at AS "appliedAt"
         FROM applications a
@@ -162,9 +184,13 @@ async function __platform_GET(request) {
         WHERE sp.user_id = $1 AND ${SP_ACTIVE_CLAUSE}
           ${appNotDeletedSql} ${driveNotDeletedSql}
         ORDER BY a.applied_at DESC
-        LIMIT 3`,
-        [userId],
-      );
+        LIMIT 3`;
+      try {
+        appsQuery = await query(campusAppsSql(driveHiringResultSql('a')), [userId]);
+      } catch (err) {
+        if (err?.code !== '42P01' && err?.code !== '42703') throw err;
+        appsQuery = await query(campusAppsSql('NULL::text'), [userId]);
+      }
     }
 
     const profileQuery = await query(
@@ -197,7 +223,7 @@ async function __platform_GET(request) {
       { skillsCount: profileRow?.skills_count ?? 0 },
     );
 
-    const offersReceived = await countStudentVisibleOffers(profileRow?.student_id);
+    const offersReceived = await countStudentVisibleOffers(profileRow?.student_id, { alumniOnly: isAlumni });
 
     return NextResponse.json({
       isAlumni,
@@ -223,10 +249,23 @@ async function __platform_GET(request) {
           salaryWords: parts.words,
         };
       }),
-      applications: appsQuery.rows.map((a) => ({
-        ...a,
-        round: Number(a.currentRound) > 0 ? `Round ${a.currentRound}` : 'Pending',
-      })),
+      applications: appsQuery.rows.map((a) => {
+        const { notes, withdrawalReason, hiringResult, openingStatus, kind, ...rest } = a;
+        const outcome = studentApplicationOutcome({
+          kind,
+          status: a.status,
+          notes,
+          withdrawalReason,
+          hiringResult,
+          openingStatus,
+        });
+        return {
+          ...rest,
+          outcomeLabel: outcome?.label || null,
+          outcomeAlert: outcome?.alert || null,
+          round: Number(a.currentRound) > 0 ? `Round ${a.currentRound}` : 'Pending',
+        };
+      }),
     });
   } catch (error) {
     return respondPlatformError(error, {

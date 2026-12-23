@@ -6,6 +6,7 @@ import { resolveCollegeAdminTenantId } from '@/lib/sessionTenant';
 import { isArchiveSchemaError, ARCHIVE_COLUMN_HINT } from '@/lib/collegeStudentArchive';
 import { SP_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
 import { AND_JP_NOT_DELETED, AND_PA_NOT_DELETED } from '@/lib/softDeleteSql';
+import { studentVisibleApplicationNotes } from '@/lib/applicationOutcome';
 import { formatStudentSystemId } from '@/lib/studentSystemId';
 
 export const dynamic = 'force-dynamic';
@@ -71,7 +72,7 @@ function mapRow(row) {
     openingTitle: row.opening_title || '—',
     status: row.status || 'applied',
     appliedAt: row.applied_at,
-    notes: row.notes || null,
+    notes: row.notes ? studentVisibleApplicationNotes(row.notes) : null,
   };
 }
 

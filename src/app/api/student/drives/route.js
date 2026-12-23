@@ -8,7 +8,10 @@ import { getStudentBrowseGate } from '@/lib/studentBrowseGate';
 import { mergeCampusCvVerificationApplyGate } from '@/lib/collegeCvVerification';
 import { getStudentCampusCvVerificationGate } from '@/lib/studentCv';
 import { getOrCreateStudentProfileId } from '@/lib/studentServer';
-import { campusProgramsForbiddenForAlumniResponse, isAlumniStudent } from '@/lib/studentAlumni';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
+import { driveEmployerCandidateWithdrawnSql, driveHiringResultSql, studentApplicationOutcome } from '@/lib/applicationOutcome';
+import { reconcileApplicationsWithOffersForStudent } from '@/lib/applicationOutcomeSync';
 import { mapStudentDriveListRow } from '@/lib/placementDriveJobFields';
 import { DRIVE_APPLICANT_COUNT_SUBQUERY } from '@/lib/employerApplicationCounts';
 
@@ -33,7 +36,7 @@ async function __platform_GET() {
     if (!session?.user || session.user.role !== 'student') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (isAlumniStudent(session.user)) {
+    if (await resolveAlumniStudentFlag(session.user.id || session.user.sub, session.user)) {
       return campusProgramsForbiddenForAlumniResponse();
     }
 
@@ -48,6 +51,7 @@ async function __platform_GET() {
       });
     }
 
+    await reconcileApplicationsWithOffersForStudent(studentProfileId);
     const applyGate = await getStudentApplyGate(studentProfileId, session.user.tenantId);
     const cvVerificationGate = await getStudentCampusCvVerificationGate(
       studentProfileId,
@@ -74,6 +78,10 @@ async function __platform_GET() {
         d.min_cgpa,
         ${STUDENT_DRIVE_JOB_COLUMNS},
         a.status AS application_status,
+        a.notes AS application_notes,
+        a.withdrawal_reason,
+        ${driveEmployerCandidateWithdrawnSql('a')} AS can_reapply,
+        ${driveHiringResultSql('a')} AS hiring_result,
         (a.status IS NOT NULL AND a.status IN ('applied', 'shortlisted', 'in_progress', 'selected', 'on_hold')) AS applied
       FROM placement_drives d
       JOIN employer_profiles ep ON d.employer_id = ep.id
@@ -94,9 +102,9 @@ async function __platform_GET() {
     try {
       res = await query(driveSqlFull, [studentProfileId, session.user.tenantId]);
     } catch (err) {
-      if (err?.code !== '42703') throw err;
+      if (err?.code !== '42703' && err?.code !== '42P01') throw err;
       const msg = String(err?.message || '');
-      if (msg.includes('min_cgpa') || msg.includes('salary_min') || msg.includes('job_type')) {
+      if (err?.code === '42703' && (msg.includes('min_cgpa') || msg.includes('salary_min') || msg.includes('job_type'))) {
         try {
           res = await query(
             driveSqlFull.replace(`${STUDENT_DRIVE_JOB_COLUMNS},\n`, ''),
@@ -106,13 +114,30 @@ async function __platform_GET() {
           if (err2?.code !== '42703') throw err2;
           res = await query(driveSqlLegacy, [studentProfileId, session.user.tenantId]);
         }
+      } else if (err?.code === '42P01' || msg.includes('employer_assessment')) {
+        res = await query(
+          driveSqlFull
+            .replace(`${driveEmployerCandidateWithdrawnSql('a')} AS can_reapply,`, 'false AS can_reapply,')
+            .replace(`${driveHiringResultSql('a')} AS hiring_result,`, 'NULL::text AS hiring_result,'),
+          [studentProfileId, session.user.tenantId],
+        );
       } else {
         throw err;
       }
     }
 
     const driveRows = browseGate.canBrowseListings
-      ? res.rows.map((row) => mapStudentDriveListRow(row))
+      ? res.rows.map((row) => ({
+          ...mapStudentDriveListRow(row),
+          canReapply: Boolean(row.can_reapply),
+          outcomeLabel: studentApplicationOutcome({
+            kind: 'drive',
+            status: row.application_status,
+            notes: row.application_notes,
+            withdrawalReason: row.withdrawal_reason,
+            hiringResult: row.hiring_result,
+          })?.label || null,
+        }))
       : [];
 
     return NextResponse.json({
@@ -132,11 +157,14 @@ async function __platform_GET() {
         branch: applyProfile.branch,
         department: applyProfile.department,
         batchYear: applyProfile.batchYear,
+        graduationYear: applyProfile.graduationYear,
         backlogsActive: applyProfile.backlogsActive,
         hasResume: applyProfile.hasResume,
         isPlacementLocked: applyProfile.isPlacementLocked,
         cvVerificationRequired: applyProfile.cvVerificationRequired,
         hasVerifiedCv: applyProfile.hasVerifiedCv,
+        eligibilityGroupCode: applyProfile.eligibilityGroupCode ?? null,
+        eligibilityGroupName: applyProfile.eligibilityGroupName ?? null,
       },
       drives: driveRows,
     });

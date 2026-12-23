@@ -229,6 +229,9 @@ export default function EmployerOffersPage() {
   };
 
   const revokeOffer = async (id) => {
+    if (!confirm('Revoke this offer? If the linked application is selected, it will be closed and the student will be alerted.')) {
+      return;
+    }
     try {
       const res = await fetch('/api/employer/offers', {
         method: 'PATCH',
@@ -238,7 +241,7 @@ export default function EmployerOffersPage() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || 'Failed to revoke offer');
       await mutate();
-      addToast('Offer revoked.', 'success');
+      addToast('Offer revoked. If the linked application was selected, it is now closed and the student has been alerted.', 'success');
     } catch (e) {
       addToast(e.message || 'Failed to revoke offer', 'error');
     }

@@ -8,11 +8,11 @@ import {
   Clock,
   IndianRupee,
   MapPin,
-  Search,
   Target,
   Users,
 } from 'lucide-react';
 import { cn, formatDate, formatStatus } from '@/lib/utils';
+import { studentApplicationStageLabel } from '@/lib/studentApplicationListTabs';
 import { useToast } from '@/components/ToastProvider';
 import MonthYearPicker from '@/components/MonthYearPicker';
 import CompanyNameLink from '@/components/CompanyNameLink';
@@ -21,19 +21,22 @@ import StudentBrowsePrerequisitePanel from '@/components/student/StudentBrowsePr
 import PostingEligibilitySection from '@/components/student/PostingEligibilitySection';
 import StudentApplyEligibilityControls from '@/components/student/StudentApplyEligibilityControls';
 import { useStudentApplyWithCvModal } from '@/components/student/StudentCvApply';
+import { saveApplicationDraft } from '@/lib/studentApplyClient';
 import PageLoading from '@/components/PageLoading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
   globalApplyBlockedReason,
   resolveApplyBlockReason,
 } from '@/lib/getApplyBlockReason';
-import { buildStudentApplyContext, programOpportunityFromRow } from '@/lib/studentApplyContext';
+import { buildStudentApplyContext } from '@/lib/studentApplyContext';
+import { driveOpportunityFromRow, getDriveApplyState } from '@/lib/studentDriveListRules';
+import OpportunitySearchBox from '@/components/student/OpportunitySearchBox';
+import { useSearchableOpportunityList } from '@/hooks/useSearchableOpportunityList';
 import ValidatedDateInput from '@/components/form/ValidatedDateInput';
 import { FIELD_IDS } from '@/lib/inputConstraints';
 import DriveVenueUnconfirmedWarning from '@/components/student/DriveVenueUnconfirmedWarning';
@@ -116,7 +119,6 @@ const fetcher = async (url) => {
 export default function StudentDrivesPage() {
   const { addToast } = useToast();
   const { data: drivesData, error: drivesError, isLoading: drivesLoading } = useSWR('/api/student/drives', fetcher);
-  const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [datePreset, setDatePreset] = useState('');
@@ -149,15 +151,28 @@ export default function StudentDrivesPage() {
     hasResume: drivesData?.hasResume !== false,
     profileMissingLabels: drivesData?.profileMissingLabels || [],
   };
-  const currentStudent = buildStudentApplyContext(drivesData);
-  const driveOpenStatuses = ['approved', 'scheduled'];
-  const driveApplyOptions = {
-    openStatuses: driveOpenStatuses,
-    requireCvVerification: Boolean(currentStudent.cvVerificationRequired),
-  };
+  const currentStudent = useMemo(() => buildStudentApplyContext(drivesData), [drivesData]);
+  const driveOpenStatuses = useMemo(() => ['approved', 'scheduled'], []);
+  const driveApplyOptions = useMemo(
+    () => ({
+      openStatuses: driveOpenStatuses,
+      requireCvVerification: Boolean(currentStudent.cvVerificationRequired),
+    }),
+    [driveOpenStatuses, currentStudent],
+  );
+  // What can apply now means in search: the same rules the Drives Apply controls use.
+  const searchEligibility = useMemo(
+    () => ({ currentStudent, driveApplyOptions, globalBlockedReason }),
+    [currentStudent, driveApplyOptions, globalBlockedReason],
+  );
+  // Search ranks the drives the page already loaded. The mode, status and date filters below then narrow
+  // that result; with an empty box the list and its order are exactly what they were.
+  const { search: oppSearch } = useSearchableOpportunityList({ page: 'drives', items: drives, eligibility: searchEligibility });
+  const searchedDrives = oppSearch.results;
 
   function driveOpportunity(drive) {
-    return programOpportunityFromRow(drive);
+    // Same eligibility shape the server uses on apply; see driveOpportunityFromRow.
+    return driveOpportunityFromRow(drive);
   }
 
   const { openApplyModal, applyModal } = useStudentApplyWithCvModal({
@@ -182,6 +197,23 @@ export default function StudentDrivesPage() {
         addToast(data.error || 'Could not record application. Try again.', 'warning');
         throw new Error(data.error || 'apply failed');
       }
+    },
+    // Explicit Save draft: stores the CV and location choice only. It does not apply.
+    onSaveDraft: async (cvId, metadata) => {
+      const drive = metadata?.drive;
+      if (!drive) return;
+      const saved = await saveApplicationDraft({
+        driveId: drive.id,
+        cvId,
+        locationPreference: locationPref || '',
+      });
+      if (!saved.ok) {
+        addToast(saved.error || 'Could not save draft.', 'warning');
+        throw new Error(saved.error || 'draft failed');
+      }
+      addToast('Draft saved. Find it under Job Tracker, Incomplete.', 'info');
+      applyingDriveRef.current = null;
+      setLocationPref('');
     },
     onError: (msg) => addToast(msg, 'warning'),
     renderExtras: (metadata, { submitting = false } = {}) => {
@@ -219,8 +251,7 @@ export default function StudentDrivesPage() {
   const filteredDrives = useMemo(() => {
     const todayStart = startOfDay(new Date());
     const monthActive = datePreset !== 'range' && Boolean(monthFilter);
-    return drives.filter((d) => {
-      if (search && !d.company.toLowerCase().includes(search.toLowerCase()) && !d.role.toLowerCase().includes(search.toLowerCase())) return false;
+    return searchedDrives.filter((d) => {
       if (filterType && d.type !== filterType) return false;
       if (filterStatus && d.status !== filterStatus) return false;
 
@@ -248,7 +279,7 @@ export default function StudentDrivesPage() {
 
       return true;
     });
-  }, [drives, search, filterType, filterStatus, datePreset, monthFilter, rangeFrom, rangeTo]);
+  }, [searchedDrives, filterType, filterStatus, datePreset, monthFilter, rangeFrom, rangeTo]);
 
   const openApplyModalForDrive = (drive) => {
     if (drive.applied) return;
@@ -309,26 +340,11 @@ export default function StudentDrivesPage() {
               <Card className="gap-0 py-0">
                 <CardHeader className="border-border gap-1 border-b px-4 py-3">
                   <CardTitle className="text-base">Filter drives</CardTitle>
-                  <CardDescription>Search by company or role, then narrow by mode, status, and date.</CardDescription>
+                  <CardDescription>Search or describe what you want, then narrow by mode, status, and date.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4 px-4 py-4">
+                  <OpportunitySearchBox search={oppSearch} id="drive-search" />
                   <div className="flex flex-wrap items-end gap-3">
-                    <Field className="min-w-[220px] flex-1 max-w-md">
-                      <FieldLabel htmlFor="drive-search" className="sr-only">
-                        Search company or role
-                      </FieldLabel>
-                      <InputGroup>
-                        <InputGroupAddon>
-                          <Search aria-hidden />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          id="drive-search"
-                          placeholder="Search company or role…"
-                          value={search}
-                          onChange={(e) => setSearch(e.target.value)}
-                        />
-                      </InputGroup>
-                    </Field>
                     <Field className="w-auto">
                       <FieldLabel htmlFor="drive-filter-type" className="text-xs">
                         Mode
@@ -454,20 +470,17 @@ export default function StudentDrivesPage() {
             {canBrowseListings && filteredDrives.length > 0 ? (
               <div className="flex flex-col gap-3">
                 {filteredDrives.map((drive) => {
-                  const isExpired = drive.deadline ? new Date(drive.deadline) < now : false;
                   const timeLeft = getTimeLeft(drive.deadline);
-                  const activeApplication = Boolean(drive.applied);
-                  const st = drive.applicationStatus ? String(drive.applicationStatus).toLowerCase() : '';
-                  const isWithdrawnFinal = st === 'withdrawn';
-                  const isRejected = st === 'rejected';
-                  const hasPriorApplication = isWithdrawnFinal || isRejected;
-                  const blockReason =
-                    !isExpired && !hasPriorApplication && !activeApplication
-                      ? resolveApplyBlockReason(driveOpportunity(drive), currentStudent, {
-                          ...driveApplyOptions,
-                          globalBlockedReason,
-                        })
-                      : null;
+                  const { isExpired, activeApplication, isWithdrawnFinal, canReapply, hasPriorApplication, blockReason } =
+                    getDriveApplyState(drive, { currentStudent, driveApplyOptions, globalBlockedReason, now });
+                  const outcomeLabel = drive.applicationStatus
+                    ? studentApplicationStageLabel({
+                        status: drive.applicationStatus,
+                        canReapply,
+                        notes: drive.notes,
+                        outcomeLabel: canReapply ? 'Withdrawn by the employer' : drive.outcomeLabel,
+                      })
+                    : null;
 
                   return (
                     <Card
@@ -504,7 +517,7 @@ export default function StudentDrivesPage() {
                           <div className="flex shrink-0 flex-col items-end gap-2">
                             {activeApplication ? (
                               <StatusBadge status={drive.applicationStatus || 'applied'} showDot className="min-w-fit">
-                                {formatStatus(drive.applicationStatus) || 'Applied'}
+                                {outcomeLabel || formatStatus(drive.applicationStatus) || 'Applied'}
                               </StatusBadge>
                             ) : isExpired ? (
                               <Button type="button" variant="outline" size="sm" disabled aria-disabled="true">
@@ -512,19 +525,26 @@ export default function StudentDrivesPage() {
                               </Button>
                             ) : hasPriorApplication ? (
                               <Button type="button" variant="outline" size="sm" disabled aria-disabled="true">
-                                {isWithdrawnFinal ? 'Withdrawn (final)' : 'Rejected'}
+                                {isWithdrawnFinal ? 'Withdrawn (final)' : outcomeLabel || 'Rejected'}
                               </Button>
                             ) : (
+                              <>
+                              {canReapply ? (
+                                <p className="text-muted-foreground m-0 max-w-[14rem] text-right text-xs">
+                                  The employer withdrew this application. You can apply again.
+                                </p>
+                              ) : null}
                               <StudentApplyEligibilityControls
                                 opportunity={driveOpportunity(drive)}
                                 student={currentStudent}
-                                applyLabel="Apply now"
+                                applyLabel={canReapply ? 'Apply again' : 'Apply now'}
                                 blockReason={blockReason}
                                 globalBlockedReason={globalBlockedReason}
                                 openStatuses={driveOpenStatuses}
                                 size="sm"
                                 onApply={() => openApplyModalForDrive(drive)}
                               />
+                              </>
                             )}
                             {timeLeft ? (
                               <p

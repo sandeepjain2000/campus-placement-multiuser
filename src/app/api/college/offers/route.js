@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { queryCollegeOffersForTenant } from '@/lib/collegeOffersListQuery';
 import { refreshOfferLatestFlagsForStudent } from '@/lib/offersLatestFlag';
+import { reconcileStaleOfferApplications } from '@/lib/applicationOutcomeSync';
 import { notifyStudentFormalOfferByOfferId } from '@/lib/studentFormalOfferNotify';
 import { offerDecisionTimestampsForInsert } from '@/lib/offerStatusTimestamps';
 import { toDateOnlyString, validateOfferDates } from '@/lib/dateOnly';
@@ -47,6 +48,7 @@ async function __platform_GET() {
     const tenantId = getTenantId(session);
     if (!tenantId) return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
 
+    await reconcileStaleOfferApplications({ tenantId });
     const offersRes = await queryCollegeOffersForTenant(tenantId);
 
     const offers = offersRes.rows;

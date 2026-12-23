@@ -26,6 +26,7 @@ describe('StudentOpportunityApplyButton', () => {
       }),
     );
     expect(screen.getByRole('button', { name: /^Apply$/i })).not.toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Why am I not eligible?' })).toBeNull();
   });
 
   it('disables Apply when CGPA is below minimum', () => {
@@ -37,8 +38,12 @@ describe('StudentOpportunityApplyButton', () => {
         onApply: jest.fn(),
       }),
     );
-    const btn = screen.getByRole('button', { name: /^Apply$/i });
+    // When blocked, the accessible name carries the reason: "Apply — <reason>".
+    const btn = screen.getByRole('button', { name: /^Apply — /i });
     expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute('title', expect.stringMatching(/below the minimum required/i));
+    expect(btn).toHaveAccessibleName(/below the minimum required/i);
+    expect(btn).toHaveAttribute('title', expect.stringMatching(/below the minimum required \(7\)/i));
+    expect(screen.queryByRole('button', { name: /^Apply$/i })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Why am I not eligible?' })).toBeInTheDocument();
   });
 });

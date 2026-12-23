@@ -5,6 +5,8 @@ import { query } from '@/lib/db';
 import { AND_APP_NOT_DELETED, AND_DRIVE_NOT_DELETED } from '@/lib/softDeleteSql';
 import { SP_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
 import { syncPlacementDriveRegisteredCount } from '@/lib/employerApplicationCounts';
+import { campusProgramsForbiddenForAlumniResponse } from '@/lib/studentAlumni';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -21,6 +23,9 @@ async function __platform_POST(req) {
     }
 
     const userId = session.user.id;
+    if (await resolveAlumniStudentFlag(userId, session.user)) {
+      return campusProgramsForbiddenForAlumniResponse();
+    }
     const { application_id, withdrawal_reason } = await req.json();
 
     if (!application_id) {

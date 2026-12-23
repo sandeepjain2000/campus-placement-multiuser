@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { resolveStudentProfileByUserId } from '@/lib/studentProfileResolve';
 import { AND_OFFER_NOT_DELETED } from '@/lib/softDeleteSql';
+import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 import {
   resolveStudentOfferLetterPayload,
   STUDENT_OFFER_LETTER_ERRORS,
@@ -112,6 +113,27 @@ async function __platform_GET(_request, { params }) {
     const row = result.rows[0];
     if (!row) {
       return jsonError('NOT_FOUND', 404);
+    }
+
+    if (await resolveAlumniStudentFlag(userId, session.user)) {
+      let alumniOffer = { rows: [] };
+      try {
+        alumniOffer = await query(
+          `SELECT 1
+           FROM offers o
+           JOIN program_applications pa_al ON pa_al.id = o.program_application_id
+           JOIN job_postings jp_al ON jp_al.id = pa_al.job_id
+           WHERE o.id = $1::uuid AND o.student_id = $2::uuid
+             AND jp_al.job_type IN ('full_time', 'contract')
+           LIMIT 1`,
+          [offerId, profile.id],
+        );
+      } catch (err) {
+        if (err?.code !== '42703') throw err;
+      }
+      if (!alumniOffer.rows[0]) {
+        return jsonError('NOT_FOUND', 404);
+      }
     }
 
     return NextResponse.json({ letter: resolveStudentOfferLetterPayload(row) });

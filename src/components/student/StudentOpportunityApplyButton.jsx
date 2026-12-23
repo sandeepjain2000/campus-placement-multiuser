@@ -23,6 +23,7 @@ export default function StudentOpportunityApplyButton({
     globalBlockedReason,
   });
   const applying = applyingId === row.id;
+  const applyLabel = row?.canReapply ? 'Apply again' : 'Apply';
 
   return (
     <div className="inline-flex items-center gap-1">
@@ -43,8 +44,8 @@ export default function StudentOpportunityApplyButton({
         size="icon-sm"
         disabled={Boolean(blockReason) || applying}
         aria-disabled={blockReason || applying ? 'true' : undefined}
-        title={blockReason || 'Apply'}
-        aria-label={blockReason ? `Apply — ${blockReason}` : 'Apply'}
+        title={blockReason || applyLabel}
+        aria-label={blockReason ? `${applyLabel} — ${blockReason}` : applyLabel}
         onClick={() => {
           if (blockReason || applying) return;
           onApply(row.id, row.title);

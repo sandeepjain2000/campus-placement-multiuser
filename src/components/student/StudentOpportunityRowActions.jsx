@@ -44,7 +44,7 @@ export default function StudentOpportunityRowActions({
         onClick={() => onDownload?.(row)}
         tooltip={kind === 'job' ? 'Download job details as CSV' : 'Download internship details as CSV'}
       />
-      {!row.hasApplied ? (
+      {!row.hasApplied || row.canReapply ? (
         <StudentOpportunityApplyButton
           row={row}
           currentStudent={currentStudent}

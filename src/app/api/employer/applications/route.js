@@ -5,6 +5,8 @@ import { query } from '@/lib/db';
 import { getEmployerProfileId } from '@/lib/employerApplicationAccess';
 import { buildEmployerResumeApiUrl } from '@/lib/employerApplicationResume';
 import { formatStudentSystemId } from '@/lib/studentSystemId';
+import { driveHiringResultSql, programHiringResultSql, studentApplicationOutcome, studentVisibleApplicationNotes } from '@/lib/applicationOutcome';
+import { reconcileStaleOfferApplications } from '@/lib/applicationOutcomeSync';
 import { updateEmployerApplicationStatus } from '@/lib/employerApplicationStatusUpdate';
 import {
 
@@ -79,7 +81,15 @@ function mapRow(row) {
     openingTitle: row.opening_title || '—',
     jobType: row.job_type || null,
     driveId: row.drive_id,
-    notes: row.notes || null,
+    notes: row.notes ? studentVisibleApplicationNotes(row.notes) : null,
+    outcomeLabel: studentApplicationOutcome({
+      kind: sourceKind === 'drive' ? 'drive' : 'program',
+      status: row.application_status ?? row.status,
+      notes: row.outcome_notes ?? row.notes,
+      withdrawalReason: row.withdrawal_reason,
+      hiringResult: row.hiring_result,
+      openingStatus: row.opening_status,
+    })?.label || null,
     tenantId: row.tenant_id || null,
   };
 }
@@ -125,6 +135,7 @@ async function __platform_GET(request) {
     if (!employerId) {
       return NextResponse.json({ error: 'Employer profile not found' }, { status: 404 });
     }
+    await reconcileStaleOfferApplications({ employerId });
 
     const { searchParams } = new URL(request.url);
     const tabParam = (searchParams.get('tab') || 'drives').toLowerCase();
@@ -231,12 +242,27 @@ async function __platform_GET(request) {
          ) resume_doc ON TRUE`;
 
     let itemsRes;
+    const driveHiringExpr = driveHiringResultSql('a');
+    const programHiringExpr = programHiringResultSql('pa');
+    const queryItems = async (sql, params) => {
+      try {
+        return await query(sql, params);
+      } catch (err) {
+        if ((err?.code !== '42P01' && err?.code !== '42703') || !/employer_assessment/i.test(String(err?.message || ''))) {
+          throw err;
+        }
+        const fallback = String(sql)
+          .split(driveHiringExpr).join('NULL::text')
+          .split(programHiringExpr).join('NULL::text');
+        return query(fallback, params);
+      }
+    };
     const driveItemFilterSql = `${drivesDriveIdx ? `AND d.id = $${drivesDriveIdx}::uuid` : ''}${driveCampusSql}`;
     const jobItemFilterSql = (jobIdx) =>
       `${jobIdx ? `AND jp.id = $${jobIdx}::uuid` : ''}${jobYearSql}`;
 
     if (tab === 'drives') {
-      itemsRes = await query(
+      itemsRes = await queryItems(
         `SELECT
            a.id,
            'drive' AS source_kind,
@@ -265,7 +291,10 @@ async function __platform_GET(request) {
            'placement_drive'::text AS job_type,
            d.id AS drive_id,
            NULL::uuid AS job_id,
-           NULL::text AS notes
+           NULL::text AS notes,
+           a.notes AS outcome_notes,
+           a.withdrawal_reason,
+           ${driveHiringExpr} AS hiring_result
          FROM applications a
          INNER JOIN placement_drives d ON d.id = a.drive_id
          INNER JOIN employer_profiles ep ON ep.id = d.employer_id
@@ -282,7 +311,7 @@ async function __platform_GET(request) {
         scopeParams,
       );
     } else if (tab === 'jobs') {
-      itemsRes = await query(
+      itemsRes = await queryItems(
         `SELECT
            pa.id,
            'program' AS source_kind,
@@ -311,7 +340,10 @@ async function __platform_GET(request) {
            jp.job_type::text AS job_type,
            NULL::uuid AS drive_id,
            pa.job_id,
-           pa.notes
+           pa.notes,
+           pa.notes AS outcome_notes,
+           NULL::text AS withdrawal_reason,
+           ${programHiringExpr} AS hiring_result
          FROM program_applications pa
          INNER JOIN job_postings jp ON jp.id = pa.job_id
          ${jobVisSql}
@@ -330,7 +362,7 @@ async function __platform_GET(request) {
         scopeParams,
       );
     } else if (tab === 'internships') {
-      itemsRes = await query(
+      itemsRes = await queryItems(
         `SELECT
            pa.id,
            'program' AS source_kind,
@@ -359,7 +391,10 @@ async function __platform_GET(request) {
            jp.job_type::text AS job_type,
            NULL::uuid AS drive_id,
            pa.job_id,
-           pa.notes
+           pa.notes,
+           pa.notes AS outcome_notes,
+           NULL::text AS withdrawal_reason,
+           ${programHiringExpr} AS hiring_result
          FROM program_applications pa
          INNER JOIN job_postings jp ON jp.id = pa.job_id
          ${jobVisSql}
@@ -384,7 +419,7 @@ async function __platform_GET(request) {
         scopeParams,
       );
     } else {
-      itemsRes = await query(
+      itemsRes = await queryItems(
         `SELECT
            pa.id,
            'program' AS source_kind,
@@ -413,7 +448,10 @@ async function __platform_GET(request) {
            jp.job_type::text AS job_type,
            NULL::uuid AS drive_id,
            pa.job_id,
-           pa.notes
+           pa.notes,
+           pa.notes AS outcome_notes,
+           NULL::text AS withdrawal_reason,
+           ${programHiringExpr} AS hiring_result
          FROM program_applications pa
          INNER JOIN job_postings jp ON jp.id = pa.job_id
          ${jobVisSql}

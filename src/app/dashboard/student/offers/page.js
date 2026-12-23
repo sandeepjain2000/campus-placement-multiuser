@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
+import { useSession } from 'next-auth/react';
+import { isAlumniStudent } from '@/lib/studentAlumni';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import { isOfferDeadlinePassed, parseOfferDeadline } from '@/lib/offerDeadline';
 import { canStudentRespondToOffer, normalizeOfferStatus } from '@/lib/offerStatusNormalize';
@@ -61,6 +63,8 @@ function formatTimeLeft(deadline, now) {
 }
 
 export default function StudentOffersPage() {
+  const { data: session } = useSession();
+  const isAlumni = isAlumniStudent(session?.user);
   const { data: offers, error, isLoading, mutate } = useSWR('/api/student/offers', fetcher, {
     shouldRetryOnError: false,
   });
@@ -102,6 +106,7 @@ export default function StudentOffersPage() {
             Formal offers live here — drafted offer letters, compensation terms, and your accept or decline response.
             Being <strong>selected</strong> on My Applications is an earlier step; you will get a separate email when a
             formal offer is published.
+            {isAlumni ? ' Alumni accounts see offers for alumni jobs only.' : ''}
           </p>
       </div>
 
@@ -182,7 +187,7 @@ export default function StudentOffersPage() {
               ) : null}
 
               {effectiveStatus === 'expired' && (
-                <Alert><Clock3 /><AlertDescription>This offer expired on {formatDate(offer.deadline)}. Your response time lapsed.</AlertDescription></Alert>
+                <Alert><Clock3 /><AlertDescription>This offer expired on {formatDate(offer.deadline)}. Your response time lapsed, and the linked application is closed.</AlertDescription></Alert>
               )}
 
               {effectiveStatus === 'accepted' && (
@@ -191,12 +196,12 @@ export default function StudentOffersPage() {
 
               {effectiveStatus === 'rejected' && (
                 <Alert><AlertDescription>
-                  You declined this offer{offer.rejectedAt ? ` on ${formatDate(offer.rejectedAt)}` : ''}.
+                  You declined this offer{offer.rejectedAt ? ` on ${formatDate(offer.rejectedAt)}` : ''}. The linked application is closed and is no longer selected.
                 </AlertDescription></Alert>
               )}
 
               {effectiveStatus === 'revoked' && (
-                <Alert variant="destructive"><AlertDescription>This offer was revoked by the employer.</AlertDescription></Alert>
+                <Alert variant="destructive"><AlertDescription>This offer was revoked by the employer. The linked application is closed and is no longer selected.</AlertDescription></Alert>
               )}
               </CardContent>
             </Card>

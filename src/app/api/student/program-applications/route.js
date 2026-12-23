@@ -23,10 +23,20 @@ import {
   isAlumniJobType,
 } from '@/lib/studentAlumni';
 import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
-import { applicationStatusFromHiringResult } from '@/lib/hiringResult';
+import { applicationStatusFromHiringResult, normalizeHiringResult } from '@/lib/hiringResult';
+import {
+  programEmployerCandidateWithdrawnSql,
+  programHiringResultSql,
+  studentApplicationOutcome,
+  studentVisibleApplicationNotes,
+  stripOutcomeMarkersSql,
+  EMPLOYER_CANDIDATE_WITHDRAW_MARKER,
+} from '@/lib/applicationOutcome';
+import { reconcileApplicationsWithOffersForStudent } from '@/lib/applicationOutcomeSync';
 import { createServerDebugTracer } from '@/lib/serverDebugTracer';
 import { notifyStudentApplicationSubmitted } from '@/lib/studentApplicationSubmittedNotify';
 import { resolveCvForApplication, assertStudentCvVerifiedForCampusApply } from '@/lib/studentCv';
+import { deleteDraftAfterSubmit } from '@/lib/studentApplicationDrafts';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -41,13 +51,19 @@ async function persistProgramApplication(studentId, jobId, notes, tracer = null,
   const t = tracer || { log: () => {} };
   const hasDeletedCol = await hasColumn('program_applications', 'is_deleted');
   t.log('persistProgramApplication', 'check_prior_application', { studentId, jobId });
-  const prior = await query(
-    `SELECT id, status${hasDeletedCol ? ', COALESCE(is_deleted, false) AS is_deleted' : ''}
-     FROM program_applications
-     WHERE student_id = $1::uuid AND job_id = $2::uuid
-     LIMIT 1`,
-    [studentId, jobId],
-  );
+  const priorSql = (employerWithdrawnSql) =>
+    `SELECT pa.id, pa.status, ${employerWithdrawnSql} AS employer_withdrawn${hasDeletedCol ? ', COALESCE(pa.is_deleted, false) AS is_deleted' : ''}
+     FROM program_applications pa
+     LEFT JOIN job_postings jp ON jp.id = pa.job_id
+     WHERE pa.student_id = $1::uuid AND pa.job_id = $2::uuid
+     LIMIT 1`;
+  let prior;
+  try {
+    prior = await query(priorSql(programEmployerCandidateWithdrawnSql('pa', 'jp')), [studentId, jobId]);
+  } catch (err) {
+    if (err?.code !== '42P01' && err?.code !== '42703') throw err;
+    prior = await query(priorSql('false'), [studentId, jobId]);
+  }
   t.log('persistProgramApplication', 'prior_application_result', {
     found: prior.rows.length > 0,
     existing: prior.rows[0] ? { id: prior.rows[0].id, status: prior.rows[0].status } : null,
@@ -78,12 +94,47 @@ async function persistProgramApplication(studentId, jobId, notes, tracer = null,
       raw: assessmentRow.hiring_result,
       mapped,
     });
-    if (mapped) initialStatus = mapped;
+    if (mapped && normalizeHiringResult(assessmentRow.hiring_result) !== 'Withdraw') initialStatus = mapped;
   }
   t.log('persistProgramApplication', 'computed_initial_status', { initialStatus });
 
   if (prior.rows.length) {
     const existing = prior.rows[0];
+    if (isWithdrawnApplicationStatus(existing.status) && existing.employer_withdrawn) {
+      t.log('persistProgramApplication', 'reopening_employer_withdrawn', { id: existing.id });
+      initialStatus = 'applied';
+      const reopened = await query(
+        `UPDATE program_applications pa
+         SET status = 'applied',
+             notes = CASE
+               WHEN $3::text IS NULL THEN ${stripOutcomeMarkersSql('pa.notes', [EMPLOYER_CANDIDATE_WITHDRAW_MARKER])}
+               WHEN COALESCE(TRIM(${stripOutcomeMarkersSql('pa.notes', [EMPLOYER_CANDIDATE_WITHDRAW_MARKER])}), '') = '' THEN $3::text
+               ELSE ${stripOutcomeMarkersSql('pa.notes', [EMPLOYER_CANDIDATE_WITHDRAW_MARKER])} || E'\n' || $3::text
+             END,
+             ${hasDeletedCol ? 'is_deleted = false,' : ''}
+             updated_at = NOW(),
+             applied_at = NOW()
+         FROM job_postings jp
+         WHERE pa.student_id = $1::uuid AND pa.job_id = $2::uuid AND jp.id = pa.job_id
+           AND ${programEmployerCandidateWithdrawnSql('pa', 'jp')}
+         RETURNING pa.id, pa.status`,
+        [studentId, jobId, notes || null],
+      );
+      if (reopened.rows[0]) {
+        await query(
+          `UPDATE employer_assessment_rows ear
+           SET hiring_result = 'Applied'
+           FROM employer_assessment_uploads eau
+           WHERE eau.id = ear.upload_id
+             AND ear.student_profile_id = $1::uuid
+             AND eau.job_id = $2::uuid
+             AND LOWER(TRIM(COALESCE(ear.hiring_result, ''))) IN ('withdraw', 'withdrawn')`,
+          [studentId, jobId],
+        );
+        return { ok: true, row: reopened.rows[0] };
+      }
+      return { ok: false, status: 409, error: WITHDRAWAL_IS_FINAL_STUDENT_MESSAGE };
+    }
     if (isWithdrawnApplicationStatus(existing.status)) {
       t.log('persistProgramApplication', 'blocked_withdrawn', { existingStatus: existing.status });
       return { ok: false, status: 409, error: WITHDRAWAL_IS_FINAL_STUDENT_MESSAGE };
@@ -186,13 +237,20 @@ async function __platform_GET() {
     const isAlumni = await resolveAlumniStudentFlag(userId, session.user);
     const allowedTypes = isAlumni ? ALUMNI_JOB_TYPES : CAMPUS_PROGRAM_JOB_TYPES;
     const paNotDeletedSql = await programApplicationNotDeletedSql('pa');
+    try {
+      const profile = await query(`SELECT id FROM student_profiles WHERE user_id = $1::uuid LIMIT 1`, [userId]);
+      if (profile.rows[0]?.id) await reconcileApplicationsWithOffersForStudent(profile.rows[0].id);
+    } catch (err) {
+      console.error('offer outcome reconcile:', err?.message || err);
+    }
 
-    const result = await query(
-      `SELECT
+    const programAppsSql = (hiringResultSql) => `SELECT
          pa.id,
          pa.status,
          pa.applied_at,
          pa.notes,
+         jp.status AS opening_status,
+         ${hiringResultSql} AS hiring_result,
          jp.id AS job_id,
          jp.title,
          jp.job_type,
@@ -205,22 +263,40 @@ async function __platform_GET() {
        WHERE sp.user_id = $1::uuid
          AND (jp.id IS NULL OR jp.job_type = ANY($2::text[]))
          ${paNotDeletedSql}
-       ORDER BY pa.applied_at DESC`,
-      [userId, allowedTypes],
-    );
+       ORDER BY pa.applied_at DESC`;
+    let result;
+    try {
+      result = await query(programAppsSql(programHiringResultSql('pa')), [userId, allowedTypes]);
+    } catch (err) {
+      if (err?.code !== '42P01' && err?.code !== '42703') throw err;
+      result = await query(programAppsSql('NULL::text'), [userId, allowedTypes]);
+    }
 
     return NextResponse.json({
-      items: result.rows.map((r) => ({
+      items: result.rows.map((r) => {
+        const outcome = studentApplicationOutcome({
+          kind: 'program',
+          status: r.status,
+          notes: r.notes,
+          hiringResult: r.hiring_result,
+          openingStatus: r.opening_status,
+        });
+        return {
         id: r.id,
         status: r.status,
         appliedAt: r.applied_at,
-        notes: r.notes,
+        notes: studentVisibleApplicationNotes(r.notes),
+        hiringResult: r.hiring_result || null,
+        outcomeLabel: outcome?.label || null,
+        outcomeAlert: outcome?.alert || null,
+        canReapply: Boolean(outcome?.canReapply),
         jobId: r.job_id,
         title: r.title || 'Role unavailable',
         jobType: r.job_type,
         companyName: r.company_name || 'Company unavailable',
         website: r.website || null,
-      })),
+        };
+      }),
     });
   } catch (e) {
     console.error('GET /api/student/program-applications', e);
@@ -394,6 +470,9 @@ async function __platform_POST(req) {
       return NextResponse.json({ error: saved.error }, { status: saved.status });
     }
     tracer.log('__platform_POST', 'persist_success', { id: saved.row.id, status: saved.row.status });
+
+    // Job Tracker: the submit succeeded, so drop any saved draft for this opening (never throws).
+    await deleteDraftAfterSubmit({ studentId, jobId });
 
     try {
       const firstName = String(session.user.name || '').trim().split(/\s+/)[0] || '';

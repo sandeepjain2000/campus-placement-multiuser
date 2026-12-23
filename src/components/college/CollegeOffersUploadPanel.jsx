@@ -209,7 +209,7 @@ export function CollegeOffersUploadMeta({ compact = false }) {
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-dashed">
+        <Card className="border-border border border-dashed ring-0">
           <CardContent className="text-muted-foreground py-6 text-sm leading-6">
             No offers on file yet. Download a template below, fill in <code>roll_number</code>, <code>company_name</code>, and{' '}
             <code>job_title</code>, then upload — or add rows on the <Link href="/dashboard/college/offers">Offers</Link> screen.

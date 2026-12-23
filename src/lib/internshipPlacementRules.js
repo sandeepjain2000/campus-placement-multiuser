@@ -121,5 +121,16 @@ export function mapProgramOpportunityRow(r) {
     status: r.status || 'published',
     hasApplied: Boolean(r.application_id),
     applicationStatus: r.application_status || null,
+    // Alumni jobs only (additive, null-safe). Campus kinds never carry these keys, so their payloads
+    // are unchanged. Posting attributes only; nothing about the student.
+    ...(isAlumniJob
+      ? {
+          locations: Array.isArray(r.locations) ? r.locations.map((l) => String(l)) : null,
+          workMode: r.work_mode ? String(r.work_mode) : null,
+          seniorityLevel: r.seniority_level ? String(r.seniority_level) : null,
+          minExperienceYears: r.min_experience_years != null ? Number(r.min_experience_years) : null,
+          maxExperienceYears: r.max_experience_years != null ? Number(r.max_experience_years) : null,
+        }
+      : {}),
   };
 }

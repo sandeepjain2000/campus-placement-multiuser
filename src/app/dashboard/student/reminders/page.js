@@ -3,6 +3,8 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
+import { useSession } from 'next-auth/react';
+import { isAlumniStudent } from '@/lib/studentAlumni';
 import { ArrowLeft, Mail, CalendarClock, Building2, Bell } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import PageError from '@/components/PageError';
@@ -35,8 +37,25 @@ function describeWhen(date) {
 }
 
 export default function StudentEmailRemindersPage() {
-  const { data, error, isLoading } = useSWR('/api/student/drives', fetcher);
-  const drives = Array.isArray(data?.drives) ? data.drives : [];
+  const { data: session, status: sessionStatus } = useSession();
+  const isAlumni = isAlumniStudent(session?.user);
+  const sourceUrl =
+    sessionStatus === 'loading' ? null : isAlumni ? '/api/student/program-opportunities?kind=job' : '/api/student/drives';
+  const { data, error, isLoading } = useSWR(sourceUrl, fetcher);
+  const drives = isAlumni
+    ? (Array.isArray(data?.items) ? data.items : [])
+        .filter((job) => job.applicationDeadline)
+        .map((job) => ({
+          id: job.id,
+          company: job.companyName,
+          role: job.title,
+          date: job.applicationDeadline,
+          venue: Array.isArray(job.locations) ? job.locations.join(', ') : job.workMode || null,
+          applied: job.hasApplied,
+        }))
+    : Array.isArray(data?.drives)
+      ? data.drives
+      : [];
 
   const reminders = useMemo(() => {
     const today = toStartOfDay(new Date());
@@ -52,15 +71,17 @@ export default function StudentEmailRemindersPage() {
       .sort((a, b) => a.parsedDate - b.parsedDate)
       .map((drive) => ({
         id: drive.id,
-        title: `${drive.company} drive`,
+        title: isAlumni ? `${drive.company || 'Alumni job'} deadline` : `${drive.company} drive`,
         when: `${describeWhen(drive.parsedDate)} · ${formatDate(drive.date)}`,
         role: drive.role,
         venue: drive.venue,
         date: drive.date,
         applied: drive.applied,
-        detail: `${drive.role} · Venue: ${formatDriveVenueForStudent(drive.venue)}${drive.applied ? ' · You have already applied.' : ''}`,
+        detail: isAlumni
+          ? `${drive.role} · Application deadline${drive.venue ? ` · ${drive.venue}` : ''}${drive.applied ? ' · You have already applied.' : ''}`
+          : `${drive.role} · Venue: ${formatDriveVenueForStudent(drive.venue)}${drive.applied ? ' · You have already applied.' : ''}`,
       }));
-  }, [drives]);
+  }, [drives, isAlumni]);
 
   if (error) return <PageError error={error} />;
 
@@ -103,9 +124,17 @@ export default function StudentEmailRemindersPage() {
             Hi,
             <br />
             <br />
-            This is a reminder for your upcoming placement drive.
+            {isAlumni
+              ? 'This is a reminder for an upcoming alumni job deadline.'
+              : 'This is a reminder for your upcoming placement drive.'}
             <br />
-            Check your <Link href="/dashboard/student/interviews">interviews</Link> and <Link href="/dashboard/student/drives">drives</Link> for the latest.
+            Check your <Link href="/dashboard/student/interviews">interviews</Link> and{' '}
+            {isAlumni ? (
+              <Link href="/dashboard/alumni/jobs">alumni jobs</Link>
+            ) : (
+              <Link href="/dashboard/student/drives">drives</Link>
+            )}{' '}
+            for the latest.
           </div>
         </div>
         </CardContent>
@@ -114,14 +143,18 @@ export default function StudentEmailRemindersPage() {
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="text-foreground m-0 text-lg font-semibold">Upcoming Reminders</h2>
-          <p className="text-muted-foreground mt-1 mb-0 text-sm">Drives scheduled during the next 7 days.</p>
+            <p className="text-muted-foreground mt-1 mb-0 text-sm">
+              {isAlumni ? 'Alumni job deadlines during the next 7 days.' : 'Drives scheduled during the next 7 days.'}
+            </p>
         </div>
       </div>
       <div className="grid gap-3">
         {isLoading && <Card className="h-32 animate-pulse" aria-label="Loading reminders" />}
         {!isLoading && reminders.length === 0 && (
           <Card size="sm">
-            <CardContent className="text-muted-foreground py-6 text-center">No upcoming drives in the next 7 days.</CardContent>
+            <CardContent className="text-muted-foreground py-6 text-center">
+              {isAlumni ? 'No alumni job deadlines in the next 7 days.' : 'No upcoming drives in the next 7 days.'}
+            </CardContent>
           </Card>
         )}
         {!isLoading && reminders.map((r) => (
@@ -134,7 +167,7 @@ export default function StudentEmailRemindersPage() {
               <p className="mt-2 mb-0 text-sm leading-relaxed">
                 {r.detail}
               </p>
-              <DriveVenueUnconfirmedWarning venue={r.venue} driveDate={r.date} />
+              {isAlumni ? null : <DriveVenueUnconfirmedWarning venue={r.venue} driveDate={r.date} />}
             </div>
             </CardContent>
           </Card>

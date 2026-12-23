@@ -532,6 +532,9 @@ function EmployerAssessmentUploadsContent() {
               {pendingForTab > 0
                 ? `${pendingForTab} import(s) need fixes before they can be accepted.`
                 : 'If a CSV upload fails validation, open the correction screen here to fix rows online.'}
+              {' '}
+              Reject means not qualified. Decline means the employer declined the application. Withdraw lets the
+              student apply again while the opening is open.
             </AlertDescription>
           </div>
         </div>

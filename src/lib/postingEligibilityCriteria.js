@@ -113,27 +113,31 @@ export function evaluateBacklogEligibility(maxBacklogs, backlogsActive) {
 }
 
 /**
- * @param {number | string | null | undefined} requiredBatchYear
- * @param {number | string | null | undefined} studentBatchYear
+ * A posting's batch year is the graduating batch (pass-out year), as employers enter it (current year
+ * to +4). It is matched against the student's graduation year, never the admission year.
+ *
+ * @param {number | string | null | undefined} requiredPassOutYear posting `batch_year`
+ * @param {number | string | null | undefined} studentGraduationYear student `graduation_year`
  */
-export function evaluateBatchYearEligibility(requiredBatchYear, studentBatchYear) {
-  if (requiredBatchYear == null || requiredBatchYear === '') {
+export function evaluateBatchYearEligibility(requiredPassOutYear, studentGraduationYear) {
+  if (requiredPassOutYear == null || requiredPassOutYear === '') {
     return { eligible: true };
   }
-  const req = Number(requiredBatchYear);
+  const req = Number(requiredPassOutYear);
   if (Number.isNaN(req)) return { eligible: true };
 
-  const mine = Number(studentBatchYear);
+  const mine =
+    studentGraduationYear == null || studentGraduationYear === '' ? NaN : Number(studentGraduationYear);
   if (Number.isNaN(mine)) {
     return {
       eligible: false,
-      reason: 'Add your batch year on your profile to apply to this opening.',
+      reason: `This opening is for students graduating in ${req}. Your profile has no graduation year yet; ask your placement office to add it.`,
     };
   }
   if (mine !== req) {
     return {
       eligible: false,
-      reason: `This opening is for batch ${req}; your profile shows batch ${mine}.`,
+      reason: `This opening is for students graduating in ${req}; your profile shows graduation year ${mine}.`,
     };
   }
   return { eligible: true };

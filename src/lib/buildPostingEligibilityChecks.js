@@ -81,22 +81,25 @@ export function buildPostingEligibilityChecks(opportunity, student, options = {}
     });
   }
 
+  // Posting batch year = graduating batch (pass-out year); matched to the student's graduation year.
   if (opportunity?.batchYear != null) {
     const req = Number(opportunity.batchYear);
     if (audience === 'student' && student) {
-      const by = evaluateBatchYearEligibility(req, student.batchYear);
+      const by = evaluateBatchYearEligibility(req, student.graduationYear);
       rows.push({
         id: 'batch',
-        label: 'Batch year',
+        label: 'Graduating batch (pass-out year)',
         requirement: String(req),
         met: by.eligible,
         detail:
-          student.batchYear != null ? `Your batch: ${student.batchYear}` : 'Add batch year on your profile',
+          student.graduationYear != null
+            ? `Your pass-out year: ${student.graduationYear}`
+            : 'No graduation year on your profile yet. Ask your placement office to add it',
       });
     } else {
       rows.push({
         id: 'batch',
-        label: 'Batch year',
+        label: 'Graduating batch (pass-out year)',
         requirement: String(req),
         met: null,
       });

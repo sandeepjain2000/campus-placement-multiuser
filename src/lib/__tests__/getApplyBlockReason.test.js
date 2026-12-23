@@ -69,12 +69,24 @@ describe('getApplyBlockReason', () => {
     expect(reason).toBeNull();
   });
 
-  it('blocks when batch year mismatches', () => {
+  it('blocks when the pass-out year does not match the posting batch', () => {
     const reason = getApplyBlockReason(
       { batchYear: 2024, status: 'published' },
-      { ...eligibleStudent, batchYear: 2025 },
+      { ...eligibleStudent, graduationYear: 2025 },
     );
-    expect(reason).toMatch(/batch/i);
+    expect(reason).toBe('This opening is for students graduating in 2024; your profile shows graduation year 2025.');
+  });
+
+  it('matches the posting batch to the graduation year, not the admission year', () => {
+    // alias2-style profile: admitted 2022, graduating 2026.
+    const student = { ...eligibleStudent, batchYear: 2022, graduationYear: 2026 };
+    expect(getApplyBlockReason({ batchYear: 2026, status: 'published' }, student)).toBeNull();
+    expect(getApplyBlockReason({ batchYear: 2022, status: 'published' }, student)).toMatch(/graduating in 2022/);
+  });
+
+  it('asks for the graduation year when the profile has none', () => {
+    const reason = getApplyBlockReason({ batchYear: 2026, status: 'published' }, { ...eligibleStudent, graduationYear: null });
+    expect(reason).toMatch(/no graduation year yet; ask your placement office/);
   });
 
   it('skips campus CGPA/batch rules for alumni jobs when configured', () => {
