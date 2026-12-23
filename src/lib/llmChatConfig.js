@@ -191,11 +191,17 @@ export function llmConfigurationHint() {
 
 /**
  * Chat completion with NVIDIA key rotation, then OpenAI fallback.
+ * Optional, both off by default (callers that omit them behave exactly as before):
+ *   providers  — only try chain entries of these providers, in chain order (Help Chat uses ['openai'] as its
+ *                fallback after DeepSeek, so NVIDIA is not part of Help Chat)
+ *   timeoutMs  — abort each attempt after this many ms (counts as a failed attempt)
  * @param {{
  *   messages: Array<{ role: string, content: string }>,
  *   temperature?: number,
  *   max_tokens?: number,
  *   response_format?: { type: string },
+ *   providers?: Array<'nvidia' | 'openai'>,
+ *   timeoutMs?: number,
  * }} opts
  * @returns {Promise<{
  *   ok: boolean,
@@ -208,7 +214,8 @@ export function llmConfigurationHint() {
  * }>}
  */
 export async function fetchLlmChatCompletion(opts) {
-  const chain = buildLlmAttemptChain();
+  const allowed = Array.isArray(opts.providers) && opts.providers.length ? new Set(opts.providers) : null;
+  const chain = allowed ? buildLlmAttemptChain().filter((a) => allowed.has(a.provider)) : buildLlmAttemptChain();
   if (!chain.length) {
     return { ok: false, error: llmConfigurationHint(), provider: null, keysTried: 0 };
   }
@@ -236,6 +243,7 @@ export async function fetchLlmChatCompletion(opts) {
           Authorization: `Bearer ${attempt.apiKey}`,
         },
         body: JSON.stringify(body),
+        ...(opts.timeoutMs > 0 ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {}),
       });
 
       if (res.ok) {

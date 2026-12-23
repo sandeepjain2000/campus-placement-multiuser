@@ -1,8 +1,6 @@
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
-import { rankFaqIdsWithOpenAI } from '@/lib/helpFaqOpenai';
-import { isLlmChatConfigured } from '@/lib/llmChatConfig';
 import { jsonPublicErrorLogged } from '@/lib/publicApiError';
 
 const GLOBAL_TAG = 'GLOBAL';
@@ -88,49 +86,7 @@ async function __platform_GET(request) {
       return NextResponse.json({ screenTag, query: q, matches: anyRows.rows, scope: 'any' });
     }
 
-    const hasOpenAiKey = isLlmChatConfigured();
-
-    if (hasOpenAiKey) {
-      const pool = await query(
-        `SELECT id, screen_tag, question, answer, sort_order
-         FROM documentation_faq
-         WHERE is_active = true
-         ORDER BY
-           CASE
-             WHEN screen_tag = $1 THEN 0
-             WHEN screen_tag = $2 THEN 1
-             ELSE 2
-           END,
-           sort_order ASC,
-           question ASC
-         LIMIT 48`,
-        [screenTag, GLOBAL_TAG]
-      );
-      const ranked = await rankFaqIdsWithOpenAI(q, pool.rows);
-      const rankedIds = ranked.ids;
-      if (rankedIds.length > 0) {
-        const byId = new Map(pool.rows.map((r) => [String(r.id).trim().toLowerCase(), r]));
-        const matches = rankedIds
-          .map((id) => byId.get(String(id).trim().toLowerCase()))
-          .filter(Boolean)
-          .map((r) => ({ ...r, rank_group: 4 }));
-        return NextResponse.json({
-          screenTag,
-          query: q,
-          matches,
-          scope: 'ai',
-          ai: true,
-        });
-      }
-
-      return NextResponse.json({
-        screenTag,
-        query: q,
-        matches: [],
-        scope: 'none',
-      });
-    }
-
+    // Keyword search only. The AI ranking fallback was removed so this public route never calls a paid AI.
     return NextResponse.json({
       screenTag,
       query: q,

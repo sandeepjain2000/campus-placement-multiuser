@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useToast } from '@/components/ToastProvider';
 import { buildSortedTimezoneIds, canonicalizeTimezoneId } from '@/lib/timezoneUi';
 import ValidatedNumberInput from '@/components/form/ValidatedNumberInput';
@@ -15,6 +16,25 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
+
+/** Own bundle and own data: loaded only when the CV review tab is opened (the panel unmounts when hidden). */
+const ResumeReviewSettingsTab = dynamic(() => import('@/components/admin/ResumeReviewSettingsTab'), {
+  ssr: false,
+  loading: () => (
+    <Card aria-busy="true"><CardHeader><CardTitle>CV review</CardTitle><CardDescription>Loading…</CardDescription></CardHeader></Card>
+  ),
+});
+
+/** Same pattern: the Skill dictionary tab loads its own bundle and data only when opened. */
+const SkillDictionarySettingsTab = dynamic(() => import('@/components/admin/SkillDictionarySettingsTab'), {
+  ssr: false,
+  loading: () => (
+    <Card aria-busy="true"><CardHeader><CardTitle>Skill dictionary</CardTitle><CardDescription>Loading…</CardDescription></CardHeader></Card>
+  ),
+});
+
+/** Tabs with their own data and Save; the page's Save/Export buttons never write them. */
+const SELF_CONTAINED_TABS = new Set(['cv-review', 'skill-dictionary']);
 
 const FALLBACK_TIMEZONES = [
   'UTC',
@@ -33,6 +53,7 @@ const FALLBACK_TIMEZONES = [
 export default function AdminSettingsPage() {
   const { addToast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('general');
   const [saving, setSaving] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [platformName, setPlatformName] = useState('');
@@ -261,18 +282,23 @@ export default function AdminSettingsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="m-0 text-2xl font-semibold tracking-tight">Platform Settings</h1>
-          <p className="text-muted-foreground mt-1 mb-0 text-sm">Global platform, security, email, and storage configuration</p>
+          <p className="text-muted-foreground mt-1 mb-0 text-sm">Global platform, security, email, storage, and CV review configuration</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={exportSettings} disabled={saving}>Export JSON</Button>
-          <Button type="button" onClick={saveSettings} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</Button>
-        </div>
+        {/* CV review and Skill dictionary save themselves; this one writes only the General/Security/Email/Storage form. */}
+        {!SELF_CONTAINED_TABS.has(activeTab) ? (
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={exportSettings} disabled={saving}>Export JSON</Button>
+            <Button type="button" onClick={saveSettings} disabled={saving}>{saving ? 'Saving…' : 'Save settings'}</Button>
+          </div>
+        ) : null}
       </div>
-      <Tabs defaultValue="general">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(String(v))}>
         <TabsList className="flex h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="general">General</TabsTrigger><TabsTrigger value="security">Security</TabsTrigger>
           <TabsTrigger value="email">Email</TabsTrigger><TabsTrigger value="storage">Storage</TabsTrigger>
           <TabsTrigger value="password">Password</TabsTrigger>
+          <TabsTrigger value="cv-review">CV review</TabsTrigger>
+          <TabsTrigger value="skill-dictionary">Skill dictionary</TabsTrigger>
         </TabsList>
         <TabsContent value="general">
           <Card><CardHeader><CardTitle>General</CardTitle><CardDescription>Public identity, support channels, and dashboard options.</CardDescription></CardHeader>
@@ -326,6 +352,12 @@ export default function AdminSettingsPage() {
             </FieldGroup></CardContent>
             <CardFooter className="border-t"><Button type="submit" variant="outline" disabled={passwordSaving}>{passwordSaving ? 'Updating…' : 'Update password'}</Button></CardFooter>
           </Card></form>
+        </TabsContent>
+        <TabsContent value="cv-review">
+          <ResumeReviewSettingsTab />
+        </TabsContent>
+        <TabsContent value="skill-dictionary">
+          <SkillDictionarySettingsTab />
         </TabsContent>
       </Tabs>
     </div>

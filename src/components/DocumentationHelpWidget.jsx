@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X, Sparkles, MessageCircleQuestion, ExternalLink } from 'lucide-react';
@@ -16,6 +16,8 @@ import { appendClientDebugLog } from '@/lib/clientDebugLog';
 import { clientSafeMessageFromBody, stripInternalApiFields } from '@/lib/publicApiErrorClient';
 
 const GLOBAL_TAG = 'GLOBAL';
+/** Same limit as `/api/help/ask` (`HELP_CHAT_MAX_QUESTION_CHARS`). */
+const HELP_CHAT_MAX_QUESTION_CHARS = 500;
 
 /**
  * @param {{ fullDocHref?: string }} props
@@ -34,8 +36,6 @@ export default function DocumentationHelpWidget({ fullDocHref = '/dashboard/help
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [hint, setHint] = useState('');
-
-  const searchDebounceRef = useRef(null);
 
   const loadSuggestions = useCallback(async () => {
     setError('');
@@ -151,6 +151,16 @@ export default function DocumentationHelpWidget({ fullDocHref = '/dashboard/help
         });
         return;
       }
+      if (res.status === 429) {
+        setError('Too many help questions. Wait a moment and try again.');
+        setAiAnswer('');
+        return;
+      }
+      if (res.status === 400 && text.length >= HELP_CHAT_MAX_QUESTION_CHARS) {
+        setError(`Keep your question to ${HELP_CHAT_MAX_QUESTION_CHARS} characters or fewer.`);
+        setAiAnswer('');
+        return;
+      }
       if (!res.ok) {
         setError(clientSafeMessageFromBody(data, 'Could not answer your question'));
         setAiAnswer('');
@@ -187,24 +197,19 @@ export default function DocumentationHelpWidget({ fullDocHref = '/dashboard/help
     await askHelp(q);
   }, [askHelp]);
 
+  // AI answers only when the user submits (Search / Enter) or picks a suggestion.
+  // Typing only filters the FAQ suggestions locally.
   useEffect(() => {
     if (!open) return undefined;
-    const t = query.trim();
-    if (!t) {
+    if (!query.trim()) {
       setAiAnswer('');
       setAiSources([]);
       setRetrievalMode('');
       setRelatedFaqs([]);
-      return undefined;
+      setError('');
     }
-    if (searchDebounceRef.current) window.clearTimeout(searchDebounceRef.current);
-    searchDebounceRef.current = window.setTimeout(() => {
-      void runSearch(query);
-    }, 320);
-    return () => {
-      if (searchDebounceRef.current) window.clearTimeout(searchDebounceRef.current);
-    };
-  }, [query, open, runSearch]);
+    return undefined;
+  }, [query, open]);
 
   const suggestionRows = useMemo(() => {
     const t = query.trim().toLowerCase();
@@ -218,13 +223,14 @@ export default function DocumentationHelpWidget({ fullDocHref = '/dashboard/help
 
   const onSubmit = (e) => {
     e.preventDefault();
-    if (searchDebounceRef.current) window.clearTimeout(searchDebounceRef.current);
+    if (loading) return;
     void runSearch(query);
   };
 
   const pickSuggestion = (question) => {
-    setQuery(question);
-    void runSearch(question);
+    const text = String(question || '').slice(0, HELP_CHAT_MAX_QUESTION_CHARS);
+    setQuery(text);
+    void runSearch(text);
   };
 
   return (
@@ -286,7 +292,8 @@ export default function DocumentationHelpWidget({ fullDocHref = '/dashboard/help
                       name="documentation-help-query"
                       placeholder="How do I upload assessment results CSV?…"
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(e) => setQuery(e.target.value.slice(0, HELP_CHAT_MAX_QUESTION_CHARS))}
+                      maxLength={HELP_CHAT_MAX_QUESTION_CHARS}
                       autoComplete="off"
                     />
                     <InputGroupAddon align="inline-end">
@@ -296,7 +303,7 @@ export default function DocumentationHelpWidget({ fullDocHref = '/dashboard/help
                 </Field>
               </form>
               <p className="text-secondary" style={{ margin: '0.65rem 0 0', fontSize: '0.8125rem' }}>
-                Answers are drawn from the in-app help library. AI-powered answers may be limited when smart search is not enabled.
+                Answers are drawn from the in-app help library. When you press Search, your question may be sent to DeepSeek, an external AI provider. DeepSeek’s published terms allow it to use inputs and outputs to develop and train its models unless a separate written agreement says otherwise, and DeepSeek does not publish a fixed retention period for API data. Please don’t include personal or sensitive details.
               </p>
               {hint ? <Alert className="mt-3"><AlertDescription>{hint}</AlertDescription></Alert> : null}
               {error ? <Alert className="mt-3" variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}

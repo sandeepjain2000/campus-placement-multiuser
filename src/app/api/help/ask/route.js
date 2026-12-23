@@ -1,19 +1,37 @@
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
+import {
+  HELP_CHAT_MAX_QUESTION_CHARS,
+  HELP_CHAT_MIN_QUESTION_CHARS,
+  checkHelpChatRateLimit,
+} from '@/lib/helpChatLimits';
 import {
   generateHelpAnswer,
   helpSourcesFromChunks,
   loadFullHelpCorpus,
   retrieveHelpChunks,
 } from '@/lib/helpRag';
-import { isLlmChatConfigured } from '@/lib/llmChatConfig';
+import { isHelpChatAnyAiConfigured } from '@/lib/helpChatDeepseek';
 import { jsonPublicErrorLogged } from '@/lib/publicApiError';
 
 /**
  * POST { question, screenTag?, roleHint?, docBasePath? }
  * Full-corpus RAG — same accuracy model as pointing Cursor at docs/help.
+ * Public on purpose (Help widget is on the login page). The session is read only to pick the rate-limit key.
  */
+async function signedInUserId() {
+  try {
+    const session = await getServerSession(authOptions);
+    const id = session?.user?.id || session?.user?.sub;
+    return id ? String(id) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function __platform_POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
@@ -22,8 +40,22 @@ async function __platform_POST(request) {
     const roleHint = String(body.roleHint || body.role || '').trim() || null;
     const docBasePath = String(body.docBasePath || '/dashboard/help').trim() || '/dashboard/help';
 
-    if (!question || question.length < 2) {
+    if (!question || question.length < HELP_CHAT_MIN_QUESTION_CHARS) {
       return NextResponse.json({ error: 'Question is required (min 2 characters).' }, { status: 400 });
+    }
+    if (question.length > HELP_CHAT_MAX_QUESTION_CHARS) {
+      return NextResponse.json(
+        { error: `Question is too long (max ${HELP_CHAT_MAX_QUESTION_CHARS} characters).` },
+        { status: 400 },
+      );
+    }
+
+    const limit = checkHelpChatRateLimit({ userId: await signedInUserId(), headers: request.headers });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Too many help questions. Wait a moment and try again.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+      );
     }
 
     const [fullCorpus, retrieval] = await Promise.all([
@@ -64,7 +96,7 @@ async function __platform_POST(request) {
       model,
       screenTag,
       relatedFaqs,
-      ai: isLlmChatConfigured(),
+      ai: isHelpChatAnyAiConfigured(),
       strategy: 'full_corpus_rag',
     });
   } catch (e) {

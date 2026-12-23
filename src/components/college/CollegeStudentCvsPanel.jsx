@@ -174,7 +174,7 @@ export default function CollegeStudentCvsPanel({ studentId }) {
         <AlertDescription>{emptyHint || EMPTY_HINT}</AlertDescription>
       </Alert>
     ) : (
-      <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+      <div className="border-border rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
         {emptyHint || EMPTY_HINT}
         {loadKind === 'empty' && meta.requireCvVerification
           ? ' When CV verification is enabled, students need a verified CV before applying to drives and internships.'

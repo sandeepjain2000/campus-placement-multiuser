@@ -12,12 +12,11 @@ import { toSignedViewUrl } from '@/lib/clientAssetUrl';
 import { uploadStudentAvatarViaServer } from '@/lib/clientStudentAvatarUpload';
 import { studentAvatarAcceptAttr, validateStudentAvatarFileAsync } from '@/lib/studentAvatarUpload';
 import StudentProfileAvatar, { withAvatarCacheBust } from '@/components/student/StudentProfileAvatar';
-import {
-  validateStudentAcademicPayload,
-  validateEducationDetailsPayload,
-  validateStudentProfileEmailsPayload,
-} from '@/lib/apiInputValidation';
-import { getPhonesListValidationError, sanitizePhoneInput } from '@/lib/validators';
+import { validateStudentProfileSaveFields } from '@/lib/apiInputValidation';
+import { pickStudentProfileSection, salaryOrBlank } from '@/lib/studentProfileSaveSections';
+import { PHONE_FULL_E164, formatPhoneForDisplay, splitPhoneForDialPicker } from '@/lib/phoneDialCodes';
+import { buildRegistrationPhoneE164 } from '@/lib/validators';
+import ProfilePhoneRow from '@/components/student/ProfilePhoneRow';
 import ValidatedNumberInput from '@/components/form/ValidatedNumberInput';
 import ValidatedTextInput from '@/components/form/ValidatedTextInput';
 import ValidatedEmailInput from '@/components/form/ValidatedEmailInput';
@@ -29,7 +28,7 @@ import TagPicker from '@/components/TagPicker';
 import StudentResumeUploadCard from '@/components/student/StudentResumeUploadCard';
 import PageLoading from '@/components/PageLoading';
 import ProfilePhotoLightbox from '@/components/student/ProfilePhotoLightbox';
-import { Pencil } from 'lucide-react';
+import { FileSearch, Loader2, Pencil, Sparkles } from 'lucide-react';
 import { postStudentCvUpload, studentCvViewUrl } from '@/lib/studentCvApiPaths';
 import {
   resolveStudentBatchLabel,
@@ -45,6 +44,15 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
+import { GENDER_OPTIONS, genderFormValue, genderLabel, getGenderValidationError } from '@/lib/studentGender';
+import SuggestSkillsDialog from '@/components/student/SuggestSkillsDialog';
+import {
+  SKILL_SUGGEST_ACTIONS,
+  SKILL_SUGGEST_ACTIONS_HELP,
+  SKILL_SUGGEST_HINT,
+  SKILL_SUGGEST_MESSAGES,
+} from '@/lib/skillSuggest/notice';
+import SkillSuggestionsPanel, { SkillSuggestionsLoading, skillMatchKey } from '@/components/student/SkillSuggestionsPanel';
 
 const LINK_KINDS = [
   { value: 'linkedin', label: 'LinkedIn' },
@@ -101,6 +109,29 @@ function deriveCurrentSemester(profile) {
   const isOddSemesterWindow = now.getMonth() >= 6; // Jul-Dec
   const semester = Math.max(1, Math.min(8, yearDiff * 2 + (isOddSemesterWindow ? 1 : 2)));
   return String(semester);
+}
+
+/**
+ * Loaded profile → form values:
+ *  - a salary that was never set comes back as 0 and is shown as empty ("not set");
+ *  - an older number saved without a country code ("9845011202") is shown under India in the picker, so it is
+ *    also sent as "+919845011202"; otherwise the next Contact save would fail the country-code check.
+ */
+function withBlankUnsetSalary(p) {
+  const phones = Array.isArray(p.phones)
+    ? p.phones.map((row) => {
+        const value = String(row?.value || '').trim();
+        if (!value || value.startsWith('+')) return row;
+        const { dial, national } = splitPhoneForDialPicker(value);
+        return { ...row, value: buildRegistrationPhoneE164({ phoneDialCode: dial, phoneNational: national, PHONE_FULL_E164 }) };
+      })
+    : p.phones;
+  return {
+    ...p,
+    phones,
+    expectedSalaryMin: salaryOrBlank(p.expectedSalaryMin),
+    expectedSalaryMax: salaryOrBlank(p.expectedSalaryMax),
+  };
 }
 
 /** Omit college-controlled and local-only fields from API save payload. */
@@ -167,8 +198,14 @@ export default function StudentProfilePage() {
   const email = session?.user?.email || '';
   const [activeTab, setActiveTab] = useState('academics');
   const [editingTab, setEditingTab] = useState(null);
-  const [suggestingSkills, setSuggestingSkills] = useState(false);
+  /** Which suggestion request is running ('keywords' | 'ai'), or null. */
+  const [suggestingSkills, setSuggestingSkills] = useState(null);
   const [suggestSkillsFeedback, setSuggestSkillsFeedback] = useState(null);
+  const [suggestDialogOpen, setSuggestDialogOpen] = useState(false);
+  /** Last suggestion result, shown inline while the Skills section is being edited (cleared on a new edit). */
+  const [suggestResult, setSuggestResult] = useState(null);
+  /** { aiAvailable, noticeVersion } from GET /api/student/profile/suggest-skills, re-checked each time the panel opens. */
+  const [suggestConfig, setSuggestConfig] = useState(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarPreviewBlobUrl, setAvatarPreviewBlobUrl] = useState('');
   const [avatarCacheBust, setAvatarCacheBust] = useState(null);
@@ -256,7 +293,7 @@ export default function StudentProfilePage() {
         }
         if (data.profile) {
           setProfile({
-            ...data.profile,
+            ...withBlankUnsetSalary(data.profile),
             isAlumni: Boolean(data.isAlumni ?? data.profile.isAlumni),
           });
         }
@@ -283,40 +320,13 @@ export default function StudentProfilePage() {
     setProfile(next);
   }, []);
 
+  /** Save only the section being edited; other sections are never checked or sent. */
   const handleSave = async () => {
-    const validationErr = validateStudentAcademicPayload({
-      cgpa: profile.cgpa,
-      tenthPercentage: profile.tenthPercentage,
-      twelfthPercentage: profile.twelfthPercentage,
-      diplomaPercentage: profile.diplomaPercentage,
-      batchYear: profile.batchYear,
-      graduationYear: profile.graduationYear,
-      backlogsActive: profile.backlogsActive,
-      backlogsHistory: profile.backlogsHistory,
-      expectedSalaryMin: profile.expectedSalaryMin,
-      expectedSalaryMax: profile.expectedSalaryMax,
-      isAlumni,
-    });
+    const fields = pickStudentProfileSection(profilePutBody(profile), editingTab);
+    const genderErr = Object.prototype.hasOwnProperty.call(fields, 'gender') ? getGenderValidationError(fields.gender) : null;
+    const validationErr = genderErr || validateStudentProfileSaveFields(fields);
     if (validationErr) {
       addToast(validationErr, 'warning');
-      return;
-    }
-    const educationErr = validateEducationDetailsPayload(profile.educationDetails);
-    if (educationErr) {
-      addToast(educationErr, 'warning');
-      return;
-    }
-    const emailErr = validateStudentProfileEmailsPayload({
-      communicationEmail: profile.communicationEmail,
-      emails: profile.emails,
-    });
-    if (emailErr) {
-      addToast(emailErr, 'warning');
-      return;
-    }
-    const phoneErr = getPhonesListValidationError(profile.phones);
-    if (phoneErr) {
-      addToast(phoneErr, 'warning');
       return;
     }
     const savedSummary = editingTab === 'header';
@@ -325,7 +335,7 @@ export default function StudentProfilePage() {
       const res = await fetch('/api/student/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(profilePutBody(profile)),
+        body: JSON.stringify(fields),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -334,7 +344,7 @@ export default function StudentProfilePage() {
       }
       if (data.profile) {
         setProfile((prev) => ({
-          ...data.profile,
+          ...withBlankUnsetSalary(data.profile),
           avatarUrl: data.profile.avatarUrl || prev.avatarUrl || '',
           avatarDataUrl: prev.avatarDataUrl || '',
           avatarName: prev.avatarName || data.profile.avatarName || '',
@@ -648,6 +658,70 @@ export default function StudentProfilePage() {
       : '';
   const resumeLabel = defaultCv?.label || profile.cvFileName?.trim() || '';
   const skillsList = profile.skills || [];
+
+  /** Suggest Skills (PH-SEC-02): open the choice panel; nothing is sent until the student picks an option. */
+  const openSuggestSkills = () => {
+    setSuggestSkillsFeedback(null);
+    setSuggestConfig(null);
+    setSuggestDialogOpen(true);
+    fetch('/api/student/profile/suggest-skills', { credentials: 'include', cache: 'no-store' })
+      .then((res) => res.json().catch(() => ({})))
+      .then((json) => setSuggestConfig({ aiAvailable: json?.aiAvailable === true, noticeVersion: json?.noticeVersion || null }))
+      .catch(() => setSuggestConfig({ aiAvailable: false, noticeVersion: null }));
+  };
+
+  /**
+   * Add suggested skills to the skills box (no duplicates, any case/spacing). The suggestions stay visible; the
+   * panel hides skills that are already in the box. Nothing is saved until "Save section".
+   */
+  const addSuggestedSkills = (names) => {
+    setProfile((p) => {
+      const current = new Set((p.skills || []).map(skillMatchKey));
+      const next = [...(p.skills || [])];
+      for (const s of names) {
+        const key = skillMatchKey(s);
+        if (key && !current.has(key)) {
+          current.add(key);
+          next.push(s);
+        }
+      }
+      return { ...p, skills: next };
+    });
+  };
+
+  /** @param {'ai' | 'keywords'} mode */
+  const runSuggestSkills = async (mode) => {
+    setSuggestDialogOpen(false);
+    setSuggestingSkills(mode);
+    setSuggestSkillsFeedback(null);
+    // The loading state takes the panel's place; an older result would be confusing next to it.
+    setSuggestResult(null);
+    try {
+      const res = await fetch('/api/student/profile/suggest-skills', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(mode === 'ai' ? { mode, noticeVersion: suggestConfig?.noticeVersion || null } : { mode }),
+      });
+      const json = await res.json().catch(() => ({}));
+      const notes = Array.isArray(json?.notes) ? json.notes.filter(Boolean) : [];
+      const found = json?.ok && Array.isArray(json.suggestions) ? json.suggestions : [];
+      const recommended = json?.ok && Array.isArray(json.recommendations) ? json.recommendations : [];
+      if (!found.length && !recommended.length) {
+        const msg = json?.failure?.message || SKILL_SUGGEST_MESSAGES.server_error;
+        setSuggestSkillsFeedback({ type: 'error', message: msg, notes });
+        addToast(msg, res.ok ? 'info' : 'error');
+        return;
+      }
+      // Shown inline under the skills box for this editing session; nothing is added until the student adds it.
+      setSuggestResult({ ...json, suggestions: found, recommendations: recommended, notes });
+    } catch {
+      setSuggestSkillsFeedback({ type: 'error', message: SKILL_SUGGEST_MESSAGES.server_error, notes: [] });
+      addToast(SKILL_SUGGEST_MESSAGES.server_error, 'error');
+    } finally {
+      setSuggestingSkills(null);
+    }
+  };
   const linksList = profile.profileLinks || [];
   const projectsList = asList(profile.projects);
   const internshipsList = asList(profile.internships?.length ? profile.internships : profile.workExperience);
@@ -769,7 +843,7 @@ export default function StudentProfilePage() {
                   .slice(0, 2)
                   .map((x, i) => (
                     <StatusBadge key={i} tone="gray">
-                      📱 {x.label}: {x.value}
+                      📱 {x.label}: {formatPhoneForDisplay(x.value)}
                     </StatusBadge>
                   ))}
               </div>
@@ -834,28 +908,13 @@ export default function StudentProfilePage() {
                 <FieldLabel>Phone numbers</FieldLabel>
                 <div className="flex flex-col gap-2">
                 {displayPhones.map((row, i) => (
-                  <div key={i} className="flex flex-wrap items-center gap-2">
-                    <Input
-                      aria-label="Phone label"
-                      className="max-w-30"
-                      placeholder="Label"
-                      value={row.label}
-                      onChange={(e) => updatePhone(i, { label: e.target.value })}
-                    />
-                    <Input
-                      aria-label="Phone number"
-                      className="min-w-0 flex-1"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      placeholder="+91 …"
-                      value={row.value}
-                      onChange={(e) => updatePhone(i, { value: sanitizePhoneInput(e.target.value) })}
-                    />
-                    <Button type="button" variant="ghost" size="sm" onClick={() => removePhone(i)} aria-label="Remove phone">
-                      ✕
-                    </Button>
-                  </div>
+                  <ProfilePhoneRow
+                    key={i}
+                    index={i}
+                    row={row}
+                    onChange={(patch) => updatePhone(i, patch)}
+                    onRemove={() => removePhone(i)}
+                  />
                 ))}
                 </div>
                 <Button type="button" variant="outline" size="sm" onClick={addPhone} className="w-fit">
@@ -976,7 +1035,16 @@ export default function StudentProfilePage() {
             </Button>
           </div>
         ) : !editingHeader ? (
-          <Button type="button" variant="outline" onClick={() => setEditingTab(activeTab)}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              // A new editing session starts without old suggestions.
+              setSuggestResult(null);
+              setSuggestSkillsFeedback(null);
+              setEditingTab(activeTab);
+            }}
+          >
             <Pencil data-icon="inline-start" aria-hidden="true" />
             Edit Section
           </Button>
@@ -1117,19 +1185,13 @@ export default function StudentProfilePage() {
                 <AdminFilterSelect
                   aria-label="Gender"
                   className="w-full"
-                  value={profile.gender || ''}
+                  value={genderFormValue(profile.gender)}
                   emptyMapsToAll={false}
                   onValueChange={(gender) => persist({ ...profile, gender })}
-                  items={[
-                    { label: '—', value: '' },
-                    { label: 'Male', value: 'Male' },
-                    { label: 'Female', value: 'Female' },
-                    { label: 'Other', value: 'Other' },
-                    { label: 'Prefer not to say', value: 'Prefer not to say' },
-                  ]}
+                  items={[{ label: '—', value: '' }, ...GENDER_OPTIONS]}
                 />
               ) : (
-                <div className="mt-1 text-sm font-medium">{profile.gender || '—'}</div>
+                <div className="mt-1 text-sm font-medium">{genderLabel(profile.gender) || '—'}</div>
               )}
             </div>
           </div>
@@ -1247,33 +1309,17 @@ export default function StudentProfilePage() {
                 Mobile numbers
               </div>
               {displayPhones.map((row, i) => (
-                <div key={i} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', alignItems: 'center' }}>
+                <div key={i} style={{ marginBottom: '0.5rem' }}>
                   {editing ? (
-                    <>
-                      <Input
-                        aria-label="Phone label"
-                        style={{ maxWidth: '120px' }}
-                        placeholder="Label"
-                        value={row.label}
-                        onChange={(e) => updatePhone(i, { label: e.target.value })}
-                      />
-                      <Input
-                        aria-label="Phone number"
-                        style={{ flex: 1 }}
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        placeholder="+91 …"
-                        value={row.value}
-                        onChange={(e) => updatePhone(i, { value: sanitizePhoneInput(e.target.value) })}
-                      />
-                      <Button type="button" variant="ghost" size="sm" onClick={() => removePhone(i)} aria-label="Remove phone">
-                        ✕
-                      </Button>
-                    </>
+                    <ProfilePhoneRow
+                      index={i}
+                      row={row}
+                      onChange={(patch) => updatePhone(i, patch)}
+                      onRemove={() => removePhone(i)}
+                    />
                   ) : (
                     <div className="text-sm">
-                      <strong>{row.label}:</strong> {row.value || '—'}
+                      <strong>{row.label}:</strong> {formatPhoneForDisplay(row.value) || '—'}
                     </div>
                   )}
                 </div>
@@ -1357,80 +1403,12 @@ export default function StudentProfilePage() {
           <CardHeader>
             <CardTitle>Skills</CardTitle>
             <CardDescription>Skills visible to employers and placement teams.</CardDescription>
-            {editing ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={suggestingSkills}
-                onClick={async () => {
-                  setSuggestingSkills(true);
-                  setSuggestSkillsFeedback(null);
-                  try {
-                    const res = await fetch('/api/student/profile/suggest-skills', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      credentials: 'include',
-                      body: JSON.stringify({}),
-                    });
-                    const json = await res.json().catch(() => ({}));
-                    if (!res.ok) {
-                      const msg =
-                        json?.failure?.message || json?.error || json?.message || 'Could not suggest skills';
-                      setSuggestSkillsFeedback({ type: 'error', message: msg, meta: json?.meta || null });
-                      addToast(msg, 'error');
-                      return;
-                    }
-
-                    if (json.failure || json.ok === false) {
-                      const msg = json.failure?.message || 'No skills could be suggested from your CV.';
-                      setSuggestSkillsFeedback({
-                        type: 'error',
-                        message: msg,
-                        warnings: json.warnings,
-                        meta: json.meta || null,
-                      });
-                      addToast(msg, 'warning');
-                      return;
-                    }
-
-                    const next = Array.isArray(json.suggestions) ? json.suggestions : [];
-                    if (!next.length) {
-                      const msg = json.message || 'No new skills found from your CV.';
-                      setSuggestSkillsFeedback({ type: 'error', message: msg, meta: json.meta || null });
-                      addToast(msg, 'info');
-                      return;
-                    }
-
-                    setProfile((p) => {
-                      const have = new Set((p.skills || []).map((s) => String(s).toLowerCase()));
-                      const merged = [...(p.skills || [])];
-                      for (const s of next) {
-                        if (!have.has(String(s).toLowerCase())) merged.push(s);
-                      }
-                      return { ...p, skills: merged };
-                    });
-
-                    const warnText = Array.isArray(json.warnings) ? json.warnings.filter(Boolean).join(' ') : '';
-                    setSuggestSkillsFeedback({
-                      type: warnText ? 'warning' : 'success',
-                      message: json.message || `Added ${next.length} skill tag(s) from your CV.`,
-                      warnings: json.warnings,
-                      meta: json.meta || null,
-                    });
-                    addToast(json.message || `Added ${next.length} skill tag(s) from your CV.`, warnText ? 'info' : 'success');
-                  } catch (err) {
-                    const msg = err.message || 'Suggest skills failed';
-                    setSuggestSkillsFeedback({ type: 'error', message: msg });
-                    addToast(msg, 'error');
-                  } finally {
-                    setSuggestingSkills(false);
-                  }
-                }}
-              >
-                {suggestingSkills ? 'Analyzing…' : 'Suggest from CV'}
-              </Button>
-            ) : null}
+            <SuggestSkillsDialog
+              open={suggestDialogOpen}
+              onOpenChange={setSuggestDialogOpen}
+              aiAvailable={suggestConfig ? suggestConfig.aiAvailable : null}
+              onChoose={runSuggestSkills}
+            />
           </CardHeader>
           <CardContent>
           {editing ? (
@@ -1441,47 +1419,71 @@ export default function StudentProfilePage() {
                 placeholder="Type a skill and press Enter…"
               />
               <p className="text-sm" style={{ marginTop: '0.5rem', color: 'var(--text-tertiary)' }}>
-                Press Enter or comma to add a tag. Use &quot;Suggest from CV&quot; after uploading a résumé to pull likely skills.
+                {SKILL_SUGGEST_HINT}
               </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="suggest-skills-actions">
+                <div className="flex flex-col gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={Boolean(suggestingSkills)}
+                    aria-busy={suggestingSkills === 'keywords' || undefined}
+                    onClick={() => void runSuggestSkills('keywords')}
+                    data-testid="suggest-skills-extract"
+                  >
+                    {suggestingSkills === 'keywords' ? (
+                      <Loader2 data-icon="inline-start" className="motion-safe:animate-spin" aria-hidden="true" />
+                    ) : (
+                      <FileSearch data-icon="inline-start" aria-hidden="true" />
+                    )}
+                    {suggestingSkills === 'keywords' ? SKILL_SUGGEST_ACTIONS.extracting : SKILL_SUGGEST_ACTIONS.extract}
+                  </Button>
+                  <p className="text-muted-foreground m-0 text-xs">{SKILL_SUGGEST_ACTIONS_HELP.extract}</p>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={Boolean(suggestingSkills)}
+                    aria-busy={suggestingSkills === 'ai' || undefined}
+                    onClick={openSuggestSkills}
+                    data-testid="suggest-skills-ai"
+                  >
+                    {suggestingSkills === 'ai' ? (
+                      <Loader2 data-icon="inline-start" className="motion-safe:animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Sparkles data-icon="inline-start" aria-hidden="true" />
+                    )}
+                    {suggestingSkills === 'ai' ? SKILL_SUGGEST_ACTIONS.aiRunning : SKILL_SUGGEST_ACTIONS.ai}
+                  </Button>
+                  <p className="text-muted-foreground m-0 text-xs">{SKILL_SUGGEST_ACTIONS_HELP.ai}</p>
+                </div>
+              </div>
+              {suggestingSkills ? <SkillSuggestionsLoading mode={suggestingSkills} /> : null}
+              {suggestResult && !suggestingSkills ? (
+                <SkillSuggestionsPanel
+                  result={suggestResult}
+                  currentSkills={skillsList}
+                  onAdd={addSuggestedSkills}
+                  onDismiss={() => setSuggestResult(null)}
+                />
+              ) : null}
               {suggestSkillsFeedback ? (
-                <Alert variant={suggestSkillsFeedback.type === 'error' ? 'destructive' : 'default'} className="mt-3">
-                  <AlertTitle>
-                    {suggestSkillsFeedback.type === 'success'
-                      ? 'Skills suggested'
-                      : suggestSkillsFeedback.type === 'warning'
-                        ? 'Skills suggested with warnings'
-                        : 'Could not suggest skills'}
-                  </AlertTitle>
+                <Alert
+                  variant={suggestSkillsFeedback.type === 'error' ? 'destructive' : 'default'}
+                  className="mt-3"
+                  data-testid="suggest-skills-feedback"
+                >
+                  <AlertTitle>No skill suggestions</AlertTitle>
                   <AlertDescription>
-                  <span>{suggestSkillsFeedback.message}</span>
-                  {Array.isArray(suggestSkillsFeedback.warnings) && suggestSkillsFeedback.warnings.length > 0 ? (
-                    <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.25rem' }}>
-                      {suggestSkillsFeedback.warnings.map((w) => (
-                        <li key={w}>{w}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {suggestSkillsFeedback.meta ? (
-                    <p className="text-muted-foreground mt-2 mb-0 text-xs">
-                      {suggestSkillsFeedback.meta.textSource
-                        ? `Text source: ${suggestSkillsFeedback.meta.textSource}. `
-                        : null}
-                      {typeof suggestSkillsFeedback.meta.textLength === 'number'
-                        ? `${suggestSkillsFeedback.meta.textLength} characters read. `
-                        : null}
-                      {typeof suggestSkillsFeedback.meta.totalKeysAvailable === 'number'
-                        ? `${suggestSkillsFeedback.meta.nvidiaKeyCount ?? 0} NVIDIA + ${Math.max(0, suggestSkillsFeedback.meta.totalKeysAvailable - (suggestSkillsFeedback.meta.nvidiaKeyCount ?? 0))} fallback key(s) available. `
-                        : null}
-                      {typeof suggestSkillsFeedback.meta.keysTried === 'number'
-                        ? `${suggestSkillsFeedback.meta.keysTried} key(s) used for this request. `
-                        : null}
-                      {suggestSkillsFeedback.meta.aiConfigured
-                        ? suggestSkillsFeedback.meta.aiUsed
-                          ? `AI extraction was used (${suggestSkillsFeedback.meta.aiLabel || suggestSkillsFeedback.meta.aiProvider || 'LLM'}). `
-                          : `AI is configured (${suggestSkillsFeedback.meta.aiLabel || suggestSkillsFeedback.meta.aiProvider || 'LLM'}) but keyword matching was used. `
-                        : 'Smart AI suggestions are not available on this site yet. '}
-                    </p>
-                  ) : null}
+                    <span>{suggestSkillsFeedback.message}</span>
+                    {Array.isArray(suggestSkillsFeedback.notes) && suggestSkillsFeedback.notes.length > 0 ? (
+                      <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.25rem' }}>
+                        {suggestSkillsFeedback.notes.map((n) => (
+                          <li key={n}>{n}</li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </AlertDescription>
                 </Alert>
               ) : null}

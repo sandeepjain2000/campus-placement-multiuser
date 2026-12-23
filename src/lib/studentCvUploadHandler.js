@@ -14,6 +14,21 @@ import {
 } from '@/lib/studentCv';
 import { clearStudentCollegeProfileVerification } from '@/lib/studentCollegeProfileVerification';
 
+/**
+ * Shared CV file checks for upload and replace: type, extension, size (5 MB), magic bytes.
+ * @returns {Promise<{ ok: true, buffer: Buffer, validated: object, extension: string } | { ok: false, error: string }>}
+ */
+export async function readValidatedCvFile(file) {
+  if (!file || typeof file === 'string') return { ok: false, error: 'No file uploaded' };
+  const fileName = file.name || 'cv.pdf';
+  const meta = validateStudentDocumentFileForType({ name: fileName, type: file.type, size: file.size }, 'resume');
+  if (!meta.ok) return { ok: false, error: meta.error };
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const validated = validateStudentDocumentBuffer(buffer, meta);
+  if (!validated.ok) return { ok: false, error: validated.error };
+  return { ok: true, buffer, validated, extension: extractFileExtension(validated.fileName) };
+}
+
 export async function handleStudentCvUploadPost(req) {
   const session = await getServerSession(authOptions);
   if (!session?.user || session.user.role !== 'student') {
@@ -47,17 +62,11 @@ export async function handleStudentCvUploadPost(req) {
     return NextResponse.json({ error: labelCheck.error }, { status: 400 });
   }
 
-  const fileName = file.name || 'cv.pdf';
-  const meta = validateStudentDocumentFileForType({ name: fileName, type: file.type, size: file.size }, 'resume');
-  if (!meta.ok) {
-    return NextResponse.json({ error: meta.error }, { status: 400 });
+  const checked = await readValidatedCvFile(file);
+  if (!checked.ok) {
+    return NextResponse.json({ error: checked.error }, { status: 400 });
   }
-
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const validated = validateStudentDocumentBuffer(buffer, meta);
-  if (!validated.ok) {
-    return NextResponse.json({ error: validated.error }, { status: 400 });
-  }
+  const { buffer, validated, extension } = checked;
 
   const userId = session.user.id || session.user.sub;
   const studentId = await getOrCreateStudentProfileId(userId);
@@ -71,8 +80,6 @@ export async function handleStudentCvUploadPost(req) {
     contentType: validated.contentType,
     body: buffer,
   });
-
-  const extension = extractFileExtension(validated.fileName);
 
   const item = await transaction(async (client) => {
     const countRes = await client.query(

@@ -28,6 +28,20 @@ export const PLATFORM_SETTINGS_DEFAULTS = {
    * Default false so production-like hosts deliver to real recipients unless an admin opts in.
    */
   testEnvironment: false,
+  /**
+   * AI Resume Strength Review (super admin → Platform Settings → CV review). Both switches default OFF.
+   * Env emergency switches and the env privacy release gate always win over these (see resumeReview/config.js).
+   * `aiDailyTokenBudget: null` means no token budget cap is configured.
+   */
+  resumeReview: {
+    enabled: false,
+    aiEnabled: false,
+    localPerHour: 10,
+    localPerDay: 30,
+    aiPerHour: 5,
+    aiPerDay: 15,
+    aiDailyTokenBudget: null,
+  },
 };
 
 /** Fixed recipients when platform `testEnvironment` is Yes. */

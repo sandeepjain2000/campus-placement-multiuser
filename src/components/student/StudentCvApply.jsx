@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CV_LABEL_MAX_LENGTH } from '@/lib/studentCvShared';
+import { saveApplicationDraft } from '@/lib/studentApplyClient';
 import {
   STUDENT_CV_LOAD,
   STUDENT_CV_LOAD_MESSAGES,
@@ -80,6 +81,9 @@ export function StudentApplyWithCvModal({
   submitting = false,
   onConfirm,
   onError,
+  onSaveDraft,
+  savingDraft = false,
+  initialCvId = '',
 }) {
   const [cvs, setCvs] = useState([]);
   const [selectedCvId, setSelectedCvId] = useState('');
@@ -131,14 +135,18 @@ export function StudentApplyWithCvModal({
 
       const eligible = result.items;
       const defaultCv = eligible.find((c) => c.isDefault);
+      // A resumed draft pre-selects its saved CV when that CV is still available.
+      const savedCv = initialCvId ? eligible.find((c) => c.id === initialCvId) : null;
       setCvs(eligible);
-      setSelectedCvId(defaultCv?.id || eligible[0]?.id || '');
+      setSelectedCvId(savedCv?.id || defaultCv?.id || eligible[0]?.id || '');
       setLoading(false);
     })();
 
     return () => {
       cancelled = true;
     };
+    // initialCvId is read when the dialog opens; a later change must not refetch the CV list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const handleSubmit = useCallback(async () => {
@@ -174,14 +182,50 @@ export function StudentApplyWithCvModal({
     onError,
   ]);
 
+  // Save draft: an explicit action only. Opening or closing the dialog never calls it.
+  // The caller reports its own success or failure, so a rejection is not re-reported here.
+  const handleSaveDraft = useCallback(async () => {
+    if (!onSaveDraft || blockReason || submitting || savingDraft || loading || loadError) return;
+
+    let cvId = null;
+    if (!legacyMode) {
+      if (cvs.length > 1 && !selectedCvId) {
+        onError?.('Choose which CV to save with this draft.');
+        return;
+      }
+      if (cvs.length >= 1) {
+        cvId = selectedCvId || cvs[0].id;
+      }
+    }
+
+    try {
+      await onSaveDraft(cvId);
+    } catch {
+      /* the caller has already shown the reason */
+    }
+  }, [
+    onSaveDraft,
+    blockReason,
+    submitting,
+    savingDraft,
+    loading,
+    loadError,
+    legacyMode,
+    cvs,
+    selectedCvId,
+    onError,
+  ]);
+
   const showCvPicker = !legacyMode && cvs.length > 0;
-  const submitDisabled = Boolean(blockReason) || submitting || loading || Boolean(loadError);
+  const busy = submitting || savingDraft;
+  const submitDisabled = Boolean(blockReason) || busy || loading || Boolean(loadError);
+  const saveDraftDisabled = Boolean(blockReason) || busy || loading || Boolean(loadError);
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next && !submitting) onClose();
+        if (!next && !busy) onClose();
       }}
     >
       <DialogContent className="sm:max-w-md gap-4" showCloseButton={!submitting}>
@@ -261,9 +305,21 @@ export function StudentApplyWithCvModal({
             Manage CVs
           </Button>
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
               Cancel
             </Button>
+            {onSaveDraft ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void handleSaveDraft()}
+                disabled={saveDraftDisabled}
+                aria-disabled={saveDraftDisabled ? 'true' : undefined}
+                title={blockReason || undefined}
+              >
+                {savingDraft ? 'Saving…' : 'Save draft'}
+              </Button>
+            ) : null}
             <Button
               type="button"
               onClick={() => void handleSubmit()}
@@ -283,15 +339,17 @@ export function StudentApplyWithCvModal({
   );
 }
 
-export function useStudentApplyWithCvModal({ onApply, onError, renderExtras }) {
+export function useStudentApplyWithCvModal({ onApply, onError, renderExtras, onSaveDraft }) {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [config, setConfig] = useState({
     title: '',
     description: '',
     blockReason: '',
     submitLabel: 'Submit application',
     metadata: null,
+    initialCvId: '',
   });
   const metadataRef = useRef(null);
   const renderExtrasRef = useRef(renderExtras);
@@ -305,15 +363,16 @@ export function useStudentApplyWithCvModal({ onApply, onError, renderExtras }) {
       blockReason: nextConfig.blockReason || '',
       submitLabel: nextConfig.submitLabel || 'Submit application',
       metadata: nextConfig.metadata ?? null,
+      initialCvId: nextConfig.initialCvId || '',
     });
     setOpen(true);
   }, []);
 
   const closeApplyModal = useCallback(() => {
-    if (submitting) return;
+    if (submitting || savingDraft) return;
     setOpen(false);
     metadataRef.current = null;
-  }, [submitting]);
+  }, [submitting, savingDraft]);
 
   const handleConfirm = useCallback(
     async (cvId) => {
@@ -329,6 +388,21 @@ export function useStudentApplyWithCvModal({ onApply, onError, renderExtras }) {
     [onApply],
   );
 
+  // Explicit Save draft only. onSaveDraft reports its own errors and throws to keep the dialog open.
+  const handleSaveDraft = useCallback(
+    async (cvId) => {
+      setSavingDraft(true);
+      try {
+        await onSaveDraft(cvId, metadataRef.current);
+        setOpen(false);
+        metadataRef.current = null;
+      } finally {
+        setSavingDraft(false);
+      }
+    },
+    [onSaveDraft],
+  );
+
   const applyModal = (
     <StudentApplyWithCvModal
       open={open}
@@ -340,6 +414,9 @@ export function useStudentApplyWithCvModal({ onApply, onError, renderExtras }) {
       submitting={submitting}
       onConfirm={handleConfirm}
       onError={onError}
+      onSaveDraft={typeof onSaveDraft === 'function' ? handleSaveDraft : undefined}
+      savingDraft={savingDraft}
+      initialCvId={config.initialCvId}
     >
       {typeof renderExtrasRef.current === 'function'
         ? renderExtrasRef.current(metadataRef.current, { submitting })
@@ -347,7 +424,14 @@ export function useStudentApplyWithCvModal({ onApply, onError, renderExtras }) {
     </StudentApplyWithCvModal>
   );
 
-  return { openApplyModal, closeApplyModal, applyModal, applying: submitting, applyModalOpen: open };
+  return {
+    openApplyModal,
+    closeApplyModal,
+    applyModal,
+    applying: submitting,
+    savingDraft,
+    applyModalOpen: open,
+  };
 }
 
 /**
@@ -403,6 +487,19 @@ export function useProgramApplicationWithCv({ addToast, mutate, fetchApply = fet
         applyTargetRef.current = null;
       }
     },
+    // Explicit Save draft. Reports its own result; a failure throws so the dialog stays open.
+    onSaveDraft: async (cvId, metadata) => {
+      const target = metadata || applyTargetRef.current;
+      if (!target?.jobId) return;
+      const saved = await saveApplicationDraft({ jobId: target.jobId, cvId }, fetchApply);
+      if (!saved.ok) {
+        addToast(saved.error || 'Could not save draft.', 'error');
+        throw new Error(saved.error || 'draft failed');
+      }
+      addToast('Draft saved. Find it under Job Tracker, Incomplete.', 'success');
+      applyTargetRef.current = null;
+      mutate?.();
+    },
     onError: (msg) => addToast(msg, 'error'),
   });
 
@@ -416,6 +513,7 @@ export function useProgramApplicationWithCv({ addToast, mutate, fetchApply = fet
         blockReason: options.blockReason || '',
         metadata: target,
         children: options.children ?? null,
+        initialCvId: options.initialCvId || '',
       });
     },
     [openApplyModal],

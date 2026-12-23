@@ -11,8 +11,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(__dirname, '..', '..');
 export const HELP_DOCS_DIR = path.join(REPO_ROOT, 'docs', 'help');
 
-/** Sources indexed for AI — excludes boilerplate screen FAQs. */
-export const AI_HELP_SOURCES = new Set(['help', 'developer', 'markdown']);
+/**
+ * Sources indexed for AI — excludes boilerplate screen FAQs and developer / QA notes (demo logins, cleanup
+ * commands; Help Chat answers signed-out users too, Known Gaps PH-SEC-03). Old `developer` rows in the database
+ * are therefore never read, even if still active.
+ */
+export const AI_HELP_SOURCES = new Set(['help', 'markdown']);
+
+/** docs/help folders never loaded into the AI corpus (developer / QA notes, database schema). */
+export const AI_EXCLUDED_MARKDOWN_FOLDERS = new Set(['developer']);
 
 /** @param {string} name */
 function slugify(name) {
@@ -173,7 +180,7 @@ export function loadMarkdownHelpChunks() {
   };
 
   for (const ent of fs.readdirSync(HELP_DOCS_DIR, { withFileTypes: true })) {
-    if (!ent.isDirectory() || ent.name.startsWith('.')) continue;
+    if (!ent.isDirectory() || ent.name.startsWith('.') || AI_EXCLUDED_MARKDOWN_FOLDERS.has(ent.name)) continue;
     walk(path.join(HELP_DOCS_DIR, ent.name), ent.name);
   }
 

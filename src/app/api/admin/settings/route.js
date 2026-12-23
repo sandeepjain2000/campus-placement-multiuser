@@ -4,7 +4,8 @@ import { authOptions } from '@/lib/auth';
 import { adminSettingsAuditSummary, validateAdminSettingsNormalized } from '@/lib/adminSettingsValidate';
 import { getRequestClientIp, writeAuditLog } from '@/lib/auditLog';
 import { query } from '@/lib/db';
-import { invalidatePlatformSettingsCache, PLATFORM_SETTINGS_DEFAULTS } from '@/lib/platformSettings';
+import { PLATFORM_SETTINGS_DEFAULTS } from '@/lib/platformSettings';
+import { mergePlatformSettings } from '@/lib/platformSettingsStore';
 import { normalizeMarketingWebsiteUrl } from '@/lib/marketingWebsiteUrl';
 import { canonicalizeTimezoneId } from '@/lib/timezoneUi';
 
@@ -36,14 +37,9 @@ async function loadPlatformSettingsRow() {
   }
 }
 
+/** Merge this form's keys (keeps keys owned by other tabs, e.g. `resumeReview`); see platformSettingsStore. */
 async function savePlatformSettingsRow(normalized) {
-  await query(
-    `INSERT INTO platform_settings (id, settings, updated_at)
-     VALUES (1, $1::jsonb, NOW())
-     ON CONFLICT (id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = NOW()`,
-    [JSON.stringify(normalized)],
-  );
-  invalidatePlatformSettingsCache();
+  await mergePlatformSettings(normalized);
 }
 
 async function __platform_GET() {
@@ -53,7 +49,8 @@ async function __platform_GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const merged = await loadPlatformSettingsRow();
+    // The skill dictionary has its own tab and endpoint; it is not part of this form or its JSON export.
+    const { skillDictionary: _skillDictionary, ...merged } = await loadPlatformSettingsRow();
     return NextResponse.json({
       ...merged,
       timezone: canonicalizeTimezoneId(merged.timezone),

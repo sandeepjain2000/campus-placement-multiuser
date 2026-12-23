@@ -10,10 +10,16 @@ import {
   formatCorpusForPrompt,
 } from '@/lib/helpKnowledgeExport';
 import { cosineSimilarity, embedText } from '@/lib/helpEmbeddings';
-import { fetchLlmChatCompletion, isLlmChatConfigured } from '@/lib/llmChatConfig';
+import {
+  HELP_CHAT_MAX_TOKENS,
+  HELP_CHAT_OPENAI_TIMEOUT_MS,
+  HELP_CHAT_TEMPERATURE,
+  answerHelpWithDeepSeek,
+  isHelpChatOpenAiFallbackConfigured,
+  readHelpChatConfig,
+} from '@/lib/helpChatDeepseek';
+import { fetchLlmChatCompletion } from '@/lib/llmChatConfig';
 
-const DEFAULT_CHAT_MODEL = 'gpt-4o';
-const FALLBACK_CHAT_MODEL = 'gpt-4o-mini';
 const MAX_RETRIEVED = 12;
 const SOURCE_WEIGHT = { help: 1.35, developer: 1.2, markdown: 1.15, faq: 0.15 };
 
@@ -217,7 +223,7 @@ export async function retrieveHelpChunks(question, opts = {}) {
  * @param {Array<{ itemTitle: string, sectionTitle: string | null, content: string, itemId?: string | null, source?: string }>} retrieved
  * @param {Array<{ itemTitle: string, sectionTitle: string | null, content: string }>} fullCorpus
  */
-export async function generateHelpAnswer(question, retrieved, fullCorpus) {
+export async function generateHelpAnswer(question, retrieved, fullCorpus, { env = process.env, fetchImpl } = {}) {
   const corpus = fullCorpus?.length ? fullCorpus : retrieved;
   const corpusText = formatCorpusForPrompt(corpus);
   const focusText = formatCorpusForPrompt(retrieved || []);
@@ -230,16 +236,20 @@ export async function generateHelpAnswer(question, retrieved, fullCorpus) {
     };
   }
 
-  if (!isLlmChatConfigured()) {
+  // Help Chat order: 1. DeepSeek  2. OpenAI (existing shared config, NVIDIA excluded)  3. help excerpt.
+  const config = readHelpChatConfig(env);
+  const openAiFallback = isHelpChatOpenAiFallbackConfigured(env);
+  const excerpt = () => {
     const top = retrieved?.[0] || corpus[0];
     return {
       answer: String(top?.content || '').slice(0, 2400),
       model: 'excerpt_fallback',
     };
-  }
+  };
+  if (!config.enabled && !openAiFallback) return excerpt();
 
-  const model = process.env.OPENAI_HELP_MODEL || DEFAULT_CHAT_MODEL;
-
+  // Unchanged prompt. Order matters: system + full library first, question last, so DeepSeek's automatic
+  // prefix cache can reuse the identical library prefix across questions.
   const system = `You are PlacementHub's in-app help assistant — same role as when a developer points Cursor or Claude Code at the docs/help folder.
 
 Rules:
@@ -261,31 +271,35 @@ ${focusText || '(same as above)'}
 USER QUESTION:
 ${question}`;
 
-  let result = await fetchLlmChatCompletion({
-    temperature: 0.1,
-    max_tokens: 1200,
-    messages: [
-      { role: 'system', content: system },
-      { role: 'user', content: userContent },
-    ],
-  });
+  const messages = [
+    { role: 'system', content: system },
+    { role: 'user', content: userContent },
+  ];
 
-  if (!result.ok) {
-    console.error('LLM help answer:', result.status, result.error);
-    const top = retrieved?.[0] || corpus[0];
-    return {
-      answer: String(top?.content || '').slice(0, 2400),
-      model: 'excerpt_fallback',
-    };
+  // 1. DeepSeek (primary).
+  if (config.enabled) {
+    const result = await answerHelpWithDeepSeek({ system, user: userContent, config, fetchImpl });
+    if (result.ok) return { answer: result.text, model: result.model };
+    // Outcome code and status only — never the question or the provider's error body.
+    console.error('Help Chat AI (DeepSeek) failed:', result.outcome, result.status ?? '');
   }
 
-  const answer = String(result.data?.choices?.[0]?.message?.content || '').trim();
-  const usedModel = result.data?.model || result.label || model;
+  // 2. OpenAI fallback through the existing shared mechanism, limited to its OpenAI entry (no NVIDIA).
+  if (openAiFallback) {
+    const result = await fetchLlmChatCompletion({
+      temperature: HELP_CHAT_TEMPERATURE,
+      max_tokens: HELP_CHAT_MAX_TOKENS,
+      messages,
+      providers: ['openai'],
+      timeoutMs: HELP_CHAT_OPENAI_TIMEOUT_MS,
+    });
+    const answer = result.ok ? String(result.data?.choices?.[0]?.message?.content || '').trim() : '';
+    if (answer) return { answer, model: result.data?.model || result.label || 'openai' };
+    console.error('Help Chat AI (OpenAI fallback) failed:', result.ok ? 'empty' : result.status ?? 'error');
+  }
 
-  return {
-    answer: answer || String(corpus[0]?.content || '').slice(0, 2400),
-    model: usedModel,
-  };
+  // 3. Non-AI help-document excerpt.
+  return excerpt();
 }
 
 /**

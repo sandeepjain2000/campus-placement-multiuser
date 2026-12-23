@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query, transaction } from '@/lib/db';
 import { getOrCreateStudentProfileId } from '@/lib/studentServer';
+import { hasStoredReviewTable } from '@/lib/resumeReview/storedReviewTable';
 import {
   isStudentCvsTableReady,
   mapStudentCvRow,
@@ -63,12 +64,18 @@ export async function handleStudentCvPatch(request, cvId) {
       );
     }
 
+    // Checked before the transaction so a missing table can never abort it (migration 121 not yet applied).
+    const hasReviews = await hasStoredReviewTable();
     const updated = await transaction(async (client) => {
       await client.query(
         `UPDATE student_cvs SET archived_at = NOW(), is_default = false, updated_at = NOW()
          WHERE id = $1::uuid`,
         [id],
       );
+      // CV review: the latest stored review of this CV is deleted with the archive (design §15.5).
+      if (hasReviews) {
+        await client.query(`DELETE FROM student_cv_reviews WHERE student_cv_id = $1::uuid`, [id]);
+      }
 
       if (existing.is_default) {
         const next = await client.query(

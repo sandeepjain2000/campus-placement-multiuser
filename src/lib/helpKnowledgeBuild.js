@@ -4,15 +4,10 @@
  */
 
 import { HELP_SECTIONS } from '../content/helpDocumentation.js';
-import {
-  RUNNER_CHANGE_ALERTS,
-  EMAIL_DEMO_NOTES,
-  CLEANUP_OVERVIEW,
-  CLEANUP_COMMANDS,
-  RESTORE_AFTER_CLEANUP,
-  DEMO_LOGINS,
-  DEMO_PASSWORD,
-} from '../content/developerNotes.js';
+
+// Developer / QA notes (demo logins and password, demo mail, cleanup commands, runner alerts) are NOT part of
+// the help corpus: Help Chat answers anyone, including on the login page (security finding 2026-11-11,
+// Known Gaps PH-SEC-03). They stay on the Developer page only.
 
 /** @param {string} sectionId */
 function audienceForSection(sectionId) {
@@ -66,85 +61,6 @@ export function buildHelpKnowledgeChunks() {
       });
     }
   }
-
-  for (const block of RUNNER_CHANGE_ALERTS) {
-    const lines = [
-      block.title ? `${block.date} — ${block.title}` : block.date,
-      ...(block.items || []),
-    ].filter(Boolean);
-    out.push({
-      chunkKey: `developer:runner-alerts:${block.date}`,
-      source: 'developer',
-      sectionId: 'developer',
-      itemId: `runner-alerts-${block.date}`,
-      sectionTitle: 'Developer / QA',
-      itemTitle: `Runner alerts (${block.date})`,
-      content: lines.join('\n'),
-      audience: ['all'],
-      sortOrder: order++,
-    });
-  }
-
-  if (EMAIL_DEMO_NOTES.length) {
-    out.push({
-      chunkKey: 'developer:email-demo',
-      source: 'developer',
-      sectionId: 'developer',
-      itemId: 'email-demo',
-      sectionTitle: 'Developer / QA',
-      itemTitle: 'Email & demo mail',
-      content: EMAIL_DEMO_NOTES.join('\n'),
-      audience: ['all'],
-      sortOrder: order++,
-    });
-  }
-
-  if (CLEANUP_COMMANDS.length) {
-    const cleanupLines = [
-      CLEANUP_OVERVIEW,
-      '',
-      'Wipe & selective cleanup:',
-      ...CLEANUP_COMMANDS.flatMap((row) => [
-        `- ${row.title}`,
-        `  Command: ${row.command}`,
-        ...(row.alt ? [`  Alt: ${row.alt}`] : []),
-        `  ${row.detail}`,
-        `  When: ${row.when}`,
-      ]),
-      '',
-      'Restore after cleanup:',
-      ...RESTORE_AFTER_CLEANUP.flatMap((row) => [
-        `- ${row.title}`,
-        `  ${row.command}`,
-        ...(row.alt ? [`  Alt: ${row.alt}`] : []),
-        `  ${row.detail}`,
-      ]),
-    ];
-    out.push({
-      chunkKey: 'developer:cleanup',
-      source: 'developer',
-      sectionId: 'developer',
-      itemId: 'cleanup',
-      sectionTitle: 'Developer / QA',
-      itemTitle: 'Clean up & restore test data',
-      content: cleanupLines.join('\n'),
-      audience: ['all'],
-      sortOrder: order++,
-    });
-  }
-
-  const loginLines = DEMO_LOGINS.map((row) => `${row.role}: ${row.email}`).join('\n');
-  out.push({
-    chunkKey: 'developer:demo-logins',
-    source: 'developer',
-    sectionId: 'developer',
-    itemId: 'demo-logins',
-    sectionTitle: 'Developer / QA',
-    itemTitle: 'Demo logins',
-    content: `Password for all demo accounts: ${DEMO_PASSWORD}\n${loginLines}`,
-    audience: ['all'],
-    sortOrder: order++,
-  });
 
   return out;
 }

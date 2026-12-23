@@ -1,20 +1,31 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import useSWR from 'swr';
 import { useToast } from '@/components/ToastProvider';
 import { CvLabelInput } from '@/components/student/StudentCvApply';
 import { CV_LABEL_MAX_LENGTH } from '@/lib/studentCvShared';
-import { patchStudentCv, postStudentCvUpload, studentCvDownloadUrl, studentCvViewUrl } from '@/lib/studentCvApiPaths';
+import {
+  STUDENT_CV_REVIEW_CONFIG_PATH,
+  fetchCvReviewConfig,
+  patchStudentCv,
+  postStudentCvUpload,
+  studentCvDownloadUrl,
+  studentCvViewUrl,
+} from '@/lib/studentCvApiPaths';
 import CvViewDownloadButtons from '@/components/student/CvViewDownloadButtons';
+import ReplaceCvButton from '@/components/student/ReplaceCvButton';
+import { cvReviewInvitationText } from '@/lib/resumeReview/notice';
+import { formatDate } from '@/lib/utils';
 import {
   STUDENT_CV_LOAD,
   STUDENT_CV_LOAD_MESSAGES,
   fetchStudentCvListClassified,
   studentCvRowMissingFile,
 } from '@/lib/studentCvLoadClient';
-import { Archive, CheckCircle2, CircleAlert, FileText, Star, Upload } from 'lucide-react';
+import { Archive, CheckCircle2, CircleAlert, FileSearch, FileText, Star, Upload } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +34,24 @@ import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 
 const fetcher = async () => fetchStudentCvListClassified('?includeArchived=1');
+
+/** Review UI is loaded only when a student opens a review (design §15.6, P2). */
+const CvReviewDialog = dynamic(() => import('@/components/student/cvReview/CvReviewDialog'), { ssr: false });
+
+/** Page memory entries are used for at most 5 minutes (design §15.11). */
+const MEMORY_MS = 5 * 60 * 1000;
+
+/**
+ * A page-memory review may be shown again only if it is fresh and any AI part it shows was produced under a
+ * still-approved notice version. Otherwise it is dropped and the server is asked again.
+ */
+function usableMemory(entry, config, now = Date.now()) {
+  if (!entry || !config?.enabled) return null;
+  if (now - entry.loadedAt > MEMORY_MS) return null;
+  const { review } = entry;
+  if (review?.aiNoticeVersion && !(config.approvedNoticeVersions || []).includes(review.aiNoticeVersion)) return null;
+  return review;
+}
 
 function CvLoadBanner({ result }) {
   if (!result || result.status === STUDENT_CV_LOAD.OK) return null;
@@ -71,6 +100,70 @@ export default function StudentMyCvsPage() {
   const [uploading, setUploading] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editLabel, setEditLabel] = useState('');
+  // AI Resume Strength Review: on demand only; the button is hidden when the feature is switched off.
+  const { data: reviewConfig, mutate: refreshReviewConfig } = useSWR(STUDENT_CV_REVIEW_CONFIG_PATH, fetchCvReviewConfig, {
+    shouldRetryOnError: false,
+    revalidateOnFocus: false,
+  });
+  // { cv, config, initialReview } while the dialog is open.
+  const [reviewing, setReviewing] = useState(null);
+  // Page memory (AC14.8): { [cvId]: { review, loadedAt } } while My CVs stays open.
+  const [memory, setMemory] = useState({});
+  // Review dates learned in this visit, shown before the list is reloaded.
+  const [reviewedNow, setReviewedNow] = useState({});
+  // Post-upload invitation (AC14.6) for the CV just uploaded: { id, label, createdAt }.
+  const [invitation, setInvitation] = useState(null);
+
+  const openReview = useCallback(
+    async (cv) => {
+      // Revalidate the small config on every open (feature off, AI availability, approved versions).
+      let fresh = reviewConfig;
+      try {
+        fresh = (await refreshReviewConfig()) || reviewConfig;
+      } catch {
+        fresh = reviewConfig;
+      }
+      if (!fresh?.enabled) setMemory({});
+      const initialReview = usableMemory(memory[cv.id], fresh);
+      if (!initialReview && memory[cv.id]) {
+        setMemory((m) => {
+          const next = { ...m };
+          delete next[cv.id];
+          return next;
+        });
+      }
+      const lastReviewedAt = reviewedNow[cv.id] || cv.lastReviewedAt || null;
+      setReviewing({ cv: { ...cv, lastReviewedAt }, config: fresh || {}, initialReview });
+    },
+    [memory, refreshReviewConfig, reviewConfig, reviewedNow],
+  );
+
+  const rememberReview = useCallback((cvId, review) => {
+    setMemory((m) => ({ ...m, [cvId]: { review, loadedAt: Date.now() } }));
+    const at = review?.localReviewedAt || review?.reviewedAt;
+    if (at && review?.extraction?.readable !== false) setReviewedNow((r) => ({ ...r, [cvId]: at }));
+  }, []);
+  const reviewingId = reviewing?.cv?.id;
+  const onReview = useCallback((review) => reviewingId && rememberReview(reviewingId, review), [rememberReview, reviewingId]);
+
+  // One handler for both entry points (card "Replace CV" and the review dialog's "Upload revised CV").
+  // A replaced CV is a new row: forget anything remembered for the old id and invite a fresh review.
+  const onReplaced = useCallback(
+    async ({ item, unchanged, replacedId }) => {
+      if (unchanged || !item?.id) return;
+      setReviewing(null);
+      const forget = (m) => {
+        const next = { ...m };
+        if (replacedId) delete next[replacedId];
+        return next;
+      };
+      setMemory(forget);
+      setReviewedNow(forget);
+      setInvitation({ id: item.id, label: item.label, createdAt: item.createdAt || null });
+      await mutate();
+    },
+    [mutate],
+  );
 
   const active = items.filter((c) => !c.archivedAt);
   const archived = items.filter((c) => c.archivedAt);
@@ -96,12 +189,15 @@ export default function StudentMyCvsPage() {
         const fd = new FormData();
         fd.append('file', file);
         fd.append('label', trimmed);
-        fd.append('set_as_default', active.length === 0 ? '1' : '0');
+        // No set_as_default here (PH-FN-05): the list may not have loaded yet, so "no CVs" can be wrong. The server
+        // makes the student's first active CV the default on its own; later uploads never change the default.
         const res = await postStudentCvUpload(fd);
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error || 'Upload failed');
         addToast('CV uploaded', 'success');
         setLabel('');
+        // Invitation only; never starts a review by itself.
+        if (json?.item?.id) setInvitation({ id: json.item.id, label: json.item.label || trimmed, createdAt: json.item.createdAt || null });
         await mutate();
       } catch (err) {
         addToast(err.message || 'Upload failed', 'error');
@@ -109,7 +205,7 @@ export default function StudentMyCvsPage() {
         setUploading(false);
       }
     },
-    [active.length, addToast, label, mutate],
+    [addToast, label, mutate],
   );
 
   const patchCv = async (id, body) => {
@@ -146,7 +242,7 @@ export default function StudentMyCvsPage() {
         </Alert>
       ) : null}
 
-      <Card>
+      <Card id="cv-upload-form" className="scroll-mt-4">
         <CardHeader>
           <CardTitle>Upload a New CV</CardTitle>
           <CardDescription>Add a clear label so you can select the right CV for each application.</CardDescription>
@@ -165,6 +261,32 @@ export default function StudentMyCvsPage() {
         </FieldGroup>
         </CardContent>
       </Card>
+
+      {invitation && reviewConfig?.enabled ? (
+        <Alert data-testid="cv-review-invitation">
+          <CheckCircle2 aria-hidden="true" />
+          <AlertTitle>{cvReviewInvitationText(invitation.label)}</AlertTitle>
+          <AlertDescription>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  const cv = invitation;
+                  setInvitation(null);
+                  openReview(cv);
+                }}
+              >
+                <FileSearch data-icon="inline-start" aria-hidden="true" />
+                Review this CV
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setInvitation(null)}>
+                Not now
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {isLoading ? (
         <p className="text-muted-foreground m-0">Loading…</p>
@@ -211,6 +333,11 @@ export default function StudentMyCvsPage() {
                           Used on {cv.usedOnApplications} application{cv.usedOnApplications === 1 ? '' : 's'}
                         </CardDescription>
                       )}
+                      {reviewConfig?.enabled && (reviewedNow[cv.id] || cv.lastReviewedAt) ? (
+                        <CardDescription className="mt-1">
+                          Last reviewed {formatDate(reviewedNow[cv.id] || cv.lastReviewedAt)}
+                        </CardDescription>
+                      ) : null}
                       {studentCvRowMissingFile(cv) ? (
                         <StatusBadge tone="amber" className="mt-2">{STUDENT_CV_LOAD_MESSAGES.MISSING_FILE}</StatusBadge>
                       ) : null}
@@ -251,6 +378,7 @@ export default function StudentMyCvsPage() {
                           >
                             Edit label
                           </Button>
+                          <ReplaceCvButton cv={cv} onReplaced={onReplaced} />
                           {!cv.isDefault && (
                             <Button
                               type="button"
@@ -277,6 +405,18 @@ export default function StudentMyCvsPage() {
                               if (!window.confirm('Archive this CV? It stays available for past applications.')) return;
                               try {
                                 await patchCv(cv.id, { action: 'archive' });
+                                // Its stored review is deleted with the archive; forget it here too.
+                                setMemory((m) => {
+                                  const next = { ...m };
+                                  delete next[cv.id];
+                                  return next;
+                                });
+                                setReviewedNow((r) => {
+                                  const next = { ...r };
+                                  delete next[cv.id];
+                                  return next;
+                                });
+                                setInvitation((inv) => (inv?.id === cv.id ? null : inv));
                                 addToast('CV archived', 'success');
                               } catch (e) {
                                 addToast(e.message, 'error');
@@ -291,6 +431,19 @@ export default function StudentMyCvsPage() {
                             downloadUrl={studentCvRowMissingFile(cv) ? null : studentCvDownloadUrl(cv.id)}
                             viewLabel="View"
                           />
+                          {reviewConfig?.enabled ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={studentCvRowMissingFile(cv)}
+                              title={studentCvRowMissingFile(cv) ? 'File unavailable' : undefined}
+                              onClick={() => openReview(cv)}
+                            >
+                              <FileSearch data-icon="inline-start" aria-hidden="true" />
+                              Review this CV
+                            </Button>
+                          ) : null}
                           {studentCvRowMissingFile(cv) ? (
                             <span className="text-muted-foreground text-xs">File unavailable</span>
                           ) : null}
@@ -333,6 +486,19 @@ export default function StudentMyCvsPage() {
           )}
         </>
       )}
+
+      {reviewing ? (
+        <CvReviewDialog
+          key={reviewing.cv.id}
+          cv={reviewing.cv}
+          open
+          config={reviewing.config}
+          initialReview={reviewing.initialReview}
+          onReview={onReview}
+          onClose={() => setReviewing(null)}
+          onReplaced={onReplaced}
+        />
+      ) : null}
 
       <div className="flex gap-2">
         <Button variant="link" render={<Link href="/dashboard/student/documents" />} nativeButton={false}>Other Documents</Button>

@@ -181,7 +181,9 @@ export default function HelpDocumentationView({
           <h1
             className="gradient-banner-title"
             style={{
-              fontSize: '2.75rem',
+              // PH-UI-18: scales down on phones so "Documentation" fits the banner; 2.75rem from ~490px up.
+              fontSize: 'clamp(1.75rem, 9vw, 2.75rem)',
+              overflowWrap: 'break-word',
               fontWeight: 800,
               letterSpacing: '-0.025em',
               margin: '0 0 1rem',
@@ -292,7 +294,7 @@ export default function HelpDocumentationView({
 
           <div style={{ flex: 1, minWidth: 'min(100%, 320px)', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
             {filteredSections.length === 0 ? (
-              <Card className="border-dashed text-center">
+              <Card className="border-border border border-dashed ring-0 text-center">
                 <CardHeader className="items-center py-12">
                   <Search className="text-muted-foreground" aria-hidden />
                   <CardTitle>No Results Found</CardTitle>
