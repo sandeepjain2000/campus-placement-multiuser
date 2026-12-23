@@ -30,7 +30,7 @@ TC-D01-010,01 College Calendar ICS,Clash banner,Clash banner surfaces placement 
 2. Observe clash banner / warnings",Banner lists clash with imported item labeled clearly; actionable or informational copy shown,CollegeCalendarClashBanner,Manual,
 TC-D01-011,01 College Calendar ICS,Auth,Non-college roles cannot call calendar import/export/imported APIs,P0,Security,"Student, Employer",Student and employer sessions,"1. POST /api/college/calendar/import as student
 2. GET /api/college/calendar/export as employer",401/403; no data mutation,,Candidate,
-TC-D02-001,02 Feature Ideas,Navigation,Feature Ideas appears under college Communication & Support and loads,P0,Functional,College Admin,Migration 114 applied; college admin session (e.g. admin@iitm.edu),"1. Sign in as college admin
+TC-D02-001,02 Feature Ideas,Navigation,Feature Ideas appears under college Communication & Support and loads,P0,Functional,College Admin,Migration 114 applied; college admin session with a genuine test account (e.g. alias4@placementhub.online, QA_COLLEGE_ADMIN_EMAIL),"1. Sign in as college admin
 2. Open Communication & Support → Feature Ideas
 3. Or open /dashboard/college/feature-ideas","Page loads with status/topic filters, Submit Idea, and list (or empty state)",npm run db:migrate:114,Candidate,
 TC-D02-002,02 Feature Ideas,Submit,"Submit idea with title, description, and topic(s)",P0,Functional,College Admin,Feature Ideas page open,"1. Click + Submit Idea
@@ -61,8 +61,9 @@ TC-D03-002,03 Clear Placement Cleanup,Audit logs,db:clear-placement deletes audi
 TC-D03-003,03 Clear Placement Cleanup,Test colleges,Non-core college tenants deleted; seed campuses retained,P0,Functional,Developer / QA,At least one registration/test college exists besides seed slugs,"1. Run npm run db:clear-placement
 2. Read “Test colleges to delete” and “Remaining colleges”
 3. Verify seed campuses still present","Only core seed colleges remain (iit-madras, nit-trichy, bits-pilani, jadavpur, vit, dtu, iiith); test tenants gone",CORE_COLLEGE_SLUGS in clear_all_placement_data.js,Manual,
-TC-D03-004,03 Clear Placement Cleanup,Preserve,Core users/students/employers on seed campuses survive clear,P0,Regression,Developer / QA,Demo logins work before clear,"1. Run clear-placement
-2. Sign in as admin@iitm.edu and hr@techcorp.com",Login succeeds; jobs/drives cleared but accounts intact,May need restore demo tie-ups after wipe,Manual,
+TC-D03-004,03 Clear Placement Cleanup,Preserve,Core users/students/employers on seed campuses survive clear,P0,Regression,Developer / QA,Demo logins work before clear,"1. Local database only: ask the owner before running clear-placement (destructive)
+2. Run clear-placement
+3. Sign in as alias4@placementhub.online (college admin) and alias1@placementhub.online (employer)",Login succeeds; jobs/drives cleared but accounts intact,Local only, ask the owner first. Never sign in as a core account. May need restore demo tie-ups after wipe,Manual,
 TC-D03-005,03 Clear Placement Cleanup,Terminal,Before/After snapshot prints Alerts and Audit logs counts,P2,UI,Developer / QA,None,"1. Run npm run db:clear-placement
 2. Inspect console output",Lines include “Alerts (notifications)” and “Audit logs” in Before and After blocks,,Manual,
 TC-D04-001,04 Demo Naming Hub Titles,Demo suffix,Seed college tenant names end with (Demo),P0,Functional,"College Admin, Super Admin",Migration 113 applied,"1. Sign in as IITM college admin
@@ -81,7 +82,106 @@ TC-D05-001,05 Developer Unlock,Show password,Internal tools unlock page has show
 3. Click eye icon
 4. Click again",Password revealed as text then masked again; aria-label updates Show/Hide,Matches login page Eye/EyeOff pattern,Candidate,
 TC-D05-002,05 Developer Unlock,Unlock,Correct team password unlocks and navigates to developer notes,P0,Functional,Public / team,Known developer notes password,"1. Enter correct password
-2. Click Unlock",Full navigation to /developer (or from= target); subsequent visit allowed via cookie,"Password: local file .local/dev-notes-password.txt (gitignored, not on GitHub). Env override: DEVELOPER_NOTES_PASSWORD",Manual,
+2. Click Unlock",Full navigation to /developer (or from= target); subsequent visit allowed via cookie,"Password: DEVELOPER_NOTES_PASSWORD in the gitignored .env.local (not on GitHub)",Manual,
 TC-D05-003,05 Developer Unlock,Unlock,Wrong password shows error and does not grant access,P0,Negative,Public / team,None,"1. Enter wrong password
 2. Submit
 3. Open /developer",Incorrect password message; /developer still gated to unlock,,Manual,
+TC-JT-001,06 Job Tracker,Navigation,Job Tracker is the first item under My Applications,P1,Functional,Student; Alumni,Signed in with a genuine test account,"1. Open the sidebar
+2. Expand My Applications",Job Tracker is listed first and opens /dashboard/student/tracker,"Genuine accounts only (alias2 student, alias3 alumnus, alias1 employer, alias4 college admin). Never the 20 core accounts",Manual,
+TC-JT-002,06 Job Tracker,Views,Every application appears in exactly one tab,P0,Functional,Student,Account with applications in several statuses,"1. Open Job Tracker
+2. Compare the tab counts with My Applications","Active, Outcomes and Withdrawn counts add up to the applications; none repeated across tabs",,Manual,
+TC-JT-003,06 Job Tracker,Views,Alumnus sees only alumni job types,P1,Functional,Alumni,Alumnus with alumni job applications,1. Open Job Tracker,Only full-time and contract alumni jobs show; no campus drives or internships,,Manual,
+TC-JT-004,06 Job Tracker,Offers,Pending offer shows Needs your action with its deadline,P0,Functional,Student,Application with a pending offer that has a deadline,"1. Open Job Tracker
+2. Turn on Needs your action",Row shows Respond to offer and the deadline; link opens My Offers,Tracker sends no reminders,Manual,
+TC-JT-005,06 Job Tracker,Offers,Expired pending offer is shown as expired without any write,P1,Functional,Student,Pending offer with a past deadline,1. Open Job Tracker,Row shows an expired state and is not flagged Needs your action,,Manual,
+TC-JT-006,06 Job Tracker,Withdrawn,Withdrawn application shows who withdrew only when recorded,P1,Functional,Student,One withdrawn application with a recorded origin and one without,1. Open the Withdrawn tab,Origin is named only where it is recorded; no Withdraw button in the tracker,,Manual,
+TC-JT-007,06 Job Tracker,Save draft,Opening and closing the apply dialog saves nothing,P0,Functional,Student,Open internship,"1. Open Apply on an internship
+2. Close the dialog
+3. Open Job Tracker",No draft exists,,Manual,
+TC-JT-008,06 Job Tracker,Save draft,Save draft creates exactly one draft on every browse page,P0,Functional,Student; Alumni,"Signed in as alias2 (student) and alias3 (alumnus). A listing the account can apply to on each page. Westbridge Institute (Testing): 7 Brightpath Labs (Testing) internships (alias1) are demo data; keep them. Drives, Projects and Hackathons need a posting for the campus first","1. Open Apply
+2. Choose a CV
+3. Select Save draft
+4. Save again on the same listing",Toast confirms; one draft per listing in the Incomplete tab; the second save replaces the first,"Discard every draft afterwards (Job Tracker, Incomplete, Discard). Never click Submit application. Genuine accounts only (alias2 student, alias3 alumnus, alias1 employer, alias4 college admin). Never the 20 core accounts",Manual,
+TC-JT-009,06 Job Tracker,Save draft,Draft sends nothing to the employer or college,P0,Functional,Student,Saved draft,"1. Check employer applications for the listing
+2. Check notifications",No application and no notification exist,,Manual,
+TC-JT-010,06 Job Tracker,Resume,Resume reopens the dialog with the saved CV and drive location,P1,Functional,Student,"Saved draft on a drive (needs a drive published to the student's campus). Without a drive, run it on an internship draft: CV only","1. Incomplete tab
+2. Select Resume",Dialog opens with the saved CV and location; submitting makes one application and the draft disappears,Discard the draft or let the submit remove it. Submitting sends the student a confirmation email; use alias2 only,Manual,
+TC-JT-011,06 Job Tracker,Resume,Draft for a listing that closed stays visible and cannot be resumed,P1,Functional,Student,Draft whose listing has closed or passed its deadline,1. Open the Incomplete tab,Draft stays with the reason; Resume disabled; Discard works,,Manual,
+TC-JT-012,06 Job Tracker,Discard,Discard removes the draft after confirmation,P1,Functional,Student,Saved draft,"1. Select Discard
+2. Confirm",Draft removed and counts update,,Manual,
+TC-JT-013,06 Job Tracker,Layout,Tracker works at 375 px width and by keyboard,P2,Accessibility,Student,Any account with rows,"1. Set width to 375 px
+2. Tab through tabs, filter, rows and actions",Rows stack with labels; every control reachable; Status text never blank,,Manual,
+TC-AS-001,07 AI Search,Local search,Typing a company or role narrows the list on every page,P0,Functional,Student; Alumni,Listings on Drives; Internships; Alumni Jobs; Projects; Hackathons,"1. Type a company name into the box
+2. Wait a moment",List narrows; no AI notice appears for a keyword,Westbridge Institute (Testing): 7 Brightpath Labs (Testing) internships (alias1) are demo data; keep them. Keyword example: react. No AI notice for a single keyword,Manual,
+TC-AS-002,07 AI Search,Local search,Empty box leaves the page exactly as before,P0,Regression,Student; Alumni,Any listing page,"1. Type text
+2. Select Clear search","Original list, order, counts, filters and export are restored",,Manual,
+TC-AS-003,07 AI Search,Sorting,Best match appears only while a query is active,P1,Functional,Student; Alumni,Internships or Alumni Jobs page,"1. Open the sort list
+2. Type a search
+3. Open the sort list again",Best match is added and selected; clearing the search restores the previous sort,,Manual,
+TC-AS-004,07 AI Search,Actions,CSV export and email view act on the ranked rows,P1,Functional,Alumni,Alumni Jobs with a query,"1. Search
+2. Export current view
+3. Export all",Current view has only the ranked rows; Export all has every job,Do not send email to a bounce address,Manual,
+TC-AS-005,07 AI Search,Eligibility,Search never changes who can apply,P0,Regression,Student,Signed in as alias2 (CGPA 8.4). Software Testing Intern needs CGPA 8.5,"1. Note the Apply state and reason for Software Testing Intern
+2. Search software testing
+3. Compare the same row",Apply stays disabled with the same CGPA reason; search never changes eligibility,,Manual,
+TC-AS-006,07 AI Search,Drives,Drive search keeps type; status and date filters,P1,Regression,Student,Drives page,"1. Search
+2. Change type; status and date filters",Filters narrow the searched results; drive-search box still present,,Manual,
+TC-AS-007,07 AI Search,Notice,First descriptive search shows the notice,P0,Functional,Student,AI on (DEEPSEEK_API_KEY set; on Vercel since 2026-12-14). Fresh browser or cleared site data,"1. Type internships for python and data work
+2. Press Enter",Notice names the provider and offers Continue and Search without AI,The notice appears before any request. Notice version v1-2026-12-11 (approved 2026-12-14),Manual,
+TC-AS-008,07 AI Search,Notice,Search without AI keeps local results and makes no external call,P0,Functional,Student,Notice visible,1. Choose Search without AI,Local results stay; no external request,,Manual,
+TC-AS-009,07 AI Search,Resilience,AI unavailable or slow never blocks local search,P0,Negative,Student,"A test environment with AI switched off (AI_SEARCH_ENABLED=false) or no key. Not Vercel production, where AI is on",1. Submit a longer query,Short notice; local results unchanged,Also covered by automated jsdom tests (OpportunitySearchBox),Manual,
+TC-AS-010,07 AI Search,Resilience,Rate limit shows a short message and keeps results,P1,Negative,Student,AI on. Signed in as alias2,"1. Submit 11 different descriptive searches within one minute
+2. Read the message on the 11th",Searches 1 to 10 run; the 11th says You have reached the AI search limit. Try again in N seconds. Showing keyword results,Limit is 10 AI searches per user per minute (AI_SEARCH_RATE_LIMIT_PER_MIN). Each search is a real DeepSeek call,Manual,
+TC-AS-011,07 AI Search,Privacy,Only the typed text is sent,P0,Security,Student,AI on. Browser network panel open,1. Submit a query with the network panel open,"Request body has only the page and text; no profile, résumé or user id",Body keys are page and text only. Checked on Vercel 2026-12-14,Manual,
+TC-AS-012,07 AI Search,Labels,Alumni salary shows per year in table; CSV and email,P1,Regression,Alumni,Alumni job with a salary,"1. Open Alumni Jobs
+2. Export CSV
+3. Open Email view",Salary shows /yr; CSV headers say INR/yr; email says /yr; internships still show /mo,Needs an alumni job with a salary on the alumnus's campus,Manual,
+TC-AS-013,07 AI Search,Labels,Public job page shows alumni salary per year,P2,Regression,Public,Public alumni job link,1. Open the public job page,Salary line ends with /yr,,Manual,
+TC-AS-014,07 AI Search,Accessibility,Search box is keyboard and screen-reader friendly,P2,Accessibility,Student,Any listing page,"1. Tab to the box
+2. Type and press Enter
+3. Press Escape during an AI request",Box has a label; results count is announced politely; Escape cancels without an error,,Manual,
+TC-AS-015,07 AI Search,Eligibility,Can-apply search lists only openings the student can apply to,P1,Functional,Student,Signed in as alias2 on Browse Internships. Westbridge Institute (Testing): 7 Brightpath Labs (Testing) internships (alias1) are demo data; keep them,"1. Type internships I can apply to
+2. Compare the list with the rows whose Apply is enabled",Only the openings with Apply enabled are listed; Software Testing Intern (CGPA 8.5) is not,Local search; no AI notice,Manual,
+TC-PY-001,08 Pass-out Year,Eligibility,Student can apply when the pass-out year matches the posting batch,P0,Functional,Student,"alias2: admission year 2022, graduation year 2026. Westbridge Institute (Testing): 7 Brightpath Labs (Testing) internships (alias1) are demo data; keep them (batch year 2026)","1. Open Browse Internships
+2. Hover Apply on React Frontend Developer Intern
+3. Open Why am I not eligible? on any row",Apply is enabled; the eligibility row reads Graduating batch (pass-out year) 2026 with Your pass-out year: 2026,Admission year is not compared any more (bug PH-FN-04),Manual,
+TC-PY-002,08 Pass-out Year,Eligibility,Student with a different pass-out year is blocked with a clear reason,P0,Negative,Student,A posting with batch year 2027 on the student's campus; student graduating 2026,"1. Open the posting
+2. Hover Apply",Apply disabled: This opening is for students graduating in 2027; your profile shows graduation year 2026,Create the 2027 posting as alias1; close it afterwards. Do not edit the demo internships,Manual,
+TC-PY-003,08 Pass-out Year,Eligibility,Student with no graduation year is asked to get it added,P1,Negative,Student; College Admin,A test student whose graduation year is blank (college admin clears it; put it back afterwards),"1. Sign in as that student
+2. Open a posting that has a batch year
+3. Hover Apply",Apply disabled: Your profile has no graduation year yet; ask your placement office to add it,Use a genuine test student only; restore the year after the case,Manual,
+TC-PY-004,08 Pass-out Year,Employer form,Internship form shows the pass-out label and enforces the year range,P1,Validation,Employer,"Signed in as alias1. Create internship, Eligibility tab","1. Read the label
+2. Enter last year, then 5 years ahead, then this year
+3. Try to publish with it blank",Label Graduating batch (pass-out year) *; past year and more than 4 years ahead are refused; required to publish,Do not publish; leave as draft or cancel,Manual,
+TC-PY-005,08 Pass-out Year,Employer form,"Drive form shows the pass-out label, stays optional and enforces the range",P1,Validation,Employer,"Signed in as alias1. Request a drive, Eligibility tab","1. Read the label and hint
+2. Leave it blank
+3. Enter last year, then 5 years ahead",Label Graduating batch (pass-out year) with an Optional hint; blank is allowed; past year and more than 4 years ahead are refused,Do not submit the drive request,Manual,
+TC-PY-006,08 Pass-out Year,College review,College listing details show the pass-out label,P2,UI,College Admin,Signed in as alias4 (Westbridge). A listing with a batch year,"1. Open Internships
+2. Open a listing's details",Eligibility section shows Graduating batch (pass-out year) with the year,Read-only check,Manual,
+TC-PY-007,08 Pass-out Year,Employer assessments,Assessment starter CSV includes only students with the matching pass-out year,P1,Functional,Employer,alias1 with an internship that has a batch year; campus has students with different graduation years,"1. Download the assessment starter CSV for that internship
+2. Check the rolls",Only students graduating in the posting's batch year are listed,Read-only download,Manual,
+TC-RR-001,09 CV Review,Button,Review this CV shows on active PDF/DOCX CVs when the feature is on,P1,Functional,Student; Alumni,RESUME_REVIEW_ENABLED on; account has an active PDF CV,"1. Open My CVs
+2. Look at each active CV card",Each active CV with a file shows Review this CV; archived CVs do not; a CV without a file shows it disabled with File unavailable,"Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-002,09 CV Review,Consent,Nothing is sent until the student chooses,P0,Security,Student; Alumni,Feature on,"1. Select Review this CV
+2. Read the dialog
+3. Select Cancel",Notice shows first; Cancel closes with no review request; no provider name when AI is off,"Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-003,09 CV Review,Check without AI,Check without AI reviews a synthetic PDF in the running app,P0,Functional,Student,Synthetic PDF with no phone and three date styles,"1. Review this CV
+2. Select Check without AI","Results show Best practices (mixed dates), Missing details (no phone, Fix), Spelling and grammar 'Could not check'; request body useAi:false","Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-004,09 CV Review,Reuse,A second review within 30 minutes reuses the result,P1,Functional,Student,A review done in the last 30 minutes,"1. Close the dialog
+2. Review the same CV again",Result says it was reused; no new limit used,"Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-005,09 CV Review,Ownership,Another student cannot review my CV,P0,Security,Student,alias2 owns a CV; signed in as alias3,1. POST /api/student/cv-review/<alias2 CV id> as alias3,404 'This CV isn't available'; no findings or CV text in the reply,"Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-006,09 CV Review,Ownership,No session is refused,P0,Security,Public,Signed out,1. POST /api/student/cv-review/<any id>,401,,Manual,Pass
+TC-RR-007,09 CV Review,Archive,"An archived CV can no longer be reviewed, including a reused result",P0,Functional,Student,A reviewed CV,"1. Archive the CV
+2. Request its review again",404; the reused result is not returned,"Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-008,09 CV Review,Layout,375 px: My CVs and the dialog fit the screen,P1,UI,Student,"Phone width 375 px, fresh load","1. Open My CVs
+2. Review this CV
+3. Check without AI",No sideways scroll; dialog inside the screen; title wraps clear of the close button,"Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-009,09 CV Review,Keyboard,Escape closes the dialog and focus returns to the button,P1,Accessibility,Student,Dialog open,1. Press Escape,Dialog closes; focus is back on Review this CV,"Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-010,09 CV Review,AI off,With the AI switch off only Check without AI is offered,P0,Security,Student,RESUME_REVIEW_AI_ENABLED off,1. Review this CV,"Buttons: Check without AI, Cancel; no Review with AI; nothing leaves the app","Genuine accounts only (alias2/alias3), synthetic CV only. Never a real student CV.",Manual,Pass
+TC-RR-011,09 CV Review,Unreadable files,"Scanned, password-protected, .doc and oversized files get a clear message",P1,Negative,Student,Synthetic files of each kind,1. Review each,Plain message per reason; categories 'Could not check'; nothing sent to AI,Upload of these files was not part of the approved browser test.,Automated (jest),Pass
+TC-RR-012,09 CV Review,Limits,"5 fresh reviews per hour and 15 per day, with a retry time",P1,Functional,Student,Default limits,1. Run 6 fresh reviews within an hour,Sixth is refused with 'Try again in …'; reused results do not count,,Automated (jest),Pass
+TC-RR-013,09 CV Review,Switch off,With the feature switch off the button is hidden and the route answers 404,P1,Functional,Student,RESUME_REVIEW_ENABLED off,"1. Open My CVs
+2. POST the review route",No button; 404,,Automated (jest),Pass
+TC-RR-014,09 CV Review,AI review,Review with AI on a synthetic CV in the running app,P0,Functional,Student; Alumni,AI switch on locally (needs owner approval); synthetic CV with planted errors,"1. Review this CV
+2. Review with AI",Notice names the provider; spelling findings quote the CV exactly; AI line shown; no score,"Live AI so far only on synthetic text via qa/resume-review-eval (25 calls, targets met).",Manual,Pass
+TC-RR-015,09 CV Review,Vercel,PDF reading works on the deployed Linux runtime,P0,Functional,Student,Deployed with the feature switch on (needs owner approval),1. Check without AI on a synthetic PDF on Vercel,PDF read; no extraction error,Linux canvas binary and the route trace are unverified until then.,Manual,

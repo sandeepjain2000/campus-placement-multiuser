@@ -41,3 +41,42 @@ export function manualOnlyReason(id) {
   }
   return null;
 }
+
+/** Cases whose expected result is only that a page opens. A route load is enough evidence for these. */
+export const PAGE_LOAD_ONLY_IDS = new Set([
+  'TC-02-001',
+  'TC-03-001',
+  'TC-03-037',
+  'TC-04-038',
+  'TC-24-003',
+]);
+
+const PAGE_LOAD_ONLY_EVIDENCE = [
+  /^Route \S+: ok/i,
+  /^Public (page|smoke)\b/i,
+  /^Role login ok\b/i,
+  /loads with action controls/i,
+  /loads \(action may need row selection\/fixture\)/i,
+  /^\S+ loads$/i,
+  /UI loads/i,
+  /page loads/i,
+  /Fallback dashboard probe/i,
+  /loads for (employer action|approval workflow)/i,
+];
+
+/**
+ * A Pass whose only evidence is that a page opened is not a Pass.
+ * @param {{ id?: string, status?: string, actual?: string }} row
+ */
+export function downgradePageLoadPass(row) {
+  if (!row || row.status !== 'Pass') return row;
+  const id = String(row.id || '').trim();
+  if (PAGE_LOAD_ONLY_IDS.has(id)) return row;
+  const actual = String(row.actual || '');
+  if (!PAGE_LOAD_ONLY_EVIDENCE.some((re) => re.test(actual))) return row;
+  return {
+    ...row,
+    status: 'Not Run',
+    actual: `Page opened only; this does not prove the expected flow. Previous evidence: ${actual}`.slice(0, 500),
+  };
+}

@@ -240,7 +240,7 @@
       "primaryActor": "employer",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Employer account exists",
@@ -276,7 +276,7 @@
       "primaryActor": "employer",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Employer approved for campus",
@@ -311,7 +311,7 @@
       "primaryActor": "student",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Approved drive visible to student"
@@ -345,7 +345,7 @@
       "primaryActor": "employer",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "At least one shortlisted/in-progress candidate"
@@ -379,7 +379,7 @@
       "primaryActor": "employer",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Candidate reaches offer stage"
@@ -412,7 +412,7 @@
       "primaryActor": "employer",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Assessment template available"
@@ -445,7 +445,7 @@
       "primaryActor": "college_admin",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Offer CSV template available"
@@ -478,7 +478,7 @@
       "primaryActor": "college_admin",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Communication modules enabled"
@@ -508,7 +508,7 @@
       "primaryActor": "student",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Student logged in"
@@ -539,7 +539,7 @@
       "primaryActor": "super_admin",
       "primaryActorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preconditions": [
         "Platform has multi-tenant data"

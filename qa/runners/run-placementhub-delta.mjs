@@ -9,14 +9,15 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { qaAccountPassword } from '../qaAccountPassword.js';
+import { downgradePageLoadPass } from './manualOnlyGuard.mjs';
 
 const { answerLoginCaptcha, loginThroughUi } = createRequire(import.meta.url)('../answerLoginCaptcha.js');
-import { DEV_NOTES_PASSWORD_FILE, resolveDevNotesPassword } from '../../src/lib/developerNotesPassword.js';
+const { envOrEnvLocal } = createRequire(import.meta.url)('../envLocalValue.cjs');
 
-// Not in source: env DEVELOPER_NOTES_PASSWORD, else the gitignored .local/dev-notes-password.txt.
-const DEV_NOTES_PASSWORD = resolveDevNotesPassword();
+// Not in source: env DEVELOPER_NOTES_PASSWORD, else the same key in the gitignored .env.local.
+const DEV_NOTES_PASSWORD = envOrEnvLocal('DEVELOPER_NOTES_PASSWORD');
 if (!DEV_NOTES_PASSWORD) {
-  console.warn(`Developer notes password not set: add DEVELOPER_NOTES_PASSWORD or ${DEV_NOTES_PASSWORD_FILE}. TC-D05-002 will fail.`);
+  console.warn('Developer notes password not set: add DEVELOPER_NOTES_PASSWORD to env or .env.local. TC-D05-002 will fail.');
 }
 import { FEATURE_IDEA_TOPICS } from '../../src/lib/featureIdeas.js';
 import { Client } from 'pg';
@@ -636,6 +637,7 @@ async function main() {
 
   await browser.close();
 
+  for (let i = 0; i < results.length; i += 1) results[i] = downgradePageLoadPass(results[i]);
   const summary = results.reduce((acc, r) => {
     acc[r.status] = (acc[r.status] || 0) + 1;
     return acc;

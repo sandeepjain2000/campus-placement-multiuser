@@ -13,7 +13,7 @@
       "ownerRoute": "/dashboard/employer/drives",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "deletePermissibleRule": "conditional",
       "steps": [
@@ -42,7 +42,7 @@
       "ownerRoute": "/dashboard/employer/jobs",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "deletePermissibleRule": "conditional",
       "steps": [
@@ -71,7 +71,7 @@
       "ownerRoute": "/dashboard/student/applications",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "deletePermissibleRule": "no_hard_delete_expected",
       "steps": [
@@ -100,7 +100,7 @@
       "ownerRoute": "/dashboard/employer/interviews",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "deletePermissibleRule": "conditional",
       "steps": [
@@ -129,7 +129,7 @@
       "ownerRoute": "/dashboard/employer/offers",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "deletePermissibleRule": "restricted_after_acceptance",
       "steps": [
@@ -158,7 +158,7 @@
       "ownerRoute": "/dashboard/employer/drives",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "college_admin",
@@ -193,7 +193,7 @@
       "ownerRoute": "/dashboard/employer/jobs",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "college_admin",
@@ -228,7 +228,7 @@
       "ownerRoute": "/dashboard/student/applications",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "employer",
@@ -263,7 +263,7 @@
       "ownerRoute": "/dashboard/employer/interviews",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "student",
@@ -298,7 +298,7 @@
       "ownerRoute": "/dashboard/employer/offers",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "student",
@@ -333,7 +333,7 @@
       "ownerRoute": "/dashboard/employer/drives",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "college_admin",
@@ -367,7 +367,7 @@
       "ownerRoute": "/dashboard/employer/jobs",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "college_admin",
@@ -401,7 +401,7 @@
       "ownerRoute": "/dashboard/student/applications",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "employer",
@@ -435,7 +435,7 @@
       "ownerRoute": "/dashboard/employer/interviews",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "student",
@@ -469,7 +469,7 @@
       "ownerRoute": "/dashboard/employer/offers",
       "ownerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "impactedRoles": [
         "student",
@@ -503,7 +503,7 @@
       "ownerRoute": "all transactional modules",
       "ownerAccount": {
         "email": "role-wise demo",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Prepare entity-wise lifecycle matrix (Add/Edit/Delete/View/Cancel)",

@@ -129,14 +129,14 @@ add(
         ),
         (
             "Required cells",
-            "Blank required cells (Name/Roll/Email/CGPA/etc.) fail the row",
+            "Blank Name, Roll or Email fails the row",
             "P0",
             "Negative",
             "College Admin",
             "Headers valid; Name blank on line 2",
             "1. Upload\n2. Inspect errors",
             "Error identifies missing fields; other valid rows may still process",
-            "Remarks/Photo URL/Verified may be blank",
+            "Only Name, Roll and Email are required; other columns may be blank",
             "Candidate",
         ),
         (

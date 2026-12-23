@@ -1,5 +1,6 @@
 const { chromium } = require('@playwright/test');
 const fs = require('fs');
+const { demoLoginPassword } = require('./demoLoginPassword.cjs');
 
 async function runTests() {
   const data = JSON.parse(fs.readFileSync('C-1-Role-Based-Screen-Access.json', 'utf8'));
@@ -12,7 +13,8 @@ async function runTests() {
   // We'll group tests by demoAccount to minimize logins
   const testsByAccount = {};
   for (const tc of testCases) {
-    const key = tc.demoAccount.email + '|' + tc.demoAccount.password;
+    // Blank password in the case file means the demo login password (env / .env.local, never in source).
+    const key = tc.demoAccount.email + '|' + (tc.demoAccount.password || demoLoginPassword());
     if (!testsByAccount[key]) testsByAccount[key] = [];
     testsByAccount[key].push(tc);
   }

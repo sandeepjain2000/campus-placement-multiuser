@@ -13,7 +13,8 @@ DEMO_USERS = {
     "super_admin": os.environ["QA_SUPER_ADMIN_EMAIL"],
 }
 
-PASSWORD = "Admin@123"
+# Blank = the demo login password, read by the runner from NEXT_PUBLIC_DEMO_LOGIN_PASSWORD (env / .env.local). Never in source.
+PASSWORD = ""
 
 # Screen inventory for Category-2:
 # pages that are tabular/list-heavy and should expose CSV export.

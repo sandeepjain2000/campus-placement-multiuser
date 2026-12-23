@@ -35,14 +35,14 @@ function readEnvFile(filename) {
 
 function getDatabaseUrl() {
   const env = { ...readEnvFile('.env'), ...readEnvFile('.env.local') };
-  return (
+  const url =
     process.env.DATABASE_URL ||
     process.env.SUPABASE_DATABASE_URL ||
     process.env.POSTGRES_URL ||
     env.DATABASE_URL ||
-    env.SUPABASE_DATABASE_URL ||
-    'postgresql://postgres:postgres@localhost:5432/campus_placement'
-  );
+    env.SUPABASE_DATABASE_URL;
+  if (!url) throw new Error('Set DATABASE_URL in .env.local');
+  return url;
 }
 
 async function upsertByCode(client, table, row, columns) {

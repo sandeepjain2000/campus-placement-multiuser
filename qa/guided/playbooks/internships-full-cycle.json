@@ -28,7 +28,7 @@
     {
       "phase": "EMPLOYER",
       "label": "Log in as employer (TechCorp)",
-      "observe": "Employer dashboard loads. Password Admin@123 via guided sign-in.",
+      "observe": "Employer dashboard loads. Demo login password via guided sign-in.",
       "action": {
         "type": "login",
         "account": "employer"

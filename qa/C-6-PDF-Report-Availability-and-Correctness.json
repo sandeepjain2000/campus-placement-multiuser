@@ -12,7 +12,7 @@
       "route": "/dashboard/student/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as student",
@@ -35,7 +35,7 @@
       "route": "/dashboard/student/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as student",
@@ -58,7 +58,7 @@
       "route": "/dashboard/student/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as student",
@@ -81,7 +81,7 @@
       "route": "/dashboard/employer/jobs",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer",
@@ -104,7 +104,7 @@
       "route": "/dashboard/employer/drives",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer",
@@ -127,7 +127,7 @@
       "route": "/dashboard/employer/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer",
@@ -150,7 +150,7 @@
       "route": "/dashboard/employer/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer",
@@ -173,7 +173,7 @@
       "route": "/dashboard/employer/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer",
@@ -196,7 +196,7 @@
       "route": "/dashboard/employer/assessment-summary",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer",
@@ -219,7 +219,7 @@
       "route": "/dashboard/college/drives",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin",
@@ -242,7 +242,7 @@
       "route": "/dashboard/college/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin",
@@ -265,7 +265,7 @@
       "route": "/dashboard/college/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin",
@@ -288,7 +288,7 @@
       "route": "/dashboard/college/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin",
@@ -311,7 +311,7 @@
       "route": "/dashboard/college/reports",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin",
@@ -334,7 +334,7 @@
       "route": "/dashboard/college/audit-reports",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin",
@@ -357,7 +357,7 @@
       "route": "/dashboard/admin/overview",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as super_admin",
@@ -380,7 +380,7 @@
       "route": "/dashboard/admin/audit-reports",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as super_admin",
@@ -403,7 +403,7 @@
       "route": "/dashboard/student/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as student and open /dashboard/student/applications",
@@ -429,7 +429,7 @@
       "route": "/dashboard/student/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as student and open /dashboard/student/interviews",
@@ -455,7 +455,7 @@
       "route": "/dashboard/student/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as student and open /dashboard/student/offers",
@@ -481,7 +481,7 @@
       "route": "/dashboard/employer/jobs",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer and open /dashboard/employer/jobs",
@@ -507,7 +507,7 @@
       "route": "/dashboard/employer/drives",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer and open /dashboard/employer/drives",
@@ -533,7 +533,7 @@
       "route": "/dashboard/employer/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer and open /dashboard/employer/applications",
@@ -559,7 +559,7 @@
       "route": "/dashboard/employer/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer and open /dashboard/employer/interviews",
@@ -585,7 +585,7 @@
       "route": "/dashboard/employer/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer and open /dashboard/employer/offers",
@@ -611,7 +611,7 @@
       "route": "/dashboard/employer/assessment-summary",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer and open /dashboard/employer/assessment-summary",
@@ -637,7 +637,7 @@
       "route": "/dashboard/college/drives",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin and open /dashboard/college/drives",
@@ -663,7 +663,7 @@
       "route": "/dashboard/college/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin and open /dashboard/college/applications",
@@ -689,7 +689,7 @@
       "route": "/dashboard/college/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin and open /dashboard/college/interviews",
@@ -715,7 +715,7 @@
       "route": "/dashboard/college/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin and open /dashboard/college/offers",
@@ -741,7 +741,7 @@
       "route": "/dashboard/college/reports",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin and open /dashboard/college/reports",
@@ -767,7 +767,7 @@
       "route": "/dashboard/college/audit-reports",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin and open /dashboard/college/audit-reports",
@@ -793,7 +793,7 @@
       "route": "/dashboard/admin/overview",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as super_admin and open /dashboard/admin/overview",
@@ -819,7 +819,7 @@
       "route": "/dashboard/admin/audit-reports",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as super_admin and open /dashboard/admin/audit-reports",
@@ -845,7 +845,7 @@
       "route": "all transactional routes",
       "demoAccount": {
         "email": "use role-wise demo account",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Compile transactional screen list role-wise",

@@ -17,10 +17,11 @@ import pg from 'pg';
 import { startGuidedSession, endGuidedSession } from '../../src/lib/guidedRunnerDb.js';
 import { REJECT_DRIVE_CONFIRM_PHRASE } from '../../src/lib/collegeDriveRejectConfirm.js';
 import { DEFAULT_COLLEGE_DRIVE_STATUS_TAB } from '../../src/lib/collegeDriveStatusTabs.js';
+import { demoLoginPassword } from '../demoLoginPassword.cjs';
 const { genuineAccount } = createRequire(import.meta.url)('../genuineAccounts.js');
 
 const BASE = (process.env.BASE_URL || process.env.QA_BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
-const PASSWORD = 'Admin@123';
+const PASSWORD = demoLoginPassword();
 
 const COMMITTEE_RETRY_EMAILS = [
   genuineAccount('committee4'),

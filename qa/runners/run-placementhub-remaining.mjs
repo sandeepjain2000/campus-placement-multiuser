@@ -9,7 +9,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { qaAccountPassword } from '../qaAccountPassword.js';
-import { manualOnlyReason } from './manualOnlyGuard.mjs';
+import { downgradePageLoadPass, manualOnlyReason } from './manualOnlyGuard.mjs';
 const { genuineAccount } = createRequire(import.meta.url)('../genuineAccounts.js');
 
 const { answerLoginCaptcha, loginThroughUi } = createRequire(import.meta.url)('../answerLoginCaptcha.js');
@@ -789,7 +789,7 @@ async function main() {
     : { results: [], summary: {} };
   const byId = new Map((prior.results || []).map((r) => [r.id, r]));
   for (const r of remainingResults) byId.set(r.id, r);
-  const merged = [...byId.values()];
+  const merged = [...byId.values()].map((r) => downgradePageLoadPass(r));
   const summary = merged.reduce((acc, r) => {
     acc[r.status] = (acc[r.status] || 0) + 1;
     return acc;

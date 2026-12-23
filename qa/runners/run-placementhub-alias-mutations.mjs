@@ -10,6 +10,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { qaAccountPassword } from '../qaAccountPassword.js';
+import { downgradePageLoadPass } from './manualOnlyGuard.mjs';
 
 const require = createRequire(import.meta.url);
 const { genuineAccount } = require('../genuineAccounts.js');
@@ -238,8 +239,8 @@ async function runCollege(page) {
   const header = String(template.text || '').replace(/^\uFEFF/, '').split(/\r?\n/)[0] || '';
   record(
     'TC-04-005',
-    template.status === 200 && /cgpa/i.test(header) ? 'Pass' : 'Fail',
-    `Template ${template.status}. Header starts ${header.slice(0, 120)}`,
+    template.status === 200 && /name,roll,email/i.test(header) && !/photo url|sections/i.test(header) ? 'Pass' : 'Fail',
+    `Template ${template.status}. Header starts ${header.slice(0, 160)}`,
   );
   if (template.status !== 200) {
     record('TC-04-007', 'Fail', 'Template was not downloaded, so the blank CGPA file was not sent.');
@@ -247,29 +248,28 @@ async function runCollege(page) {
     return;
   }
 
-  async function rejectRow(blankHeader) {
+  async function importBlank(blankHeader) {
     const cols = header.split(',');
     const row = cols.map((cell) => {
       const name = cell.replace(/"/g, '').trim().toLowerCase();
       if (name === 'email') return EMAILS.student;
       if (name === 'name') return 'Meera Iyer';
       if (name === 'roll') return 'WB2022014';
-      if (name === 'department' && blankHeader === 'department') return '';
+      if (name === blankHeader) return '';
       if (name === 'department') return 'Computer Science';
-      if (name === 'cgpa' && blankHeader === 'cgpa') return '';
       if (name === 'cgpa') return '8.4';
       if (name === 'batch' || name === 'admission year') return '2022';
       if (name === 'graduation year') return '2026';
-      if (name === 'academic year') return '2025-26';
+      if (name === 'academic year') return '2026-27';
       if (name === 'semester') return '6';
       if (name === 'gender') return 'Female';
-      return 'x';
+      return '';
     });
     const csv = `${header}\n${row.join(',')}\n`;
     const res = await page.request.fetch(`${BASE}/api/college/students/bulk-upload`, {
       method: 'POST',
       multipart: {
-        file: { name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) },
+        file: { name: 'optional.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) },
       },
     });
     const text = await res.text();
@@ -282,12 +282,12 @@ async function runCollege(page) {
     return { status: res.status(), json, text: text.slice(0, 300) };
   }
 
-  const cgpa = await rejectRow('cgpa');
-  const cgpaRejected = (cgpa.json?.processed === 0 || cgpa.status >= 400) && /cgpa/i.test(cgpa.text);
-  record('TC-04-007', cgpaRejected ? 'Pass' : 'Fail', `Blank CGPA ${cgpa.status}. ${cgpa.text}`);
-  const dept = await rejectRow('department');
-  const deptRejected = (dept.json?.processed === 0 || dept.status >= 400) && /department/i.test(dept.text);
-  record('TC-04-008', deptRejected ? 'Pass' : 'Fail', `Blank department ${dept.status}. ${dept.text}`);
+  const cgpa = await importBlank('cgpa');
+  const cgpaAccepted = cgpa.status === 200 && cgpa.json?.processed === 1 && !/cgpa/i.test(cgpa.text);
+  record('TC-04-007', cgpaAccepted ? 'Pass' : 'Fail', `Blank CGPA ${cgpa.status}. ${cgpa.text}`);
+  const dept = await importBlank('department');
+  const deptAccepted = dept.status === 200 && dept.json?.processed === 1 && !/department/i.test(dept.text);
+  record('TC-04-008', deptAccepted ? 'Pass' : 'Fail', `Blank department ${dept.status}. ${dept.text}`);
 }
 
 async function runDuplicateEmail(page) {
@@ -397,6 +397,7 @@ async function main() {
     tc.actual = outcome.actual;
     tc.executedAt = now;
   }
+  full.results = full.results.map((row) => downgradePageLoadPass(row));
   const summary = full.results.reduce((acc, row) => {
     acc[row.status] = (acc[row.status] || 0) + 1;
     return acc;

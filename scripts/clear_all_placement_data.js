@@ -348,6 +348,69 @@ async function deleteNonCoreStudents(client) {
   return { profiles: deletedProfiles, users: deletedUsers };
 }
 
+/** Remove stored files under students/<userId>/ for users this run permanently deleted. */
+async function removeDeletedStudentFiles(client, env, userIdsBefore) {
+  const region = process.env.AWS_REGION || env.AWS_REGION;
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID || env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || env.AWS_SECRET_ACCESS_KEY;
+  const bucket = process.env.S3_BUCKET_NAME || env.S3_BUCKET_NAME;
+  if (!region || !accessKeyId || !secretAccessKey || !bucket) {
+    console.log('File storage is not configured; stored student files were not removed.');
+    return;
+  }
+  if (!userIdsBefore.length) return;
+
+  const stillThere = await client.query(
+    `SELECT u.id::text AS id,
+            EXISTS (SELECT 1 FROM student_profiles sp WHERE sp.user_id = u.id) AS has_profile
+       FROM users u
+      WHERE u.id = ANY($1::uuid[])`,
+    [userIdsBefore],
+  );
+  const remaining = new Map(stillThere.rows.map((r) => [r.id, r.has_profile]));
+  const gone = userIdsBefore.filter((id) => !remaining.get(id));
+  if (!gone.length) return;
+
+  const { S3Client, ListObjectsV2Command, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
+  const s3 = new S3Client({
+    region,
+    credentials: { accessKeyId, secretAccessKey },
+  });
+  let removed = 0;
+  for (const userId of gone) {
+    if (!/^[0-9a-f-]{36}$/i.test(userId)) continue;
+    const prefix = `students/${userId}/`;
+    let token;
+    const keys = [];
+    do {
+      const listed = await s3.send(
+        new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }),
+      );
+      for (const item of listed.Contents || []) {
+        if (!item.Key || !item.Key.startsWith(prefix)) continue;
+        // Keep the photo if the user account itself was kept.
+        if (remaining.has(userId) && item.Key.startsWith(`${prefix}avatar/`)) continue;
+        keys.push(item.Key);
+      }
+      token = listed.IsTruncated ? listed.NextContinuationToken : undefined;
+    } while (token);
+    for (let i = 0; i < keys.length; i += 1000) {
+      const batch = keys.slice(i, i + 1000);
+      const out = await s3.send(
+        new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+        }),
+      );
+      if (out.Errors?.length) {
+        console.error(`Could not delete ${out.Errors.length} stored file(s) for ${userId}.`);
+      }
+      removed += batch.length - (out.Errors?.length || 0);
+    }
+  }
+  console.log(`Removed ${removed} stored student file(s) for ${gone.length} deleted user(s).`);
+}
+
 async function main() {
   const env = readEnvLocal();
   const url = process.env.DATABASE_URL || env.DATABASE_URL;
@@ -361,11 +424,23 @@ async function main() {
 
   try {
     await snapshot(client, 'Before');
+    const usersBefore = await client.query(
+      `SELECT u.id::text AS id
+         FROM users u
+        WHERE u.role = 'student'
+           OR EXISTS (SELECT 1 FROM student_profiles sp WHERE sp.user_id = u.id)`,
+    );
+    const userIdsBefore = usersBefore.rows.map((r) => r.id);
     await client.query('BEGIN');
     await client.query(sql);
     await deleteNonCoreColleges(client);
     await deleteNonCoreStudents(client);
     await client.query('COMMIT');
+    try {
+      await removeDeletedStudentFiles(client, env, userIdsBefore);
+    } catch (storageErr) {
+      console.error('Could not remove stored student files:', storageErr.message || storageErr);
+    }
     await snapshot(client, 'After');
 
     const remaining = await client.query(

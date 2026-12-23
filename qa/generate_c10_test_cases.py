@@ -6,7 +6,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 
-PASSWORD = "Admin@123"
+# Blank = the demo login password, read by the runner from NEXT_PUBLIC_DEMO_LOGIN_PASSWORD (env / .env.local). Never in source.
+PASSWORD = ""
 DEMO_USERS = {
     "student": os.environ["QA_STUDENT_EMAIL"],
     "employer": os.environ["QA_EMPLOYER_EMAIL"],

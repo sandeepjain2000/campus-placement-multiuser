@@ -75,6 +75,7 @@ const studentRoutes = dedupe([
   { label: "Browse Projects", href: "/dashboard/student/projects" },
   { label: "Browse Hackathons", href: "/dashboard/student/hackathons" },
   { label: "Placement calendar", href: "/dashboard/student/calendar" },
+  { label: "Job Tracker", href: "/dashboard/student/tracker" },
   { label: "My Drives", href: "/dashboard/student/applications/drives" },
   {
     label: "My Alumni Jobs",

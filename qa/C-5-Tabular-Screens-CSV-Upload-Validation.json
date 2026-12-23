@@ -12,7 +12,7 @@
       "postUploadVerifyRoute": "N/A",
       "demoAccount": {
         "email": "use role-wise accounts",
-        "password": "Admin@123"
+        "password": ""
       },
       "csvDataStrategy": [
         "Create inventory of all tabular screens from navigation + route scan.",
@@ -41,7 +41,7 @@
       "postUploadVerifyRoute": "/dashboard/employer/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "csvDataStrategy": [
         "Generate synthetic CSV rows for offers (5-10 records).",
@@ -74,7 +74,7 @@
       "postUploadVerifyRoute": "/dashboard/employer/assessment-summary",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "csvDataStrategy": [
         "Generate synthetic CSV rows for assessment_results (5-10 records).",
@@ -107,7 +107,7 @@
       "postUploadVerifyRoute": "/dashboard/college/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "csvDataStrategy": [
         "Generate synthetic CSV rows for offers (5-10 records).",
@@ -140,7 +140,7 @@
       "postUploadVerifyRoute": "/dashboard/college/students",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "csvDataStrategy": [
         "Generate synthetic CSV rows for students_bulk (5-10 records).",

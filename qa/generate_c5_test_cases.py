@@ -12,7 +12,8 @@ DEMO_USERS = {
     "college_admin": os.environ["QA_COLLEGE_ADMIN_EMAIL"],
     "super_admin": os.environ["QA_SUPER_ADMIN_EMAIL"],
 }
-PASSWORD = "Admin@123"
+# Blank = the demo login password, read by the runner from NEXT_PUBLIC_DEMO_LOGIN_PASSWORD (env / .env.local). Never in source.
+PASSWORD = ""
 
 OUTPUT_JSON = Path("qa/C-5-Tabular-Screens-CSV-Upload-Validation.json")
 OUTPUT_XLSX = Path("qa/C-5-Tabular-Screens-CSV-Upload-Validation.xlsx")

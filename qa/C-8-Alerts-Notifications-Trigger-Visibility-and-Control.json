@@ -12,13 +12,13 @@
       "actorRoute": "/dashboard/employer/drives",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "college_admin",
       "intendedViewerRoute": "/dashboard/alerts",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "Drive request",
       "steps": [
@@ -44,13 +44,13 @@
       "actorRoute": "/dashboard/college/drives",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "employer",
       "intendedViewerRoute": "/dashboard/alerts",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "Drive approval",
       "steps": [
@@ -76,13 +76,13 @@
       "actorRoute": "/dashboard/student/drives",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "employer",
       "intendedViewerRoute": "/dashboard/alerts",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "New application",
       "steps": [
@@ -108,13 +108,13 @@
       "actorRoute": "/dashboard/employer/applications",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "student",
       "intendedViewerRoute": "/dashboard/alerts",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "Application status changed",
       "steps": [
@@ -140,13 +140,13 @@
       "actorRoute": "/dashboard/employer/interviews",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "student",
       "intendedViewerRoute": "/dashboard/student/interviews",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "Interview schedule",
       "steps": [
@@ -172,13 +172,13 @@
       "actorRoute": "/dashboard/employer/offers",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "student",
       "intendedViewerRoute": "/dashboard/alerts",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "Offer released",
       "steps": [
@@ -204,13 +204,13 @@
       "actorRoute": "/dashboard/student/offers",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "employer",
       "intendedViewerRoute": "/dashboard/alerts",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "Offer response",
       "steps": [
@@ -236,13 +236,13 @@
       "actorRoute": "/dashboard/employer/select-campus",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "college_admin",
       "intendedViewerRoute": "/dashboard/college/employers/requests",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "Partnership request",
       "steps": [
@@ -268,13 +268,13 @@
       "actorRoute": "/dashboard/college/clarifications",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "intendedViewerRole": "student",
       "intendedViewerRoute": "/dashboard/student/clarifications",
       "intendedViewerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedAlertType": "Clarification posted",
       "steps": [
@@ -300,7 +300,7 @@
       "actorRoute": "/dashboard/alerts",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as student and open /dashboard/alerts",
@@ -325,7 +325,7 @@
       "actorRoute": "/dashboard/alerts",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as employer and open /dashboard/alerts",
@@ -350,7 +350,7 @@
       "actorRoute": "/dashboard/alerts",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin and open /dashboard/alerts",
@@ -375,7 +375,7 @@
       "actorRoute": "/dashboard/alerts",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as college_admin and open /dashboard/alerts",
@@ -400,7 +400,7 @@
       "actorRoute": "/dashboard/admin/settings",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Login as super_admin and open /dashboard/admin/settings",
@@ -425,7 +425,7 @@
       "actorRoute": "all transactional/change routes",
       "actorAccount": {
         "email": "role-wise demo",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Build inventory of all transaction + status-change events",

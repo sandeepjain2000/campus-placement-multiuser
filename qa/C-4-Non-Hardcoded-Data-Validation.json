@@ -11,7 +11,7 @@
       "route": "/dashboard/student/profile",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Student identity + academic profile fields",
       "sourceOfTruth": "users + student_profiles tables",
@@ -42,7 +42,7 @@
       "route": "/dashboard/student/drives",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Drive list (title, company, dates, status)",
       "sourceOfTruth": "placement_drives + job_postings + employer_profiles",
@@ -73,7 +73,7 @@
       "route": "/dashboard/student/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Application status timeline",
       "sourceOfTruth": "applications + application_status_log",
@@ -104,7 +104,7 @@
       "route": "/dashboard/student/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Offer amount, deadline, response status",
       "sourceOfTruth": "offers",
@@ -135,7 +135,7 @@
       "route": "/dashboard/employer/profile",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Company profile details and logo",
       "sourceOfTruth": "employer_profiles",
@@ -166,7 +166,7 @@
       "route": "/dashboard/employer/jobs",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Job postings list and criteria",
       "sourceOfTruth": "job_postings",
@@ -197,7 +197,7 @@
       "route": "/dashboard/employer/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Candidate rows and statuses",
       "sourceOfTruth": "applications + student_profiles + shortlists",
@@ -228,7 +228,7 @@
       "route": "/dashboard/employer/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Issued offer list",
       "sourceOfTruth": "offers",
@@ -259,7 +259,7 @@
       "route": "/dashboard/college/overview",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Dashboard KPI cards",
       "sourceOfTruth": "aggregated API from drives/applications/offers",
@@ -290,7 +290,7 @@
       "route": "/dashboard/college/students",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Student directory rows",
       "sourceOfTruth": "student_profiles + users",
@@ -321,7 +321,7 @@
       "route": "/dashboard/college/drives",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Drive request/approval data",
       "sourceOfTruth": "placement_drives",
@@ -352,7 +352,7 @@
       "route": "/dashboard/college/employers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Employer approvals and company data",
       "sourceOfTruth": "employer_approvals + employer_profiles",
@@ -383,7 +383,7 @@
       "route": "/dashboard/admin/overview",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Platform-wide totals",
       "sourceOfTruth": "aggregated tenant/user/employer/student counts",
@@ -414,7 +414,7 @@
       "route": "/dashboard/admin/colleges",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Colleges list and metadata",
       "sourceOfTruth": "tenants",
@@ -445,7 +445,7 @@
       "route": "/dashboard/admin/users",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Users list and roles",
       "sourceOfTruth": "users",
@@ -476,7 +476,7 @@
       "route": "/dashboard/alerts",
       "demoAccount": {
         "email": "use role-wise demo account",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Alert/notification entries",
       "sourceOfTruth": "notifications",
@@ -507,7 +507,7 @@
       "route": "/dashboard/feedback",
       "demoAccount": {
         "email": "use role-wise demo account",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Feedback tickets and updates",
       "sourceOfTruth": "platform_feedback + platform_feedback_replies",
@@ -538,7 +538,7 @@
       "route": "/dashboard/my-exports",
       "demoAccount": {
         "email": "use role-wise demo account",
-        "password": "Admin@123"
+        "password": ""
       },
       "dataPointUnderTest": "Export history list",
       "sourceOfTruth": "audit/export tracking records",

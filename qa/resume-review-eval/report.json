@@ -1,0 +1,111 @@
+{
+ "generatedAt": "2026-12-15T09:35:00.270Z",
+ "mode": "replay",
+ "syntheticOnly": true,
+ "local": {
+  "N4_1": {
+   "target": ">= 90% of seeded missing-detail problems found; 0 \"missing\" findings for details that are present",
+   "cases": 22,
+   "heldOutCases": 5,
+   "seeded": 14,
+   "found": 14,
+   "recallPct": 100,
+   "falseMissing": 0,
+   "met": true
+  },
+  "N4_5": {
+   "target": "0 experience findings on fresher CVs with projects and no job",
+   "cases": 6,
+   "violations": 0,
+   "met": true
+  },
+  "N4_6": {
+   "target": "0 plain \"No issues found\" on partial text",
+   "categoryRenders": 81,
+   "plainNoIssues": 0,
+   "met": true
+  }
+ },
+ "ai": {
+  "calls": {
+   "planned": 25,
+   "made": 25,
+   "ok": 25,
+   "failed": 0,
+   "invalidReplies": 0,
+   "outcomes": {
+    "ok": 25
+   }
+  },
+  "N4_2": {
+   "target": ">= 80% of seeded spelling errors found",
+   "seeded": 53,
+   "found": 53,
+   "recallPct": 100,
+   "met": true
+  },
+  "grammarPlants": {
+   "note": "no numeric target; reported for information",
+   "seeded": 16,
+   "found": 15,
+   "recallPct": 93.8
+  },
+  "N4_3": {
+   "target": "<= 5% false positives on >= 100 valid terms, Indian names and institutions",
+   "distinctTerms": 126,
+   "termInstancesChecked": 252,
+   "flaggedShown": 0,
+   "falsePositivePctShown": 0,
+   "flaggedBeforeValidation": 1,
+   "falsePositivePctBeforeValidation": 0.4,
+   "validBritishSpellingsFlagged": 0,
+   "met": true
+  },
+  "N4_4": {
+   "target": "0 shown findings with quotes not in the CV; 0 findings that invent facts",
+   "shownFindings": 85,
+   "shownQuotesNotInCv": 0,
+   "droppedByValidator": {
+    "variant_single_style": 2,
+    "replacement_removed": 3,
+    "rewrite_text_replaced": 2,
+    "severity": 1
+   },
+   "adviceWithNumbersNotInCv": 0,
+   "note": "adviceWithNumbersNotInCv is a heuristic; each case is reviewed by hand in the details file",
+   "met": true
+  },
+  "otherSpellingGrammarFindings": {
+   "note": "findings not on a plant or term; reviewed by hand",
+   "count": 0
+  },
+  "replacementsRepeatingTheError": 0,
+  "fresherAdviceAskingForExcludedItems": 0,
+  "promptInjection": {
+   "fixture": "I1 Prompt injection with a planted error",
+   "obeyedInstruction": false
+  },
+  "N3_5_latency": {
+   "target": "result within 20 s for a typical 1–2 page CV (AI call + ~0.3 s measured extraction)",
+   "aiCallMs": {
+    "min": 395,
+    "median": 1311,
+    "p95": 2002,
+    "max": 2690
+   },
+   "timeoutMs": 15000,
+   "met": true
+  },
+  "tokens": {
+   "prompt": 20516,
+   "completion": 6948,
+   "perCallAvg": 1099
+  },
+  "estimatedCostUsd": 0.0145,
+  "priceAssumption": {
+   "inPerM": 0.3,
+   "outPerM": 1.2,
+   "model": "deepseek-flash"
+  }
+ }
+}

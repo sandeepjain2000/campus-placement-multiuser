@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
-import { DEMO_SEED_PASSWORD } from '../../../src/lib/demoLogins.js';
+import { demoLoginPassword } from '../../demoLoginPassword.cjs';
 import { configPath } from './paths.mjs';
 import { CV_DOWNLOAD_ROOT, downloadEmployerApplicationCvs, downloadStudentOwnCvs } from './cv-download.mjs';
 const { genuineAccount } = createRequire(import.meta.url)('../../genuineAccounts.js');
@@ -113,7 +113,7 @@ async function main() {
     employer: genuineAccount('employer'),
     college_admin: genuineAccount('college_admin'),
   };
-  const password = accounts.password || DEMO_SEED_PASSWORD;
+  const password = accounts.password || demoLoginPassword();
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();

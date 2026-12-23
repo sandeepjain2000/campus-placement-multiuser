@@ -2,7 +2,7 @@
  * Execute one UI action (no assertions). Used by guided playbooks.
  */
 import { createRequire } from 'node:module';
-import { DEMO_SEED_PASSWORD } from '../../../src/lib/demoLogins.js';
+import { demoLoginPassword } from '../../demoLoginPassword.cjs';
 
 const { answerLoginCaptcha } = createRequire(import.meta.url)('../../answerLoginCaptcha.js');
 
@@ -59,7 +59,7 @@ async function fillSegmentedDateField(page, action, ctx) {
 }
 
 /** Fallback when guided-runner sign-in API is disabled (e.g. Vercel). */
-async function uiLogin(page, baseUrl, email, password = DEMO_SEED_PASSWORD) {
+async function uiLogin(page, baseUrl, email, password = demoLoginPassword()) {
   await page.goto(`${baseUrl}/login?email=${encodeURIComponent(email)}`, {
     waitUntil: 'domcontentloaded',
     timeout: 60_000,
@@ -92,7 +92,7 @@ export async function executeAction(page, baseUrl, accounts, action, ctx) {
   if (type === 'login') {
     const email = accounts[action.account];
     if (!email) return;
-    const password = action.password || accounts.password || DEMO_SEED_PASSWORD;
+    const password = action.password || accounts.password || demoLoginPassword();
 
     console.log(`    → login: ${email} (guided API)`);
     const signInRes = await page.request.post(`${baseUrl}/api/guided-runner/sign-in`, {

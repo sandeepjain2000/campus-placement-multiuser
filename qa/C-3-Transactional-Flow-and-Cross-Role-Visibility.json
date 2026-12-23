@@ -11,7 +11,7 @@
       "transactionOwnerRole": "employer",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/employer/drives",
       "transactionAction": "Create new placement drive",
@@ -55,7 +55,7 @@
       "transactionOwnerRole": "employer",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/employer/jobs",
       "transactionAction": "Create job posting with eligibility criteria",
@@ -94,7 +94,7 @@
       "transactionOwnerRole": "student",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/student/applications",
       "transactionAction": "Apply for an internship/drive",
@@ -133,7 +133,7 @@
       "transactionOwnerRole": "employer",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/employer/applications",
       "transactionAction": "Mark candidate as shortlisted",
@@ -172,7 +172,7 @@
       "transactionOwnerRole": "employer",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/employer/interviews",
       "transactionAction": "Create or update interview slot",
@@ -211,7 +211,7 @@
       "transactionOwnerRole": "employer",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/employer/offers",
       "transactionAction": "Issue offer to selected student",
@@ -250,7 +250,7 @@
       "transactionOwnerRole": "student",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/student/offers",
       "transactionAction": "Accept or reject offer",
@@ -289,7 +289,7 @@
       "transactionOwnerRole": "employer",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/employer/assessment-uploads",
       "transactionAction": "Upload assessment CSV/results",
@@ -328,7 +328,7 @@
       "transactionOwnerRole": "college_admin",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/college/offers-upload",
       "transactionAction": "Upload offers CSV from placement office",
@@ -367,7 +367,7 @@
       "transactionOwnerRole": "employer",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/employer/select-campus",
       "transactionAction": "Send partnership/tie-up request to a college",
@@ -406,7 +406,7 @@
       "transactionOwnerRole": "college_admin",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/college/calendar",
       "transactionAction": "Create placement event/interview block",
@@ -445,7 +445,7 @@
       "transactionOwnerRole": "college_admin",
       "transactionOwnerAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "transactionRoute": "/dashboard/college/clarifications",
       "transactionAction": "Publish clarification entry for a company/drive",

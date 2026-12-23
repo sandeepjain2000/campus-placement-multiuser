@@ -2,8 +2,8 @@
   "baseUrl": "https://campus-placement-omega.vercel.app",
   "executedAt": "2026-10-23T11:15:31.437Z",
   "summary": {
-    "Pass": 125,
-    "Not Run": 40,
+    "Pass": 22,
+    "Not Run": 143,
     "Fail": 2,
     "Blocked": 104
   },
@@ -314,8 +314,8 @@
     {
       "id": "TC-02-002",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/profile: ok (255 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/profile: ok (255 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -334,12 +334,12 @@
     {
       "id": "TC-02-004",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Invalid CGPA status 403. Stored CGPA stayed 8.4. {\"error\":\"CGPA This field is set by your placement office and cannot be changed here. [Ref: 00E71515]\",\"userMessage\":\"CGPA This field is set by your placement office and cannot be changed here. [Ref: 00E71515]\",\"referenceId\":\"00e71515-a40a-4369-a8fa-762c78039047\",\"reference\":\"00E71515\"}",
+      "status": "Not Run",
+      "actual": "Expectation updated 2026-12-23 to match current placement-rule behaviour. Not re-run.",
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Candidate",
       "priority": "P1",
-      "title": "Invalid CGPA rejected"
+      "title": "Student cannot change CGPA"
     },
     {
       "id": "TC-02-005",
@@ -404,8 +404,8 @@
     {
       "id": "TC-02-011",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/internships: ok (383 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/internships: ok (383 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -424,8 +424,8 @@
     {
       "id": "TC-02-013",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/hackathons: ok (416 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/hackathons: ok (416 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P1",
@@ -464,8 +464,8 @@
     {
       "id": "TC-02-017",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/applications/drives: ok (447 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/applications/drives: ok (447 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P1",
@@ -474,8 +474,8 @@
     {
       "id": "TC-02-018",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/applications/drives: ok (447 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/applications/drives: ok (447 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -484,8 +484,8 @@
     {
       "id": "TC-02-019",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/interviews: ok (472 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/interviews: ok (472 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P0",
@@ -494,8 +494,8 @@
     {
       "id": "TC-02-020",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/offers: ok (312 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/offers: ok (312 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P0",
@@ -504,8 +504,8 @@
     {
       "id": "TC-02-021",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/offers: ok (312 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/offers: ok (312 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P1",
@@ -514,8 +514,8 @@
     {
       "id": "TC-02-022",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/offers: ok (312 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/offers: ok (312 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P1",
@@ -524,8 +524,8 @@
     {
       "id": "TC-02-023",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/calendar: ok (459 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/calendar: ok (459 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P1",
@@ -564,8 +564,8 @@
     {
       "id": "TC-02-027",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/alerts: ok (320 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/alerts: ok (320 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -574,8 +574,8 @@
     {
       "id": "TC-02-028",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/my-exports: ok (637 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/my-exports: ok (637 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P2",
@@ -584,8 +584,8 @@
     {
       "id": "TC-02-029",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/alumni/jobs: ok (311 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/alumni/jobs: ok (311 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P0",
@@ -594,8 +594,8 @@
     {
       "id": "TC-02-030",
       "sheet": "02 Student",
-      "status": "Pass",
-      "actual": "Route /dashboard/feedback: ok (412 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/feedback: ok (412 chars)",
       "executedAt": "2026-10-23T11:15:31.430Z",
       "automation": "Manual",
       "priority": "P2",
@@ -724,8 +724,8 @@
     {
       "id": "TC-03-008",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -744,8 +744,8 @@
     {
       "id": "TC-03-010",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P0",
@@ -774,8 +774,8 @@
     {
       "id": "TC-03-013",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/applications: ok (609 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/applications: ok (609 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -814,8 +814,8 @@
     {
       "id": "TC-03-017",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/hiring-assessment: ok (970 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/hiring-assessment: ok (970 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P0",
@@ -824,8 +824,8 @@
     {
       "id": "TC-03-018",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/hiring-assessment: ok (970 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/hiring-assessment: ok (970 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P0",
@@ -844,8 +844,8 @@
     {
       "id": "TC-03-020",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "{\"api\":{\"ok\":true,\"status\":200},\"route\":{\"ok\":true,\"url\":\"https://campus-placement-omega.vercel.app/dashboard/college/students\",\"textLen\":567,\"label\":\"Students\"}}",
+      "status": "Not Run",
+      "actual": "Opening the page does not prove FCFS unavailable students. Not re-run.",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -854,8 +854,8 @@
     {
       "id": "TC-03-021",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/hiring-assessment: ok (970 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/hiring-assessment: ok (970 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -864,8 +864,8 @@
     {
       "id": "TC-03-022",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/interviews: ok (1436 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/interviews: ok (1436 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P0",
@@ -874,8 +874,8 @@
     {
       "id": "TC-03-023",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/interviews: ok (1436 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/interviews: ok (1436 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -904,8 +904,8 @@
     {
       "id": "TC-03-026",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/offers: ok (295 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/offers: ok (295 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -944,8 +944,8 @@
     {
       "id": "TC-03-030",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/campus-guest-needs: ok (724 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/campus-guest-needs: ok (724 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P2",
@@ -964,8 +964,8 @@
     {
       "id": "TC-03-032",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P2",
@@ -974,8 +974,8 @@
     {
       "id": "TC-03-033",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/calendar: ok (616 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/calendar: ok (616 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -984,8 +984,8 @@
     {
       "id": "TC-03-034",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/clarifications: ok (602 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/clarifications: ok (602 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1004,8 +1004,8 @@
     {
       "id": "TC-03-036",
       "sheet": "03 Employer",
-      "status": "Pass",
-      "actual": "Route /dashboard/alerts: ok (340 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/alerts: ok (340 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1064,8 +1064,8 @@
     {
       "id": "TC-04-001",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/overview: ok (272 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/overview: ok (272 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -1084,8 +1084,8 @@
     {
       "id": "TC-04-003",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college: ok (1317 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college: ok (1317 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P0",
@@ -1094,8 +1094,8 @@
     {
       "id": "TC-04-004",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "{\"api\":{\"ok\":true,\"status\":200},\"route\":{\"ok\":true,\"url\":\"https://campus-placement-omega.vercel.app/dashboard/college/students\",\"textLen\":567,\"label\":\"Students\"}}",
+      "status": "Not Run",
+      "actual": "Opening the students list does not prove search and filter. Not re-run.",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -1104,8 +1104,8 @@
     {
       "id": "TC-04-005",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Template 200. Header starts Academic Year,Semester,Batch,Admission Year,Graduation Year,Name,Roll,Email,Department,Specialization,Gender,Disability ",
+      "status": "Not Run",
+      "actual": "Template expectation updated 2026-12-23. Not re-run.",
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -1124,22 +1124,22 @@
     {
       "id": "TC-04-007",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Blank CGPA 200. {\"success\":true,\"message\":\"Successfully processed 0 student(s) with 1 error(s)\",\"processed\":0,\"errors\":[\"Row 2: Missing required value(s): CGPA. Remarks and Photo URL may be left blank.\"]}",
+      "status": "Not Run",
+      "actual": "Expectation updated 2026-12-23: blank CGPA is allowed. Not re-run.",
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Candidate",
       "priority": "P0",
-      "title": "Import rejects blank required CGPA"
+      "title": "Import accepts blank optional CGPA"
     },
     {
       "id": "TC-04-008",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Blank department 200. {\"success\":true,\"message\":\"Successfully processed 0 student(s) with 1 error(s)\",\"processed\":0,\"errors\":[\"Row 2: Missing required value(s): Department. Remarks and Photo URL may be left blank.\"]}",
+      "status": "Not Run",
+      "actual": "Expectation updated 2026-12-23: blank Department is allowed. Not re-run.",
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Candidate",
       "priority": "P0",
-      "title": "Import rejects blank Department"
+      "title": "Import accepts blank optional Department"
     },
     {
       "id": "TC-04-009",
@@ -1164,8 +1164,8 @@
     {
       "id": "TC-04-011",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/students: ok (567 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/students: ok (567 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1174,8 +1174,8 @@
     {
       "id": "TC-04-012",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "API check {\"ok\":true,\"status\":200}",
+      "status": "Not Run",
+      "actual": "API check alone does not prove the CV panel. Not re-run.",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1184,8 +1184,8 @@
     {
       "id": "TC-04-013",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "API check {\"ok\":true,\"status\":200}",
+      "status": "Not Run",
+      "actual": "API check alone does not prove the CV list failure path. Not re-run.",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1194,8 +1194,8 @@
     {
       "id": "TC-04-014",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college: ok (1317 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college: ok (1317 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P2",
@@ -1224,8 +1224,8 @@
     {
       "id": "TC-04-017",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/employers: ok (401 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/employers: ok (401 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1274,8 +1274,8 @@
     {
       "id": "TC-04-022",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/applications: ok (380 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/applications: ok (380 chars)",
       "executedAt": "2026-10-23T11:15:31.431Z",
       "automation": "Manual",
       "priority": "P0",
@@ -1284,8 +1284,8 @@
     {
       "id": "TC-04-023",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/offers: ok (757 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/offers: ok (757 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P0",
@@ -1294,8 +1294,8 @@
     {
       "id": "TC-04-024",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/hiring-assessment: ok (414 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/hiring-assessment: ok (414 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1304,8 +1304,8 @@
     {
       "id": "TC-04-025",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/interviews: ok (835 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/interviews: ok (835 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1319,13 +1319,13 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P0",
-      "title": "Configure CGPA minimum"
+      "title": "Configure college Minimum CGPA threshold"
     },
     {
       "id": "TC-04-027",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/offers: ok (757 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/offers: ok (757 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P0",
@@ -1334,8 +1334,8 @@
     {
       "id": "TC-04-028",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/employers: ok (401 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/employers: ok (401 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P0",
@@ -1344,12 +1344,12 @@
     {
       "id": "TC-04-029",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/rules: ok (419 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/rules: ok (419 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P1",
-      "title": "Season date windows enforce"
+      "title": "Configure college season dates"
     },
     {
       "id": "TC-04-030",
@@ -1374,8 +1374,8 @@
     {
       "id": "TC-04-032",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/my-exports: ok (681 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/my-exports: ok (681 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1424,8 +1424,8 @@
     {
       "id": "TC-04-037",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/guest-engagements: ok (512 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/guest-engagements: ok (512 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P2",
@@ -1454,8 +1454,8 @@
     {
       "id": "TC-04-040",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college: ok (1317 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college: ok (1317 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1474,8 +1474,8 @@
     {
       "id": "TC-04-042",
       "sheet": "04 College Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/rules: ok (419 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/rules: ok (419 chars)",
       "executedAt": "2026-10-23T11:15:31.432Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1654,8 +1654,8 @@
     {
       "id": "TC-05-016",
       "sheet": "05 Super Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/my-exports: ok (637 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/my-exports: ok (637 chars)",
       "executedAt": "2026-10-23T11:15:31.433Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1664,8 +1664,8 @@
     {
       "id": "TC-05-017",
       "sheet": "05 Super Admin",
-      "status": "Pass",
-      "actual": "Route /dashboard/feedback: ok (412 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/feedback: ok (412 chars)",
       "executedAt": "2026-10-23T11:15:31.433Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1699,7 +1699,7 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P0",
-      "title": "Request → Pending → Approved end-to-end"
+      "title": "Request \u2192 Pending \u2192 Approved end-to-end"
     },
     {
       "id": "TC-06-002",
@@ -1709,7 +1709,7 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P0",
-      "title": "Request → Rejected blocks publishing"
+      "title": "Request \u2192 Rejected blocks publishing"
     },
     {
       "id": "TC-06-003",
@@ -1754,18 +1754,18 @@
     {
       "id": "TC-07-002",
       "sheet": "07 Drives",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.433Z",
       "automation": "Manual",
       "priority": "P1",
-      "title": "Scheduled → In progress → Completed transitions"
+      "title": "Scheduled \u2192 In progress \u2192 Completed transitions"
     },
     {
       "id": "TC-07-003",
       "sheet": "07 Drives",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.434Z",
       "automation": "Manual",
       "priority": "P2",
@@ -1814,8 +1814,8 @@
     {
       "id": "TC-08-003",
       "sheet": "08 Jobs Internships Projects",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.434Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1834,8 +1834,8 @@
     {
       "id": "TC-08-005",
       "sheet": "08 Jobs Internships Projects",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.434Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1844,12 +1844,12 @@
     {
       "id": "TC-09-001",
       "sheet": "09 Applications Pipeline",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.434Z",
       "automation": "Manual",
       "priority": "P0",
-      "title": "Applied → Shortlisted → Selected happy path"
+      "title": "Applied \u2192 Shortlisted \u2192 Selected happy path"
     },
     {
       "id": "TC-09-002",
@@ -1914,8 +1914,8 @@
     {
       "id": "TC-10-003",
       "sheet": "10 Assessments",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.434Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1934,8 +1934,8 @@
     {
       "id": "TC-10-005",
       "sheet": "10 Assessments",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.434Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1964,8 +1964,8 @@
     {
       "id": "TC-11-002",
       "sheet": "11 Interviews",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/interviews: ok (472 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/interviews: ok (472 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P1",
@@ -1974,8 +1974,8 @@
     {
       "id": "TC-11-003",
       "sheet": "11 Interviews",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/interviews: ok (472 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/interviews: ok (472 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2004,8 +2004,8 @@
     {
       "id": "TC-12-002",
       "sheet": "12 Offers",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/offers: ok (312 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/offers: ok (312 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P0",
@@ -2014,8 +2014,8 @@
     {
       "id": "TC-12-003",
       "sheet": "12 Offers",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/offers: ok (312 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/offers: ok (312 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2034,8 +2034,8 @@
     {
       "id": "TC-13-001",
       "sheet": "13 Placement Rules FCFS",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P0",
@@ -2044,8 +2044,8 @@
     {
       "id": "TC-13-002",
       "sheet": "13 Placement Rules FCFS",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/internships: ok (546 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/internships: ok (546 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2059,7 +2059,7 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P0",
-      "title": "Apply-time CGPA enforcement"
+      "title": "College Minimum CGPA is saved, not applied as an apply gate"
     },
     {
       "id": "TC-13-004",
@@ -2069,7 +2069,7 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P1",
-      "title": "Backlog rule enforcement"
+      "title": "College backlog rule is saved, not applied as an apply gate"
     },
     {
       "id": "TC-13-005",
@@ -2079,13 +2079,13 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P2",
-      "title": "Postings outside season handled"
+      "title": "College season dates are saved, not applied as an apply gate"
     },
     {
       "id": "TC-13-006",
       "sheet": "13 Placement Rules FCFS",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P0",
@@ -2094,8 +2094,8 @@
     {
       "id": "TC-13-007",
       "sheet": "13 Placement Rules FCFS",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/offers: ok (312 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/offers: ok (312 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2104,8 +2104,8 @@
     {
       "id": "TC-14-001",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/alerts: ok (320 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/alerts: ok (320 chars)",
       "executedAt": "2026-10-23T11:15:31.435Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2114,8 +2114,8 @@
     {
       "id": "TC-14-002",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2124,8 +2124,8 @@
     {
       "id": "TC-14-003",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2144,8 +2144,8 @@
     {
       "id": "TC-14-005",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Candidate",
       "priority": "P1",
@@ -2154,8 +2154,8 @@
     {
       "id": "TC-14-006",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Candidate",
       "priority": "P1",
@@ -2174,8 +2174,8 @@
     {
       "id": "TC-14-008",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -2184,8 +2184,8 @@
     {
       "id": "TC-14-009",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/alerts: ok (320 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/alerts: ok (320 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2194,8 +2194,8 @@
     {
       "id": "TC-14-010",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2204,8 +2204,8 @@
     {
       "id": "TC-14-011",
       "sheet": "14 Alerts Notifications",
-      "status": "Pass",
-      "actual": "Route /dashboard/alerts: ok (320 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/alerts: ok (320 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2219,7 +2219,7 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P1",
-      "title": "College publish → employer/student read"
+      "title": "College publish \u2192 employer/student read"
     },
     {
       "id": "TC-15-002",
@@ -2234,8 +2234,8 @@
     {
       "id": "TC-15-003",
       "sheet": "15 Communication",
-      "status": "Pass",
-      "actual": "Route /dashboard/college: ok (1317 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college: ok (1317 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2269,7 +2269,7 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P1",
-      "title": "Post → Approve → Volunteer E2E"
+      "title": "Post \u2192 Approve \u2192 Volunteer E2E"
     },
     {
       "id": "TC-16-002",
@@ -2304,8 +2304,8 @@
     {
       "id": "TC-17-001",
       "sheet": "17 Alumni",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P0",
@@ -2324,8 +2324,8 @@
     {
       "id": "TC-17-003",
       "sheet": "17 Alumni",
-      "status": "Pass",
-      "actual": "Route /dashboard/alumni/jobs: ok (311 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/alumni/jobs: ok (311 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2349,7 +2349,7 @@
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P2",
-      "title": "College need → employer response"
+      "title": "College need \u2192 employer response"
     },
     {
       "id": "TC-18-003",
@@ -2364,8 +2364,8 @@
     {
       "id": "TC-18-004",
       "sheet": "18 Engagement Calendar",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer: ok (1366 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer: ok (1366 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2374,8 +2374,8 @@
     {
       "id": "TC-19-001",
       "sheet": "19 Reports Audit Export",
-      "status": "Pass",
-      "actual": "Route /dashboard/my-exports: ok (681 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/my-exports: ok (681 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2384,8 +2384,8 @@
     {
       "id": "TC-19-002",
       "sheet": "19 Reports Audit Export",
-      "status": "Pass",
-      "actual": "Route /dashboard/my-exports: ok (681 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/my-exports: ok (681 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2394,8 +2394,8 @@
     {
       "id": "TC-19-003",
       "sheet": "19 Reports Audit Export",
-      "status": "Pass",
-      "actual": "Route /dashboard/my-exports: ok (681 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/my-exports: ok (681 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -2444,8 +2444,8 @@
     {
       "id": "TC-20-003",
       "sheet": "20 CVs Documents Storage",
-      "status": "Pass",
-      "actual": "Route /dashboard/student/my-cvs: ok (632 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student/my-cvs: ok (632 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2464,8 +2464,8 @@
     {
       "id": "TC-20-005",
       "sheet": "20 CVs Documents Storage",
-      "status": "Pass",
-      "actual": "The uploaded CV was stored. Applying it was not run because this campus has no drive.",
+      "status": "Not Run",
+      "actual": "The uploaded CV was stored. Applying it was not run. Not a full Pass.",
       "executedAt": "2026-10-23T11:35:15.314Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2474,8 +2474,8 @@
     {
       "id": "TC-21-001",
       "sheet": "21 Multi-tenant Security",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/students: ok (567 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/students: ok (567 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -2494,8 +2494,8 @@
     {
       "id": "TC-21-003",
       "sheet": "21 Multi-tenant Security",
-      "status": "Pass",
-      "actual": "Route /dashboard/employer/applications: ok (609 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/employer/applications: ok (609 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -2504,8 +2504,8 @@
     {
       "id": "TC-21-004",
       "sheet": "21 Multi-tenant Security",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Candidate",
       "priority": "P0",
@@ -2534,8 +2534,8 @@
     {
       "id": "TC-22-001",
       "sheet": "22 Mobile UI",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2544,8 +2544,8 @@
     {
       "id": "TC-22-002",
       "sheet": "22 Mobile UI",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/students: ok (567 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/students: ok (567 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2554,8 +2554,8 @@
     {
       "id": "TC-22-003",
       "sheet": "22 Mobile UI",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2564,8 +2564,8 @@
     {
       "id": "TC-22-004",
       "sheet": "22 Mobile UI",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2574,8 +2574,8 @@
     {
       "id": "TC-22-005",
       "sheet": "22 Mobile UI",
-      "status": "Pass",
-      "actual": "Route /dashboard/alerts: ok (320 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/alerts: ok (320 chars)",
       "executedAt": "2026-10-23T11:15:31.436Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2604,8 +2604,8 @@
     {
       "id": "TC-23-003",
       "sheet": "23 Error Handling Logging",
-      "status": "Pass",
-      "actual": "Route /dashboard/my-exports: ok (637 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/my-exports: ok (637 chars)",
       "executedAt": "2026-10-23T11:15:31.437Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2624,8 +2624,8 @@
     {
       "id": "TC-23-005",
       "sheet": "23 Error Handling Logging",
-      "status": "Pass",
-      "actual": "Route /dashboard/college/students: ok (567 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/college/students: ok (567 chars)",
       "executedAt": "2026-10-23T11:15:31.437Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2634,8 +2634,8 @@
     {
       "id": "TC-24-001",
       "sheet": "24 Marketplace Help Feedback",
-      "status": "Pass",
-      "actual": "Route /dashboard/feedback: ok (412 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/feedback: ok (412 chars)",
       "executedAt": "2026-10-23T11:15:31.437Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2644,8 +2644,8 @@
     {
       "id": "TC-24-002",
       "sheet": "24 Marketplace Help Feedback",
-      "status": "Pass",
-      "actual": "Route /dashboard/feedback: ok (412 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/feedback: ok (412 chars)",
       "executedAt": "2026-10-23T11:15:31.437Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2674,8 +2674,8 @@
     {
       "id": "TC-24-005",
       "sheet": "24 Marketplace Help Feedback",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.437Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2694,8 +2694,8 @@
     {
       "id": "TC-25-002",
       "sheet": "25 Sandbox Demo QA",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.437Z",
       "automation": "Manual",
       "priority": "P1",
@@ -2714,8 +2714,8 @@
     {
       "id": "TC-25-004",
       "sheet": "25 Sandbox Demo QA",
-      "status": "Pass",
-      "actual": "Route /dashboard/student: ok (1080 chars)",
+      "status": "Not Run",
+      "actual": "Page opened only; this does not prove the expected flow. Previous evidence: Route /dashboard/student: ok (1080 chars)",
       "executedAt": "2026-10-23T11:15:31.437Z",
       "automation": "Manual",
       "priority": "P2",
@@ -2724,12 +2724,12 @@
     {
       "id": "TC-25-005",
       "sheet": "25 Sandbox Demo QA",
-      "status": "Pass",
-      "actual": "{\"ok\":true,\"textLen\":3667,\"url\":\"https://campus-placement-omega.vercel.app/demo-accounts\"}",
+      "status": "Not Run",
+      "actual": "Expectation updated 2026-12-23. Not re-run.",
       "executedAt": "2026-10-23T11:15:31.437Z",
       "automation": "Manual",
       "priority": "P1",
-      "title": "Sandbox banner only on landing"
+      "title": "Sign-in page has no sandbox banner"
     }
   ],
   "mutationRun": {

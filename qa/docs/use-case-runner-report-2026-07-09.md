@@ -20,7 +20,7 @@ Headless batch run of all **26** happy-path use-case runners against local dev.
 
 1. **Dev server running** — `npm run dev` on port 3000.
 2. **Demo data** — TechCorp ↔ IIT Madras partnership assumed approved (playbooks skip partnership steps when already approved).
-3. **Demo accounts** (password `Admin@123`):
+3. **Demo accounts** (password: `NEXT_PUBLIC_DEMO_LOGIN_PASSWORD` in env / `.env.local`):
    - Employer: ``
    - College admin: ``
    - Student: ``

@@ -12,7 +12,7 @@
       "actorRoute": "/dashboard/employer/drives",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "college_admin",
       "expectedRecipientEmail": "",
@@ -40,7 +40,7 @@
       "actorRoute": "/dashboard/college/drives",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "employer",
       "expectedRecipientEmail": "",
@@ -68,7 +68,7 @@
       "actorRoute": "/dashboard/student/drives",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "employer",
       "expectedRecipientEmail": "",
@@ -96,7 +96,7 @@
       "actorRoute": "/dashboard/employer/applications",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "student",
       "expectedRecipientEmail": "",
@@ -124,7 +124,7 @@
       "actorRoute": "/dashboard/employer/interviews",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "student",
       "expectedRecipientEmail": "",
@@ -152,7 +152,7 @@
       "actorRoute": "/dashboard/employer/offers",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "student",
       "expectedRecipientEmail": "",
@@ -180,7 +180,7 @@
       "actorRoute": "/dashboard/student/offers",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "employer",
       "expectedRecipientEmail": "",
@@ -208,7 +208,7 @@
       "actorRoute": "/dashboard/employer/select-campus",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "college_admin",
       "expectedRecipientEmail": "",
@@ -236,7 +236,7 @@
       "actorRoute": "/dashboard/college/clarifications",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "expectedRecipientRole": "student",
       "expectedRecipientEmail": "",
@@ -264,7 +264,7 @@
       "actorRoute": "/dashboard/alerts",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "mailVerificationMethod": [
         "Open notification/email preference controls.",
@@ -287,7 +287,7 @@
       "actorRoute": "/dashboard/alerts",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "mailVerificationMethod": [
         "Open notification/email preference controls.",
@@ -310,7 +310,7 @@
       "actorRoute": "/dashboard/alerts",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "mailVerificationMethod": [
         "Open notification/email preference controls.",
@@ -333,7 +333,7 @@
       "actorRoute": "/dashboard/alerts",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "mailVerificationMethod": [
         "Open notification/email preference controls.",
@@ -356,7 +356,7 @@
       "actorRoute": "/dashboard/admin/settings",
       "actorAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "mailVerificationMethod": [
         "Open notification/email preference controls.",
@@ -379,7 +379,7 @@
       "actorRoute": "all transactional routes",
       "actorAccount": {
         "email": "role-wise demo",
-        "password": "Admin@123"
+        "password": ""
       },
       "mailVerificationMethod": [
         "Create transaction inventory from business flows.",

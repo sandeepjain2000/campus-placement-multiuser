@@ -191,7 +191,7 @@ Automated playbooks search for the session marker (`GT-…`) and click **Approve
 
 ---
 
-## Demo logins (password `Admin@123`)
+## Demo logins (password: `NEXT_PUBLIC_DEMO_LOGIN_PASSWORD` in env / `.env.local`)
 
 | Role | Email |
 |------|-------|

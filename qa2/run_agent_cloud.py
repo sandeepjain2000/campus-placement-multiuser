@@ -33,6 +33,8 @@ from urllib.parse import urlparse
 from browser_use import Agent, BrowserSession
 from browser_use.llm.openai.chat import ChatOpenAI
 
+from case_fields import demo_login_password
+
 ROOT = Path(__file__).resolve().parent
 CASES_PATH = ROOT / "test_cases.json"
 LOG_DIR = ROOT / "logs"
@@ -423,7 +425,7 @@ async def run_cases(
 
     for i, case in enumerate(cases):
         raw = case.get("raw") or {}
-        pw = (raw.get("Demo Password") or os.environ.get("QA_DEMO_PASSWORD", "Admin@123")).strip()
+        pw = (raw.get("Demo Password") or os.environ.get("QA_DEMO_PASSWORD") or demo_login_password()).strip()
         sensitive_data = {"qa_password": pw}
         task = build_task(case, base_url.rstrip("/"))
 

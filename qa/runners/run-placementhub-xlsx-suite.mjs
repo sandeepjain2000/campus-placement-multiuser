@@ -16,7 +16,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
 import { qaAccountPassword } from '../qaAccountPassword.js';
-import { manualOnlyReason } from './manualOnlyGuard.mjs';
+import { downgradePageLoadPass, manualOnlyReason } from './manualOnlyGuard.mjs';
 
 const require = createRequire(import.meta.url);
 const { genuineAccount } = require('../genuineAccounts.js');
@@ -812,7 +812,7 @@ async function main() {
     await browser.close();
   }
 
-  const results = cases.map((tc) => mapCase(tc, evidence));
+  const results = cases.map((tc) => downgradePageLoadPass(mapCase(tc, evidence)));
   const summary = results.reduce((acc, r) => {
     acc[r.status] = (acc[r.status] || 0) + 1;
     return acc;

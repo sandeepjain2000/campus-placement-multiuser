@@ -3,14 +3,14 @@
  */
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
-import { DEMO_SEED_PASSWORD } from '../../../src/lib/demoLogins.js';
+import { demoLoginPassword } from '../../demoLoginPassword.cjs';
 const { genuineAccount } = createRequire(import.meta.url)('../../genuineAccounts.js');
 
 const { answerLoginCaptcha } = createRequire(import.meta.url)('../../answerLoginCaptcha.js');
 
 const DEFAULT_BASE = process.env.QA_BASE_URL || process.env.BASE_URL || 'http://127.0.0.1:3000';
 
-async function uiLogin(page, baseUrl, email, password = DEMO_SEED_PASSWORD) {
+async function uiLogin(page, baseUrl, email, password = demoLoginPassword()) {
   await page.goto(`${baseUrl}/login?email=${encodeURIComponent(email)}`, {
     waitUntil: 'domcontentloaded',
     timeout: 60_000,

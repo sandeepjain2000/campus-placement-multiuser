@@ -1,6 +1,8 @@
 const { Client } = require('pg');
+const { envOrEnvLocal } = require('../qa/envLocalValue.cjs');
 
-const DB_URL = process.env.DATABASE_URL;
+const DB_URL = envOrEnvLocal('DATABASE_URL');
+if (!DB_URL) throw new Error('Set DATABASE_URL in .env.local');
 
 const TECHCORP_ID = 'c1000000-0000-0000-0000-000000000001';
 const ADMIN_ID = 'b1000000-0000-0000-0000-000000000002';

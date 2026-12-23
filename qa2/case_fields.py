@@ -1,8 +1,10 @@
 """Normalize heterogeneous XLSX columns into runner fields (Demo Email, Target Route, Role)."""
 from __future__ import annotations
 
+import os
 import re
 from copy import deepcopy
+from pathlib import Path
 
 ROLE_EMAIL: dict[str, str] = {
     "student": "arjun.verma@iitm.edu",
@@ -111,6 +113,22 @@ def parse_email(raw: dict, role: str) -> str:
     return ROLE_EMAIL.get(role, ROLE_EMAIL["student"])
 
 
+def demo_login_password() -> str:
+    """Demo accounts' password — never in source. Env NEXT_PUBLIC_DEMO_LOGIN_PASSWORD, else the app's .env.local."""
+    value = (os.environ.get("NEXT_PUBLIC_DEMO_LOGIN_PASSWORD") or "").strip()
+    if value:
+        return value
+    env_local = Path(__file__).resolve().parents[1] / ".env.local"
+    try:
+        for line in env_local.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^\s*NEXT_PUBLIC_DEMO_LOGIN_PASSWORD\s*=\s*(.*)$", line)
+            if m:
+                return m.group(1).strip().strip("'\"")
+    except OSError:
+        pass
+    raise RuntimeError("Set NEXT_PUBLIC_DEMO_LOGIN_PASSWORD (env or .env.local) to the demo accounts' password.")
+
+
 def parse_password(raw: dict) -> str:
     return _first_nonempty(
         raw,
@@ -118,7 +136,7 @@ def parse_password(raw: dict) -> str:
         "Account Password",
         "Owner Password",
         "Actor Password",
-    ) or "Admin@123"
+    ) or demo_login_password()
 
 
 def parse_steps(raw: dict) -> str:

@@ -1,21 +1,8 @@
 const { Pool } = require('pg');
-const fs = require('fs');
-const path = require('path');
+const { envOrEnvLocal } = require('./envLocalValue.cjs');
 
-let dbUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/postgres';
-
-try {
-  const envPath = path.join(__dirname, '..', '.env.local');
-  if (fs.existsSync(envPath)) {
-    const env = fs.readFileSync(envPath, 'utf8');
-    const match = env.split('\n').find(l => l.startsWith('DATABASE_URL'));
-    if (match) {
-      dbUrl = match.split('=')[1].trim();
-    }
-  }
-} catch (e) {
-  console.log('Could not read .env.local');
-}
+const dbUrl = envOrEnvLocal('DATABASE_URL');
+if (!dbUrl) throw new Error('Set DATABASE_URL in .env.local');
 
 const pool = new Pool({
   connectionString: dbUrl

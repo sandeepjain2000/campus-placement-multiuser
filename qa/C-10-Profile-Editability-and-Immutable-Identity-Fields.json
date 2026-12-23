@@ -12,7 +12,7 @@
       "route": "/dashboard/student/profile",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "editableFieldSamples": [
         "Phone",
@@ -43,7 +43,7 @@
       "route": "/dashboard/employer/profile",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "editableFieldSamples": [
         "Website",
@@ -74,7 +74,7 @@
       "route": "/dashboard/college/settings",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "editableFieldSamples": [
         "Placement officer details",
@@ -105,7 +105,7 @@
       "route": "/dashboard/student/profile",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "immutableFields": [
         "Student Name"
@@ -133,7 +133,7 @@
       "route": "/dashboard/employer/profile",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "immutableFields": [
         "Company Name"
@@ -161,7 +161,7 @@
       "route": "/dashboard/college/settings",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "immutableFields": [
         "College Name"
@@ -189,7 +189,7 @@
       "route": "/dashboard/student/profile",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "awsElements": [
         "Profile avatar",
@@ -218,7 +218,7 @@
       "route": "/dashboard/employer/profile",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "awsElements": [
         "Company logo upload"
@@ -246,7 +246,7 @@
       "route": "/dashboard/college/settings",
       "account": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "awsElements": [
         "College logo upload"
@@ -274,7 +274,7 @@
       "route": "all profile modules",
       "account": {
         "email": "role-wise demo",
-        "password": "Admin@123"
+        "password": ""
       },
       "steps": [
         "Create full field inventory for student/employer/college profiles",

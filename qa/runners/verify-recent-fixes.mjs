@@ -9,10 +9,11 @@ import { chromium } from 'playwright';
 
 const { loginThroughUi } = createRequire(import.meta.url)('../answerLoginCaptcha.js');
 import { startGuidedSession, endGuidedSession } from '../../src/lib/guidedRunnerDb.js';
+import { demoLoginPassword } from '../demoLoginPassword.cjs';
 const { genuineAccount } = createRequire(import.meta.url)('../genuineAccounts.js');
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
-const PASSWORD = 'Admin@123';
+const PASSWORD = demoLoginPassword();
 
 async function login(page, email) {
   const signInRes = await page.request.post(`${BASE}/api/guided-runner/sign-in`, {

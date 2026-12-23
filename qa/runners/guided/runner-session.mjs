@@ -4,7 +4,7 @@
 import fs from 'fs';
 import { startGuidedSession, endGuidedSession } from '../../../src/lib/guidedRunnerDb.js';
 import { createRequire } from 'node:module';
-import { DEMO_SEED_PASSWORD } from '../../../src/lib/demoLogins.js';
+import { demoLoginPassword } from '../../demoLoginPassword.cjs';
 
 const { loginThroughUi } = createRequire(import.meta.url)('../../answerLoginCaptcha.js');
 import { configPath } from './paths.mjs';
@@ -32,12 +32,12 @@ export function resolveAccounts() {
     student: accounts.student || genuineAccount('student'),
     employer: accounts.employer || genuineAccount('employer'),
     college_admin: accounts.college_admin || genuineAccount('college_admin'),
-    password: accounts.password || DEMO_SEED_PASSWORD,
+    password: accounts.password || demoLoginPassword(),
   };
 }
 
 /** @param {import('playwright').Page} page */
-export async function guidedLogin(page, baseUrl, email, password = DEMO_SEED_PASSWORD) {
+export async function guidedLogin(page, baseUrl, email, password = demoLoginPassword()) {
   const signInRes = await page.request.post(`${baseUrl}/api/guided-runner/sign-in`, {
     data: { email, password },
   });

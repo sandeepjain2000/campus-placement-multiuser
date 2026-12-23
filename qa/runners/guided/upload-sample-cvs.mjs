@@ -7,7 +7,7 @@
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 import fs from 'fs';
-import { DEMO_SEED_PASSWORD } from '../../../src/lib/demoLogins.js';
+import { demoLoginPassword } from '../../demoLoginPassword.cjs';
 import { configPath } from './paths.mjs';
 import { SAMPLE_CV_DIR, uploadSampleCvs } from './cv-upload.mjs';
 const { genuineAccount } = createRequire(import.meta.url)('../../genuineAccounts.js');
@@ -82,7 +82,7 @@ async function main() {
 
   const accounts = config?.accounts || { student: genuineAccount('student') };
   const email = accounts.student;
-  const password = accounts.password || DEMO_SEED_PASSWORD;
+  const password = accounts.password || demoLoginPassword();
 
   const browser = await chromium.launch({ headless: true });
   const page = await (await browser.newContext()).newPage();

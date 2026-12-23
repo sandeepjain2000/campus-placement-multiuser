@@ -16,7 +16,7 @@ import {
   resolveAccounts,
   resolveBaseUrl,
 } from './guided/runner-session.mjs';
-import { DEMO_SEED_PASSWORD } from '../../src/lib/demoLogins.js';
+import { demoLoginPassword } from '../demoLoginPassword.cjs';
 
 const { answerLoginCaptcha } = createRequire(import.meta.url)('../answerLoginCaptcha.js');
 
@@ -45,7 +45,7 @@ Uses Playwright UI login (works on Vercel production).
 }
 
 /** @param {import('playwright').Page} page */
-async function uiLogin(page, baseUrl, email, password = DEMO_SEED_PASSWORD) {
+async function uiLogin(page, baseUrl, email, password = demoLoginPassword()) {
   await page.goto(`${baseUrl}/login?email=${encodeURIComponent(email)}`, {
     waitUntil: 'domcontentloaded',
     timeout: 60_000,

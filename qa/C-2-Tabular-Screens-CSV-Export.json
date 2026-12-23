@@ -11,7 +11,7 @@
       "route": "/dashboard/student/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -54,7 +54,7 @@
       "route": "/dashboard/student/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -97,7 +97,7 @@
       "route": "/dashboard/student/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -140,7 +140,7 @@
       "route": "/dashboard/student/documents",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -183,7 +183,7 @@
       "route": "/dashboard/employer/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -226,7 +226,7 @@
       "route": "/dashboard/employer/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -269,7 +269,7 @@
       "route": "/dashboard/employer/drives",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -312,7 +312,7 @@
       "route": "/dashboard/employer/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -355,7 +355,7 @@
       "route": "/dashboard/employer/assessment-summary",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -398,7 +398,7 @@
       "route": "/dashboard/employer/assessment-uploads",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -441,7 +441,7 @@
       "route": "/dashboard/employer/calendar",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -484,7 +484,7 @@
       "route": "/dashboard/college/students",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -527,7 +527,7 @@
       "route": "/dashboard/college/applications",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -570,7 +570,7 @@
       "route": "/dashboard/college/offers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -613,7 +613,7 @@
       "route": "/dashboard/college/drives",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -656,7 +656,7 @@
       "route": "/dashboard/college/interviews",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -699,7 +699,7 @@
       "route": "/dashboard/college/internship-results",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -742,7 +742,7 @@
       "route": "/dashboard/college/employers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -785,7 +785,7 @@
       "route": "/dashboard/college/employers/requests",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -828,7 +828,7 @@
       "route": "/dashboard/college/calendar",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -871,7 +871,7 @@
       "route": "/dashboard/college/reports",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -914,7 +914,7 @@
       "route": "/dashboard/admin/colleges",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -957,7 +957,7 @@
       "route": "/dashboard/admin/users",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -1000,7 +1000,7 @@
       "route": "/dashboard/admin/employers",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -1043,7 +1043,7 @@
       "route": "/dashboard/admin/pending-registrations",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -1086,7 +1086,7 @@
       "route": "/dashboard/admin/feedback",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",
@@ -1129,7 +1129,7 @@
       "route": "/dashboard/admin/audit-reports",
       "demoAccount": {
         "email": "",
-        "password": "Admin@123"
+        "password": ""
       },
       "preConditions": [
         "Seed data loaded",

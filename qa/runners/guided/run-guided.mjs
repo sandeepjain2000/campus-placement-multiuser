@@ -130,7 +130,7 @@ RECORDING (SQLite on your laptop)
 MARKER (links publish + apply playbooks)
   Saved in SQLite guided_session.marker after publish
 
-LOGINS (password Admin@123)
+LOGINS (demo password: NEXT_PUBLIC_DEMO_LOGIN_PASSWORD in env or .env.local)
   employer, college, and student addresses come from QA_EMPLOYER_EMAIL, QA_COLLEGE_ADMIN_EMAIL, and QA_STUDENT_EMAIL
   Demo mail inbox: placementhub@yopmail.com (yopmail.com) · Data Tester users @placementhub.test
 
