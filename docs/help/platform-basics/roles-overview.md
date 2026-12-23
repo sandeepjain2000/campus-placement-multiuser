@@ -17,6 +17,6 @@ Placement committee
 Read-only awareness for the same college: typically Overview, Students, Applications, plus shared Alerts and Feedback. Cannot approve employers or drives, edit rules, create offers, or change Settings. Ask the TPO for actions you cannot perform.
 
 Super admin
-Operate the whole platform: Colleges, Employers, pending registrations, Users, platform Email templates and Email logs, Marketplace catalog, Feedback, audit/error logs, and Settings (outbound email / ZeptoMail, Test environment redirect, storage, flags).
+Operate the whole platform: Colleges, Employers, pending registrations, Users, platform Email templates and Email logs, Marketplace catalog, Feedback, audit/error logs, and Settings (outbound email provider, Test environment redirect, storage, flags).
 
 Tip: if menus look wrong after a role change, sign out and sign in again so the session refreshes.

@@ -8,7 +8,7 @@ Alerts
 Treat the bell as mandatory during drive weeks: interview changes and offer notices often land here first.
 
 My data export
-Use when you need a personal archive of your data. Follow on-screen steps; keep the download secure.
+Use when you need a personal archive of your data. The export includes your CVs, documents and CV reviews. Each CV and document has a download link that expires after 7 days. Follow on-screen steps; keep the download secure.
 
 Practical tips
 • Keep phone and department aligned with institute records to avoid CSV/shortlist mismatches.

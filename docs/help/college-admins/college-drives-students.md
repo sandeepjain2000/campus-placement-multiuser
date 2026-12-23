@@ -13,6 +13,8 @@ Approve or reject each campus visibility row. Students need employer published +
 Students
 Search and open student detail to verify profiles, fix data, and verify CVs when your rules require verified CVs before apply. Unverified students generate “cannot apply” tickets—clear the queue before big drive weeks.
 
+CSV import requires Name, Roll and Email. Academic Year, Semester, Batch, Admission Year, Graduation Year, Department, Specialization, Gender, Disability Status, Diversity Category, Skills, CGPA, Job Status, Internship Status, Verified, Photo URL and Remarks are optional: a filled cell is saved, and a blank cell leaves that field as it is. Photo URL must be an https image link. Sections is no longer an import column.
+
 Enrollment key
 Copy/rotate from the Enrollment key screen. Treat like a password. After rotation, tell students the new key; old keys fail registration.
 

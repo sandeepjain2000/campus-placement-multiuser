@@ -64,13 +64,17 @@ async function main() {
   const includeFaqs = process.argv.includes('--include-faqs');
 
   const exportModUrl = pathToFileURL(path.join(ROOT, 'src/lib/helpKnowledgeExport.js')).href;
-  const buildModUrl = pathToFileURL(path.join(ROOT, 'src/lib/helpKnowledgeBuild.js')).href;
-  const { exportHelpMarkdownFiles, buildAiHelpChunks } = await import(exportModUrl);
+  const { exportHelpMarkdownFiles, buildFullAiCorpus } = await import(exportModUrl);
 
-  const written = exportHelpMarkdownFiles();
-  console.log(`Exported ${written.length} markdown files to docs/help/`);
+  // docs/help/*.md is hand-edited. Rewriting those files from helpDocumentation.js is opt-in.
+  if (process.argv.includes('--export-markdown')) {
+    const written = exportHelpMarkdownFiles();
+    console.log(`Exported ${written.length} markdown files to docs/help/`);
+  } else {
+    console.log('Left docs/help markdown files unchanged (pass --export-markdown to regenerate them).');
+  }
 
-  let chunks = buildAiHelpChunks({ includeFaqs: false });
+  let chunks = buildFullAiCorpus({ includeFaqs: false });
 
   const client = new Client(getDbConfig());
   await client.connect();
@@ -243,10 +247,12 @@ async function main() {
       process.stdout.write(`  embedded ${Math.min(b + BATCH, pendingEmbed.length)}/${pendingEmbed.length}\r`);
     }
 
+    // Keep hand-written help rows that exist only in the database.
     await client.query(
       `UPDATE documentation_help_chunks SET is_active = false, updated_at = NOW()
-       WHERE chunk_key <> ALL($1::text[])`,
-      [activeKeys],
+       WHERE chunk_key <> ALL($1::text[])
+         AND source <> ALL($2::text[])`,
+      [activeKeys, ['help', 'markdown']],
     );
 
     console.log(`\nHelp knowledge sync: ${chunks.length} chunks indexed, ${embedded} embedded.`);

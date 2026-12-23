@@ -38,9 +38,9 @@ The full-screen hub lists every destination in grouped columns. Your last-used s
         title: 'Alerts, exports, and feedback',
         content: `Alerts — central inbox for notifications (bell). Check regularly for deadlines and status changes.
 
-Help (sparkle button) — ask natural-language questions; answers are generated from indexed help documentation, developer QA notes, and FAQs. After major doc updates, admins run npm run qa:sync-help-knowledge (requires OPENAI_API_KEY for best semantic search).
+Help (sparkle button) — ask natural-language questions; answers are generated from indexed help documentation. After major doc updates, admins run npm run qa:sync-help-knowledge (requires OPENAI_API_KEY for best semantic search).
 
-My data export — request downloadable exports of your data where the product supports it (GDPR-style self-service).
+My data export — request downloadable exports of your data where the product supports it (GDPR-style self-service). A student's export includes their CVs, documents and CV reviews. Each CV and document has a download link that expires after 7 days.
 
 Feedback — send product feedback from the Feedback entry in your menu; college and super-admin teams may have separate inboxes for triage.`,
       },
@@ -135,7 +135,9 @@ Your deployment may skip steps (e.g. auto-approved employers) or add steps (extr
         title: 'Profile, verification, and documents',
         content: `Complete My Profile with accurate academics, contact details, and links. Your college may require verification before certain placement steps; until then you may see a banner — contact your TPO if you are stuck.
 
-Documents — upload resumes, certificates, and ID proofs. Follow any naming guidance from your institute. Replace files when you update your resume.`,
+Documents — upload resumes, certificates, and ID proofs. Follow any naming guidance from your institute. Replace files when you update your resume.
+
+Review this CV — on My CVs, each active PDF or Word (.docx) CV may show a Review this CV button. It checks three things: best practices, spelling and grammar, and missing details (such as an email address, phone number, education years or a skills section). Nothing happens until you choose. The review first runs PlacementHub's own checks on its servers. When AI checks are available, you can then choose Enhance review with AI; the dialog explains what is sent before anything leaves PlacementHub, and we try to remove your name, contact details and college first. DeepSeek’s published terms allow it to use inputs and outputs to develop and train its models unless a separate written agreement says otherwise, and DeepSeek does not publish a fixed retention period for API data. Results are suggestions, not a score. PlacementHub keeps the latest review of each active CV so you can open it again; running it again updates that review. Archiving the CV deletes its review straight away, and permanently removing your account deletes it too. If your college archives your account, your reviews stay with your CVs and return if the account is restored. There is a limit of a few new reviews per hour and per day. Scanned or image-only PDFs, password-protected files and old .doc files cannot be reviewed; save them as a text-based PDF or .docx. Only the first 6 pages are read.`,
       },
       {
         id: 'student-drives-apps',
@@ -144,16 +146,50 @@ Documents — upload resumes, certificates, and ID proofs. Follow any naming gui
 
 Placement calendar — see drive-related dates in a calendar view.
 
-My Applications — track status from applied through shortlisting and selection.
+My Applications — track status from applied through shortlisting and selection. Declined by the employer means the employer recorded Decline. Not qualified means the employer recorded Reject. Withdrawn by the employer means the employer withdrew this candidate, and you can apply again while that opening is still open. Withdrawing yourself is final.
 
 My Interviews — follow schedules your college or employer publishes.
 
-My Offers — review and act on offers according to your college rules.`,
+My Offers — review and act on offers according to your college rules. Declining, expiry or revocation of an offer closes the linked application, so it is no longer selected. Alumni accounts see offers and interviews for alumni jobs only.`,
         screenshot: {
           src: '/help/help-student-drives.png',
           alt: 'Illustration of a student Browse Drives screen with filters and company drive cards',
           caption: 'Illustrative UI: Browse Drives with search, date filters, and drive cards (your live screen may differ slightly).',
         },
+      },
+      {
+        id: 'student-job-tracker',
+        title: 'Job Tracker',
+        content: `Job Tracker — one place for everything you have applied for. Open it from My Applications. It works the same for students and alumni.
+
+Active — applications waiting for review, or moving through hiring (shortlisted, interview in progress, on waitlist).
+
+Incomplete — applications you saved with Save draft in the apply dialog. A draft is not an application: employers and your college cannot see it and nothing is sent until you submit. Opening the dialog and closing it saves nothing. Resume reopens the dialog with your saved CV choice. Discard deletes the draft.
+
+Outcomes — selected (with the formal offer status) and not selected.
+
+Withdrawn — applications that were withdrawn, kept as a record. Withdrawn by the employer means the employer withdrew the candidate, and Apply again is available while the opening is still open. Withdrawn by you means you withdrew, and that stays final. Offer declined, Offer expired and Offer revoked mean the linked offer closed that application.
+
+Needs your action — a pending formal offer (with its deadline when one is set) or a PPO waiting for your reply. Use Respond to offer or Respond to PPO to open the existing page. The tracker does not send reminders.
+
+Withdrawing — do it from My Applications. It is permanent. The tracker shows the result and does not offer a Withdraw button.
+
+Each row shows the date you submitted (or saved the draft) and the current status. It does not keep a history of earlier statuses.`,
+      },
+      {
+        id: 'student-opportunity-search',
+        title: 'Searching drives, jobs and internships',
+        content: `Search — the same box appears on Drives, Internships, Alumni Jobs, Projects and Hackathons. Type a company, role or status as before, or describe what you want, for example "remote React internships under 20k" or "drives closing this week".
+
+What the box does — it only changes which listings you see and in what order. It never applies for you and never changes who is eligible.
+
+Best match — while you have a search typed, "Best match" is added to the sort list. Clear the search to go back to your usual order.
+
+Chips — the words under the box show how your search was understood. Remove a chip to widen the results. "Not applied" lists anything the page cannot filter on yet.
+
+Short keyword searches stay on your device. Longer descriptive searches may be sent to an external AI provider to work out what you mean. You are asked before the first one. Only the text you typed is sent, never your profile or résumé. Choose "Search without AI" at any time to stay local.
+
+If AI is unavailable, busy or slow, you still get the keyword results. Press Escape or Cancel to stop a search that is taking a while.`,
       },
       {
         id: 'student-programs-comms',
@@ -167,7 +203,7 @@ Discussions — participate in moderated threads where your college enables them
       {
         id: 'student-misc',
         title: 'Alerts, exports, and tips',
-        content: `Use Alerts for time-sensitive messages. Use My data export if you need a copy of your data.
+        content: `Use Alerts for time-sensitive messages. Use My data export if you need a copy of your data. The export includes your CVs, documents and CV reviews. Each CV and document has a download link that expires after 7 days.
 
 Tip: keep your phone and department consistent with institute records to avoid mismatches during shortlisting.`,
       },
@@ -203,7 +239,7 @@ Internships & Projects — publish student programs separate from full-time driv
       {
         id: 'employer-pipeline',
         title: 'Assessments, interviews, applications, offers',
-        content: `Assessment map — optional legacy screen to configure display names for round_1…round_5 per opportunity type. Hiring results now use a single hiring_result column (Shortlist, Reject, Select, Decline, Withdraw); the map is not used by CSV upload or online update.
+        content: `Assessment map — optional legacy screen to configure display names for round_1…round_5 per opportunity type. Hiring results now use a single hiring_result column (Shortlist, Reject, Select, Decline, Withdraw); the map is not used by CSV upload or online update. Reject tells the student they were not qualified. Decline tells the student the employer declined the application. Withdraw lets the student apply again while the opening is open.
 
 Assessment uploads (CSV) — tabbed by opportunity type. Select campus and target, export all campus students for the current academic year, fill hiring_result, and upload. Failed rows can be corrected on the import review screen before accepting.
 
@@ -226,7 +262,7 @@ Offers — record outcomes individually. Bulk offers CSV opens from the Offers p
 1. Open Assessment uploads (CSV) or Assessment Update Online and pick the tab (Internship, Jobs, Drive, or Projects).
 2. Select campus and drive/job target.
 3. Click Export CSV — the file lists all campus students for the current academic year with columns system_id, college_roll_no, placement_drive_id, job_id, tenant_id, candidate_name, hiring_result, remarks.
-4. Fill hiring_result offline (allowed values: Shortlist, Reject, Select, Decline, Withdraw; blank = no decision). Save as CSV.
+4. Fill hiring_result offline (allowed values: Shortlist, Reject, Select, Decline, Withdraw; blank = no decision). Reject means not qualified. Decline means the employer declined the application. Withdraw lets the student apply again while the opening is open. Save as CSV.
 5. Upload the file. If validation fails, fix rows on the import review screen and Accept; otherwise rows import immediately.
 6. Submit results when finished — after submit, hiring_result cannot be changed from CSV or online update.
 7. Confirm on Hiring Results Dashboard. The college sees the same data on Hiring Assessment (read-only).
@@ -266,7 +302,7 @@ Employers — directory of companies; use Partnership Requests to approve or rej
         title: 'Drives, students, enrollment, applications, offers',
         content: `Placement Drives & Internships — curate what runs on campus; align internship results where tracked.
 
-Students — verify student profiles, fix data issues, and enforce placement rules.
+Students — verify student profiles, fix data issues, and enforce placement rules. CSV import requires Name, Roll and Email. Academic Year, Semester, Batch, Admission Year, Graduation Year, Department, Specialization, Gender, Disability Status, Diversity Category, Skills, CGPA, Job Status, Internship Status, Verified, Photo URL and Remarks are optional: a filled cell is saved, and a blank cell leaves that field as it is. Photo URL must be an https image link. Sections is no longer an import column.
 
 Enrollment key — rotate or copy the campus enrollment key students use at registration; treat it like a secret.
 

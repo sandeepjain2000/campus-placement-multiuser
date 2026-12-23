@@ -23,7 +23,7 @@ Email templates
 Edit system templates used across campuses. Publishing keeps a baseline and appends version history so colleges can restore a prior system version without losing the original baseline.
 
 Email logs
-Trace outbound messages, statuses, and provider ids (e.g. ZeptoMail request id) when debugging “mail not received.”
+Trace outbound messages, statuses, and provider request ids when debugging “mail not received.”
 
 Marketplace
 Manage providers, services, and orders in the global catalog.
@@ -32,6 +32,6 @@ Feedback, audit, error logs
 Triage product feedback; use audit/error logs for incident response.
 
 Settings — email and test environment
-Configure ZeptoMail/SMTP and related keys. Test environment = Yes redirects outbound mail to configured test inboxes so QA does not email real students/employers. Optional server env: OUTBOUND_EMAIL_OVERRIDE. Set Test environment = No for production recipient delivery and verify with Email logs.
+Configure the email provider and related keys. Test environment = Yes redirects outbound mail to configured test inboxes so QA does not email real students/employers. Optional server env: OUTBOUND_EMAIL_OVERRIDE. Set Test environment = No for production recipient delivery and verify with Email logs.
 
 Tip: pair every template change with a test send while Test environment is Yes.

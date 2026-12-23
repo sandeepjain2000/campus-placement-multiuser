@@ -12,8 +12,8 @@ Step-by-step
 3. Onboard colleges & employers: activate or reject signups that need platform approval before first productive login.
 4. Users: search accounts, unblock lockouts, and correct obvious data issues with an audit trail in mind.
 5. Email templates: edit platform system templates carefully. Saves retain baseline + version history so colleges can restore a prior system wording later.
-6. Email logs: investigate bounces and delivery using provider request ids (e.g. ZeptoMail) when present.
+6. Email logs: investigate bounces and delivery using provider request ids when present.
 7. Marketplace: manage providers, services, and orders if the catalog is live.
-8. Settings: configure outbound email (ZeptoMail/SMTP). Keep Test environment = Yes during QA so mail is forced to test inboxes; set No (and clear OUTBOUND_EMAIL_OVERRIDE if set) for real recipient delivery. Document major flag changes for ops.
+8. Settings: configure outbound email (email provider). Keep Test environment = Yes during QA so mail is forced to test inboxes; set No (and clear OUTBOUND_EMAIL_OVERRIDE if set) for real recipient delivery. Document major flag changes for ops.
 
 Tip: every Settings change can affect all tenants—prefer staged rollouts and Email logs verification after template edits.

@@ -11,7 +11,7 @@ Assessment map
 Optional legacy screen for round display names. Modern hiring_result workflows (CSV / online) do not require the map.
 
 Assessment uploads (CSV) and Assessment Update Online
-Choose opportunity tab, campus, and target. Export fills campus students for the academic year; set hiring_result to Shortlist, Reject, Select, Decline, or Withdraw (blank = no decision). Upload or save online; fix staging errors before accept. Submit locks further edits on that path. See the detailed CSV article for the full sequence.
+Choose opportunity tab, campus, and target. Export fills campus students for the academic year; set hiring_result to Shortlist, Reject, Select, Decline, or Withdraw (blank = no decision). Reject means not qualified. Decline means the employer declined the application. Withdraw lets the student apply again while the opening is open. Upload or save online; fix staging errors before accept. Submit locks further edits on that path. See the detailed CSV article for the full sequence.
 
 Hiring Results Dashboard
 Read consolidated draft vs submitted results; export for internal review. College sees the same data read-only under Hiring Assessment.
