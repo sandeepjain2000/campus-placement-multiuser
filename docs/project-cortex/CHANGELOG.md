@@ -4,7 +4,7 @@ Changes to this folder, not to the product.
 
 ## 2026-12-23
 
-- Split the working tree into separate local commits: database, AI features, student import and data, job tracker and drafts, application outcomes and alumni access, remaining screens, help docs, QA, and Cortex. GitHub `main` is still `b08bad6`. A normal push was rejected because the local history purge rewrote the earlier commits. Publishing the cleaned history still needs an owner-approved force-push.
+- Split the working tree into separate commits: database, AI features, student import and data, job tracker and drafts, application outcomes and alumni access, remaining screens, help docs, QA, and Cortex. Pushed to GitHub `main` with an owner-approved force-push, replacing `b08bad6` with the cleaned history.
 - SuperAdmin can approve the current CV review and Suggest Skills consent notices on Platform Settings → CV review. The approval is stored in `platform_settings` and does not need a redeploy. Deployed to Vercel. Not committed to GitHub.
 - Vercel env now approves CV review notice `cvreview-v5-2026-12-23` and Suggest Skills notice `skills-v2-2026-12-23`, and `CRON_SECRET` is set. Redeployed. Both AI features report available.
 - Restructured the pack to the InternSafar layout (PH-DOC-01): `FOLDER_STRUCTURE.md`, `RELATED_WORKSPACE.md`, `CONTEXT_UPDATE.md`, `DECISIONS.md`, `SKILLS_MAP.md`, `domains/`, `workflows/`, `work/`. Added student, employer, college, superadmin, workflow-core, ui-ux, skill-suggest, help-chat and testing-case-map domains. Old numbered folders are redirect stubs. `AGENTS.md` and `.cursor/rules/update-project-cortex.mdc` now require a Cortex update after a code change. Personal inbox address removed from testing and decisions. Handoff zip added.

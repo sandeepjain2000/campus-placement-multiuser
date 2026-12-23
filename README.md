@@ -2,7 +2,7 @@
 
 Multi-tenant campus placement platform. Students, college placement offices, and employers work in one system; a super admin runs the platform. Package name in `package.json` is `campus-placement`.
 
-**Context last checked against the code:** 2026-12-22.
+**Context last checked against the code:** 2026-12-23.
 
 | If you need | Open |
 |---|---|

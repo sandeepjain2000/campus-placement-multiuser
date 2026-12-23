@@ -33,26 +33,26 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 
 ### 2026-12-23 — Application outcomes, alumni access and AI notices
 
-**PH-FN-06 — FIXED ON VERCEL 2026-12-23 (committed locally; not on GitHub) — Student — employer Decline looked like Not qualified, and employer Withdraw blocked reapplying**
+**PH-FN-06 — FIXED ON VERCEL AND GITHUB 2026-12-23 — Student — employer Decline looked like Not qualified, and employer Withdraw blocked reapplying**
 - Employer **Decline** is still stored as application status `rejected`. The student now sees **Declined by the employer** when the latest hiring result is Decline or the decline marker is in the notes. **Reject** stays **Not qualified**.
 - Employer **Withdraw** is marked in the application notes. The student sees **Withdrawn by the employer** and can **Apply again** while the opening is open. A student withdrawal stays final.
 - The student gets an in-app alert for Decline and Withdraw. No email is sent.
 - *Where in code:* `src/lib/applicationOutcome.js`, `src/lib/applicationOutcomeSync.js`, `src/lib/syncApplicationFromHiringResult.js`, `src/lib/employerApplicationStatusUpdate.js`.
 
-**PH-FN-07 — FIXED ON VERCEL 2026-12-23 (committed locally; not on GitHub) — Student — declining or expiring an offer left the application selected**
+**PH-FN-07 — FIXED ON VERCEL AND GITHUB 2026-12-23 — Student — declining or expiring an offer left the application selected**
 - A declined, expired or revoked offer now closes a linked selected application. The student sees **Offer declined**, **Offer expired** or **Offer revoked**. Reopening the offer restores **Selected** when this closure is what closed the application.
 - Student, employer and college offer and application reads reconcile stale closures. The student and, for decline or expiry, the employer get an in-app alert.
 - *Where in code:* `src/lib/applicationOutcomeSync.js`, called from `src/lib/offersLatestFlag.js` and the offer and application list routes.
 
-**PH-FN-08 — FIXED ON VERCEL 2026-12-23 (committed locally; not on GitHub) — Alumni — offers, interviews, PPO and mentorship had no alumni check**
+**PH-FN-08 — FIXED ON VERCEL AND GITHUB 2026-12-23 — Alumni — offers, interviews, PPO and mentorship had no alumni check**
 - Alumni **My Offers** and **My Interviews** show alumni-job records only. Campus PPO, mentorship, internship feedback, clarifications, drive applications and campus project attachments are refused for alumni.
 - Alumni **Placement Calendar** and **Reminders** load alumni-job deadlines.
 - *Where in code:* `src/app/api/student/offers/route.js`, `src/app/api/student/interviews/route.js`, `src/app/api/student/calendar/route.js`, `src/app/api/student/dashboard/route.js`, `src/middleware.js`.
 
-**PH-FN-09 — FIXED ON VERCEL 2026-12-23 (committed locally; not on GitHub) — Student — drives and opportunities left out the eligibility group**
+**PH-FN-09 — FIXED ON VERCEL AND GITHUB 2026-12-23 — Student — drives and opportunities left out the eligibility group**
 - `currentStudent` on drives and opportunities now includes `eligibilityGroupCode` and `eligibilityGroupName`, so the browser eligibility check uses the same group-limited branch rules as the server.
 
-**PH-FN-10 — FIXED ON VERCEL 2026-12-23 (committed locally; not on GitHub) — Student — program withdrawal notes stored a literal backslash-n**
+**PH-FN-10 — FIXED ON VERCEL AND GITHUB 2026-12-23 — Student — program withdrawal notes stored a literal backslash-n**
 - New program withdrawals store a real line break before **Withdrawal Reason:**. Existing literal backslash-n notes are shown as a line break.
 
 ### 2026-12-23 — Kiro review findings 9–16 (reviewed)
@@ -312,8 +312,8 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
   - `data/cursor_prompts.sqlite` (contained the demo password) removed from git tracking (`git rm --cached`, file kept locally) and added to `.gitignore` / `.vercelignore`.
 - **Verified 2026-12-18:** Next.js env loader returns the exact values; local app unlocks with no `.local` file (200 / wrong 401); Vercel was locked before (correct password 401), unlocks after deploy (200 / wrong 401). Scan: none of the 4 passwords in any tracked or new file on disk.
 - **Done 2026-12-22 (database URLs, missed by the 2026-12-18 scan):** five scripts hardcoded a Postgres URL with its password. `scripts/run_seed.js` held the real Supabase `DATABASE_URL`; `scripts/seed_academic_taxonomy.js`, `qa/seed_more_internships.js`, `qa/seed_techcorp_internship.js` and `adhoc/debug/test-db.js` had localhost fallbacks. All five now read `DATABASE_URL` (via `qa/envLocalValue.cjs`, or the taxonomy script's own `.env.local` reader) and stop with "Set DATABASE_URL in .env.local" when it is missing. `run_seed.js` resolves to the same URL as before. Scan of every file a push would include: no DB URL with a password, no secret value from any env file.
-- **Local history purged 2026-12-23 (owner asked):** all 67 local commits were rewritten so `data/cursor_prompts.sqlite` is gone and the hardcoded Supabase URL in `scripts/run_seed.js` is `process.env.DATABASE_URL`. Nothing else in those commits changed. Local `main` is now `4b86861` (was `b08bad6`); the old objects were pruned from the local `.git`. GitHub `main` is still `b08bad6` and keeps both until a force-push the owner approves. The local `origin/main` ref was pointed at the cleaned commit so the old objects could be pruned; the next `git fetch` will show GitHub's old history again. Backup of the old history: `_local-backups-placement-hub/git-history-before-secret-purge-2026-12-23/` (still contains both secrets).
-- **Still open:** (1) GitHub `origin/main` still has the demo password in about 50 files (seed SQL, migrations, `qa/C-*.json` and generators, `qa2/`, `docs/help/developer/*.md`, `src/lib/demoLogins.js`, `cursor_prompts.sqlite` …) and the Supabase URL in `scripts/run_seed.js` until the working tree is committed and pushed (owner approval); (2) older commits keep them either way, so change the demo password after the push; (3) AWS server env needs `DEVELOPER_NOTES_PASSWORD`.
+- **Local history purged 2026-12-23 (owner asked):** all 67 local commits were rewritten so `data/cursor_prompts.sqlite` is gone and the hardcoded Supabase URL in `scripts/run_seed.js` is `process.env.DATABASE_URL`. Nothing else in those commits changed. Local `main` is now `4b86861` (was `b08bad6`); the old objects were pruned from the local `.git`. GitHub `main` was force-pushed on 2026-12-23 with owner approval, replacing `b08bad6` with this cleaned history. Backup of the old history: `_local-backups-placement-hub/git-history-before-secret-purge-2026-12-23/` (still contains both secrets).
+- **Still open:** (1) GitHub may still retain unreachable older objects after the force-push, so change the demo password if it has not been changed; (2) AWS server env needs `DEVELOPER_NOTES_PASSWORD`.
 
 *History:*
 - **Was:** the default value in `src/lib/developerNotesPassword.js`, its unit test, the Delta workbook/CSV/generator, and the tracked `backups/pull-protect-*` folders.

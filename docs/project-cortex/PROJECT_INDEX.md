@@ -73,8 +73,8 @@ flowchart LR
 | Local `npm run dev` → `http://localhost:3000` | Working tree | Shared Supabase from `.env.local` | Same database as Vercel |
 | Vercel `campus-placement-omega.vercel.app` | Working tree deployed with `deploy.bat` on 2026-12-23 (`campus-placement-ndri1wmhz`), including PH-FN-06 to PH-FN-10 | Shared Supabase | Through **123** applied; **124** not recorded |
 | AWS `https://app.placementhub.online` (PM2 `placementhub`, port 3001) | `6410734` (sign-in throttle, 2026-12-08) | AWS RDS, shared server with InternSafar | Through **119** |
-| GitHub `main` | `b08bad6` (2026-12-15) | — | Split commits exist locally. GitHub still has the old history |
-| Local `main` | Split commits on top of `4b86861` (2026-12-23, history purge of two secrets) | — | Not pushed. A force-push needs the owner's approval |
+| GitHub `main` | Split commits on top of cleaned `4b86861` (2026-12-23) | — | Owner-approved force-push replaced `b08bad6` |
+| Local `main` | Split commits on top of `4b86861` (2026-12-23, history purge of two secrets) | — | Matches GitHub `main` |
 
 Local writes hit the same database Vercel uses. AWS is separate.
 
@@ -109,7 +109,7 @@ Local writes hit the same database Vercel uses. AWS is separate.
 
 ## Changes made 2026-12-23
 
-PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and are committed locally in split commits. GitHub is not pushed because that would need an owner-approved force-push. AWS is still `6410734`.
+PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and GitHub `main` in split commits. AWS is still `6410734`.
 
 | Change | Where |
 |--------|-------|
@@ -156,10 +156,10 @@ PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and are committed l
 | PH-SEC-04 `/api/s3/view` has no ownership check | Open |
 | PH-SEC-05 Vercel env-page screenshot committed in `prompts/` | Unverified |
 | PH-SEC-03 developer help rows on AWS | Open on AWS |
-| PH-SEC-01 GitHub history still holds older secrets until an owner-approved force-push | Open on GitHub |
+| PH-SEC-01 GitHub history purge of the older secrets | Pushed 2026-12-23 with an owner-approved force-push |
 | PH-PRIV-01 no platform-wide privacy / retention policy | Open (owner: do not implement now) |
 | PH-FN-01 Hiring Results Dashboard ignores "Selected" | Decided not now |
-| PH-FN-06 to PH-FN-10 | On Vercel production 2026-12-23 and in local split commits. Not on GitHub or AWS |
+| PH-FN-06 to PH-FN-10 | On Vercel production and GitHub `main` 2026-12-23. Not on AWS |
 | Kiro review fixes (2026-12-23) | Recorded as local only in `STATUS.md` |
 
 Full list: `work/project-health/Known Gaps.md`.
