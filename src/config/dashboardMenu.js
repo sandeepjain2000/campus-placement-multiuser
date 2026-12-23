@@ -167,6 +167,7 @@ export const menuConfig = {
         id: 'student-applications',
         title: 'My Applications',
         items: [
+          { label: 'Job Tracker', href: '/dashboard/student/tracker', icon: ListChecks },
           { label: 'My Drives', href: '/dashboard/student/applications/drives', icon: Target },
           { label: 'My Internships', href: '/dashboard/student/applications/internships', icon: GraduationCap },
           { label: 'My Projects', href: '/dashboard/student/applications/projects', icon: FolderDot },
@@ -216,13 +217,6 @@ export const menuConfig = {
             label: 'Career Counselling (Future)',
             href: '#future-career-counselling',
             icon: UserRoundSearch,
-            disabled: true,
-          },
-          {
-            id: 'future-resume-review',
-            label: 'Resume Review (Future)',
-            href: '#future-resume-review',
-            icon: FileEdit,
             disabled: true,
           },
           {
@@ -608,6 +602,8 @@ const STUDENT_CAMPUS_ONLY_HREFS = new Set([
   '/dashboard/student/projects',
   '/dashboard/student/hackathons',
   '/dashboard/student/mentorship-requests',
+  '/dashboard/student/internship-ppo',
+  '/dashboard/student/internship-feedback',
   '/dashboard/student/clarifications',
   '/dashboard/student/applications/drives',
   '/dashboard/student/applications/internships',
