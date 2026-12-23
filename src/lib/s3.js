@@ -1,4 +1,4 @@
-import { S3Client, GetObjectCommand, HeadObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, GetObjectCommand, HeadObjectCommand, PutObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'crypto';
 
@@ -457,4 +457,50 @@ export async function uploadLinkedLogoBuffer({ keyPrefix, body, contentType, ext
 export async function deleteS3Object(key) {
   if (!isS3Configured() || !key) return;
   await getClient().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET_NAME, Key: key }));
+}
+
+/** Every object key under a prefix in our bucket. */
+export async function listS3KeysByPrefix(prefix) {
+  if (!isS3Configured() || !prefix) return [];
+  const client = getClient();
+  const keys = [];
+  let token;
+  do {
+    const out = await client.send(
+      new ListObjectsV2Command({
+        Bucket: process.env.S3_BUCKET_NAME,
+        Prefix: prefix,
+        ContinuationToken: token,
+      }),
+    );
+    for (const item of out.Contents || []) {
+      if (item.Key) keys.push(item.Key);
+    }
+    token = out.IsTruncated ? out.NextContinuationToken : undefined;
+  } while (token);
+  return keys;
+}
+
+/** Delete several objects from our bucket. Returns the number of keys sent for deletion. */
+export async function deleteS3Objects(keys) {
+  if (!isS3Configured()) return 0;
+  const unique = [...new Set((keys || []).filter(Boolean))];
+  if (!unique.length) return 0;
+  const client = getClient();
+  let deleted = 0;
+  for (let i = 0; i < unique.length; i += 1000) {
+    const batch = unique.slice(i, i + 1000);
+    const out = await client.send(
+      new DeleteObjectsCommand({
+        Bucket: process.env.S3_BUCKET_NAME,
+        Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+      }),
+    );
+    if (out.Errors?.length) {
+      const first = out.Errors[0];
+      throw new Error(`Could not delete ${out.Errors.length} stored file(s): ${first.Code || 'storage error'}`);
+    }
+    deleted += batch.length;
+  }
+  return deleted;
 }

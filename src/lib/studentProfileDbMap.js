@@ -3,11 +3,7 @@
  */
 import { SEED_DEMO_STUDENT_USER_IDS } from '@/lib/seedDemoStudentIds';
 import { resolveEffectiveStudentBatchYear, resolveStudentBatch } from '@/lib/studentBatch';
-
-function capitalizeGender(g) {
-  if (!g || typeof g !== 'string') return '';
-  return g.charAt(0).toUpperCase() + g.slice(1).toLowerCase();
-}
+import { genderFormValue, normalizeGender } from '@/lib/studentGender';
 
 function extractColumnUrls(profileLinks) {
   let linkedin_url = '';
@@ -259,7 +255,8 @@ export function profileFromDb({ sp, skills, projects, accountEmail, userPhone, a
     backlogsActive: sp.backlogs_active != null ? Number(sp.backlogs_active) : 0,
     backlogsHistory: sp.backlogs_history != null ? Number(sp.backlogs_history) : 0,
     educationDetails: normalizeEducationDetails(aux.educationDetails),
-    gender: capitalizeGender(sp.gender),
+    // Stored value ("male"); screens show genderLabel(gender).
+    gender: genderFormValue(sp.gender),
     collegeEmail: accountEmail || '',
     communicationEmail: (communicationEmail && String(communicationEmail).trim()) || accountEmail || '',
     personalEmail: typeof aux.personalEmail === 'string' ? aux.personalEmail : '',
@@ -366,18 +363,22 @@ export function payloadToDbParts(body) {
   const batchYear =
     body.batchYear === '' || body.batchYear == null ? (gradYear != null ? gradYear - 4 : null) : parseInt(body.batchYear, 10);
 
-  const genderRaw = String(body.gender || '').trim();
-  const gender = genderRaw ? genderRaw.toLowerCase() : null;
+  // Callers reject unrecognised values first (getGenderValidationError); blank stays NULL.
+  const gender = normalizeGender(body.gender).value;
 
   const pref = String(body.preferredLocations || '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const minSal =
-    body.expectedSalaryMin === '' || body.expectedSalaryMin == null ? null : Number(body.expectedSalaryMin);
-  const maxSal =
-    body.expectedSalaryMax === '' || body.expectedSalaryMax == null ? null : Number(body.expectedSalaryMax);
+  // The profile API shows a missing salary as 0; 0 (or blank) is stored as "not set", never as 0.
+  const salaryOrNull = (v) => {
+    if (v === '' || v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const minSal = salaryOrNull(body.expectedSalaryMin);
+  const maxSal = salaryOrNull(body.expectedSalaryMax);
 
   const bio = String(body.bio || '').trim() || null;
 

@@ -7,6 +7,7 @@ export const COLLEGE_CONTROLLED_AUX_KEYS = [
   'batchLabel',
   'joiningAcademicYear',
   'academicYearLabel',
+  'academicYear',
   'semester',
   'degreePursued',
   'degree_pursued',

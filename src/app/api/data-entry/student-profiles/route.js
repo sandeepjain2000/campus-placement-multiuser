@@ -5,6 +5,7 @@ import { requireDataEntrySession, resolveDataEntryTenantId } from '@/lib/dataEnt
 import { parseStudentCgpaOrNull } from '@/lib/validators';
 import { validateDataEntryStudentPayload } from '@/lib/apiInputValidation';
 import { STUDENT_PROFILE_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
+import { collectStudentStorageKeys, removeDeletedStudentStorage } from '@/lib/studentStorageCleanup';
 
 const ALLOWED_STATUS = new Set(['unplaced', 'placed', 'opted_out', 'higher_studies']);
 
@@ -158,12 +159,23 @@ async function __platform_DELETE(request) {
 
     const id = String(body?.id || '').trim();
     if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 });
+    const existing = await query(
+      `SELECT user_id FROM student_profiles WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+      [id, tenantId]
+    );
+    const userId = existing.rows[0]?.user_id;
+    const storedFiles = userId ? await collectStudentStorageKeys(query, userId) : null;
+
     const del = await query(
       `DELETE FROM student_profiles WHERE id = $1 AND tenant_id = $2 RETURNING id`,
       [id, tenantId]
     );
     if (!del.rows?.length) {
       return NextResponse.json({ error: 'Student profile not found' }, { status: 404 });
+    }
+    if (storedFiles) {
+      // The user account remains, so keep the profile photo.
+      await removeDeletedStudentStorage(storedFiles, { includeAvatar: false });
     }
     return NextResponse.json({ success: true });
   } catch (error) {

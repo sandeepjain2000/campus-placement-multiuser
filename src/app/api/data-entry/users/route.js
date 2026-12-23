@@ -1,12 +1,15 @@
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 import { NextResponse } from 'next/server';
 import { hash } from 'bcryptjs';
-import { query } from '@/lib/db';
+import { query, transaction } from '@/lib/db';
+import { lockRegistrationIdentity } from '@/lib/registrationLocks';
+import { SETUP_PENDING_HASH } from '@/lib/collegeOnboarding';
 import { requireDataEntrySession, resolveDataEntryTenantId } from '@/lib/dataEntryAccess';
 import { assertEmailAvailable, formatEmailInUseMessage } from '@/lib/userEmail';
 import { writeAuditLog } from '@/lib/auditLog';
 import { impersonationForbiddenResponse, isImpersonating } from '@/lib/impersonation';
 import { getSessionUserId } from '@/lib/sessionUser';
+import { collectStudentStorageKeys, removeDeletedStudentStorage } from '@/lib/studentStorageCleanup';
 
 const ALLOWED_ROLES = new Set(['student', 'college_admin', 'employer']);
 
@@ -61,8 +64,19 @@ async function __platform_POST(request) {
 
     const passwordHash = await hash(password, 10);
 
+    let created;
     try {
-      await assertEmailAvailable({ query }, email, { tenantId });
+      created = await transaction(async (client) => {
+        await lockRegistrationIdentity(client, { email });
+        await assertEmailAvailable(client, email, { tenantId });
+        return client.query(
+          `INSERT INTO users (
+            tenant_id, email, communication_email, password_hash, role, first_name, last_name, is_verified, is_active, email_verified_at
+          ) VALUES ($1, $2, $2, $3, $4, $5, $6, $7, true, NOW())
+          RETURNING id, email, communication_email, role, first_name, last_name, is_verified`,
+          [tenantId, email, passwordHash, role, firstName, lastName || null, isVerified]
+        );
+      });
     } catch (e) {
       if (e.message === 'EMAIL_EXISTS') {
         return NextResponse.json(
@@ -78,14 +92,6 @@ async function __platform_POST(request) {
       }
       throw e;
     }
-
-    const created = await query(
-      `INSERT INTO users (
-        tenant_id, email, communication_email, password_hash, role, first_name, last_name, is_verified, is_active, email_verified_at
-      ) VALUES ($1, $2, $2, $3, $4, $5, $6, $7, true, NOW())
-      RETURNING id, email, communication_email, role, first_name, last_name, is_verified`,
-      [tenantId, email, passwordHash, role, firstName, lastName || null, isVerified]
-    );
 
     return NextResponse.json({ user: created.rows[0] }, { status: 201 });
   } catch (error) {
@@ -123,11 +129,18 @@ async function __platform_PUT(request) {
     }
 
     const existing = await query(
-      `SELECT email, role, first_name, last_name FROM users WHERE id = $1 AND tenant_id = $2`,
-      [id, tenantId]
+      `SELECT email, role, first_name, last_name, (password_hash = $3) AS setup_pending
+       FROM users WHERE id = $1 AND tenant_id = $2`,
+      [id, tenantId, SETUP_PENDING_HASH]
     );
     if (!existing.rows[0]) {
       return NextResponse.json({ error: 'User not found in your tenant' }, { status: 404 });
+    }
+    if (existing.rows[0].setup_pending) {
+      return NextResponse.json(
+        { error: 'This college has not set its password yet. It can be changed only after setup is complete.', code: 'SETUP_PENDING' },
+        { status: 409 }
+      );
     }
 
     const existingUser = existing.rows[0];
@@ -195,12 +208,22 @@ async function __platform_DELETE(request) {
     if (!tenantId) return NextResponse.json({ error: 'Tenant context required' }, { status: 400 });
     const id = String(body?.id || '').trim();
     if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 });
+    const existing = await query(
+      `SELECT id, role FROM users WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+      [id, tenantId]
+    );
+    const target = existing.rows[0];
+    const storedFiles = target ? await collectStudentStorageKeys(query, target.id) : null;
+
     const del = await query(
       `DELETE FROM users WHERE id = $1 AND tenant_id = $2 RETURNING id`,
       [id, tenantId]
     );
     if (!del.rows?.length) {
       return NextResponse.json({ error: 'User not found in your tenant' }, { status: 404 });
+    }
+    if (storedFiles) {
+      await removeDeletedStudentStorage(storedFiles, { includeAvatar: true });
     }
     return NextResponse.json({ success: true });
   } catch (error) {

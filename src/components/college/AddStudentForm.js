@@ -7,7 +7,6 @@ import TagPicker from '@/components/TagPicker';
 import { resolveStudentRollNumber } from '@/lib/validators';
 import {
   ADD_STUDENT_DEPARTMENTS,
-  GENDERS,
   CATEGORIES,
   DISABILITY_OPTIONS,
   PLACEMENT_STATUSES,
@@ -18,6 +17,7 @@ import {
 } from '@/lib/collegeStudentAdminFields';
 import AcademicProgramPicker from '@/components/college/AcademicProgramPicker';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
+import { GENDER_OPTIONS } from '@/lib/studentGender';
 import AdmissionBatchYearPicker from '@/components/college/AdmissionBatchYearPicker';
 import { mapProgramToStudentFields } from '@/lib/academicTaxonomy/mapProgram';
 import { getMaxAdmissionBatchYear } from '@/lib/admissionBatchYear';
@@ -312,7 +312,8 @@ export default function AddStudentForm({
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto" style={{ padding: bodyPadding }}>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full gap-4">
-          <TabsList variant="line" className="max-w-full justify-start overflow-x-auto">
+          {/* PH-UI-16: wraps onto a second row on phones (was a sideways-scrolling strip that looked cut at "Placement"). */}
+          <TabsList variant="line" className="h-auto w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto">
             <TabsTrigger value="identity">Identity</TabsTrigger>
             <TabsTrigger value="academic">Academic</TabsTrigger>
             <TabsTrigger value="demographics">Demographics</TabsTrigger>
@@ -524,7 +525,7 @@ export default function AddStudentForm({
               <Input
                 value={form.academic_year}
                 onChange={(e) => set('academic_year', e.target.value)}
-                placeholder="e.g. 2025-26"
+                placeholder="e.g. 2026-27"
               />
             </Field>
             <Field label="Semester" error={errors.semester}>
@@ -647,14 +648,15 @@ export default function AddStudentForm({
         <TabsContent value="demographics" className="mt-2 flex flex-col gap-4 outline-none">
         <FormSection id="student-form-demographics" title="Demographics">
           <div className="add-student-grid">
-            <Field label="Gender">
+            <Field label="Gender" error={errors.gender}>
               <AdminFilterSelect
                 className="w-full"
+                aria-label="Gender"
                 value={form.gender}
                 onValueChange={(v) => set('gender', v)}
                 items={[
                   { label: 'Select…', value: 'all' },
-                  ...GENDERS.map((g) => ({ label: g, value: g })),
+                  ...GENDER_OPTIONS,
                 ]}
               />
             </Field>

@@ -137,7 +137,7 @@ function Section({ id, icon: Icon, title, description, children }) {
 }
 
 function EmptyState({ children = 'No records added yet.' }) {
-  return <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</div>;
+  return <div className="border-border rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
 function TagList({ items, tone = 'indigo' }) {

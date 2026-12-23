@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query, transaction } from '@/lib/db';
 import { sendStudentWelcomeEmails } from '@/lib/mailer';
-import { SANDBOX_DEFAULT_PASSWORD, SANDBOX_PASSWORD_HASH } from '@/lib/sandboxCredentials';
+import { getSandboxDefaultPassword, getSandboxPasswordHash } from '@/lib/sandboxCredentials';
 import {
 
 
@@ -199,8 +199,15 @@ async function __platform_POST(req) {
           throw e;
         }
 
-        // New student — create user (sandbox default password)
-        generatedPass = SANDBOX_DEFAULT_PASSWORD;
+        // New student — create user (sandbox starting password from env)
+        let starterPasswordHash;
+        try {
+          generatedPass = getSandboxDefaultPassword();
+          starterPasswordHash = getSandboxPasswordHash();
+        } catch (e) {
+          console.error('[AddStudent] Starting password not configured:', e.message);
+          throw new Error('Student accounts cannot be created right now. Please contact PlacementHub support.');
+        }
         const commEmail = userFields.communication_email || normalizedEmail;
         const newUser = await client.query(
           `INSERT INTO users (tenant_id, email, communication_email, password_hash, role, first_name, last_name, phone, avatar_url, is_verified, is_active, email_verified_at)
@@ -209,7 +216,7 @@ async function __platform_POST(req) {
             tenantId,
             normalizedEmail,
             commEmail,
-            SANDBOX_PASSWORD_HASH,
+            starterPasswordHash,
             firstName,
             lastName,
             userFields.phone,

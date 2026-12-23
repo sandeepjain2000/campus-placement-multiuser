@@ -4,9 +4,10 @@ import { authOptions } from '@/lib/auth';
 import { transaction, query } from '@/lib/db';
 import { parseCsvLine } from '@/lib/csvParse';
 import { parseStudentRow, validateStudentCsvHeaders } from '@/lib/collegeStudentsCsv';
+import { prepareImportedStudentPhoto } from '@/lib/studentImportPhoto';
 import { sendMail, sendStudentWelcomeEmails } from '@/lib/mailer';
 import { mirrorInAppAlertToYopmail } from '@/lib/notificationService';
-import { SANDBOX_DEFAULT_PASSWORD, SANDBOX_PASSWORD_HASH } from '@/lib/sandboxCredentials';
+import { getSandboxDefaultPassword, getSandboxPasswordHash } from '@/lib/sandboxCredentials';
 import {
   assertEmailAvailable,
   formatEmailDifferentTenantMessage,
@@ -51,6 +52,19 @@ async function __platform_POST(req) {
       );
     }
     const idx = headerCheck.idx;
+
+    let starterPassword;
+    let starterPasswordHash;
+    try {
+      starterPassword = getSandboxDefaultPassword();
+      starterPasswordHash = getSandboxPasswordHash();
+    } catch (e) {
+      console.error('Bulk upload: starting password not configured:', e.message);
+      return NextResponse.json(
+        { error: 'Student accounts cannot be created right now. Please contact PlacementHub support.' },
+        { status: 503 },
+      );
+    }
 
     const results = await transaction(async (client) => {
       let processed = 0;
@@ -145,46 +159,73 @@ async function __platform_POST(req) {
             const newUser = await client.query(
               `INSERT INTO users (tenant_id, email, communication_email, password_hash, role, first_name, last_name, is_verified, is_active, email_verified_at)
                VALUES ($1, $2, $2, $3, 'student', $4, $5, true, true, NOW()) RETURNING id`,
-              [tenantId, email, SANDBOX_PASSWORD_HASH, firstName || 'Student', lastName],
+              [tenantId, email, starterPasswordHash, firstName || 'Student', lastName],
             );
             userId = newUser.rows[0].id;
             credentials.push({
               email,
-              tempPass: SANDBOX_DEFAULT_PASSWORD,
+              tempPass: starterPassword,
               firstName: firstName || 'Student',
               systemId: rowSystemId,
               collegeName,
             });
           }
 
-          const auxProfile = JSON.stringify({
-            batchLabel: s.joiningAcademicYear || s.batch || '',
-            joiningAcademicYear: s.joiningAcademicYear || s.batch || '',
-            academicYear: s.academicYear,
-            semester: s.semester,
-            ...(s.importRemarks ? { importRemarks: s.importRemarks } : {}),
-          });
+          let importedPhoto = null;
+          if (s.photo) {
+            const currentPhoto = await client.query(`SELECT avatar_url FROM users WHERE id = $1`, [userId]);
+            importedPhoto = await prepareImportedStudentPhoto({
+              incoming: s.photo,
+              userId,
+              current: currentPhoto.rows[0]?.avatar_url || '',
+            });
+          }
 
-          await client.query(
+          // Optional columns are written only when the cell is filled.
+          const batchValue = s.joiningAcademicYear || s.batch || null;
+          const auxPatch = {};
+          if (batchValue) {
+            auxPatch.batchLabel = batchValue;
+            auxPatch.joiningAcademicYear = batchValue;
+          }
+          if (s.academicYear) auxPatch.academicYearLabel = s.academicYear;
+          if (s.semester) auxPatch.semester = s.semester;
+          if (s.disabilityStatus) auxPatch.disabilityStatus = s.disabilityStatus;
+          if (s.internshipStatus) auxPatch.internshipStatus = s.internshipStatus;
+          if (s.importRemarks) auxPatch.importRemarks = s.importRemarks;
+          const auxProfile = JSON.stringify(auxPatch);
+          const semesterNumber = s.semester ? Number(s.semester) : null;
+          const verifiedProvided = s.verified !== null && s.verified !== undefined;
+
+          const savedProfile = await client.query(
             `INSERT INTO student_profiles (
               user_id, tenant_id, roll_number, department, branch, cgpa, gender, category,
-              placement_status, is_verified, batch_year, graduation_year, joining_academic_year, aux_profile
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb)
+              placement_status, is_verified, batch_year, graduation_year, joining_academic_year,
+              semester_number, aux_profile
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10::boolean, false), $11, $12, $13, $14, $15::jsonb)
             ON CONFLICT (user_id) DO UPDATE SET
-              department = EXCLUDED.department,
-              branch = EXCLUDED.branch,
-              cgpa = EXCLUDED.cgpa,
-              gender = EXCLUDED.gender,
-              category = EXCLUDED.category,
-              placement_status = EXCLUDED.placement_status,
-              is_verified = EXCLUDED.is_verified,
+              department = COALESCE(EXCLUDED.department, student_profiles.department),
+              branch = COALESCE(EXCLUDED.branch, student_profiles.branch),
+              cgpa = COALESCE(EXCLUDED.cgpa, student_profiles.cgpa),
+              gender = COALESCE(EXCLUDED.gender, student_profiles.gender),
+              category = COALESCE(EXCLUDED.category, student_profiles.category),
+              placement_status = COALESCE(EXCLUDED.placement_status, student_profiles.placement_status),
+              is_verified = CASE WHEN $16::boolean THEN EXCLUDED.is_verified ELSE student_profiles.is_verified END,
               batch_year = COALESCE(EXCLUDED.batch_year, student_profiles.batch_year),
               graduation_year = COALESCE(EXCLUDED.graduation_year, student_profiles.graduation_year),
               joining_academic_year = COALESCE(EXCLUDED.joining_academic_year, student_profiles.joining_academic_year),
-              aux_profile = COALESCE(student_profiles.aux_profile, '{}'::jsonb) || EXCLUDED.aux_profile,
+              semester_number = COALESCE(EXCLUDED.semester_number, student_profiles.semester_number),
+              aux_profile = (
+                CASE
+                  WHEN EXCLUDED.aux_profile ? 'academicYearLabel'
+                    THEN COALESCE(student_profiles.aux_profile, '{}'::jsonb) - 'academicYear'
+                  ELSE COALESCE(student_profiles.aux_profile, '{}'::jsonb)
+                END
+              ) || EXCLUDED.aux_profile,
               archived_at = NULL,
               archived_by = NULL,
-              updated_at = NOW()`,
+              updated_at = NOW()
+            RETURNING id`,
             [
               userId,
               tenantId,
@@ -195,13 +236,35 @@ async function __platform_POST(req) {
               s.gender,
               s.diversityCategory,
               s.jobStatus,
-              s.verified,
+              verifiedProvided ? s.verified : null,
               s.batchYear,
               s.graduationYear,
-              s.joiningAcademicYear || s.batch || null,
+              batchValue,
+              semesterNumber,
               auxProfile,
+              verifiedProvided,
             ],
           );
+
+          if (importedPhoto) {
+            await client.query(
+              `UPDATE users SET avatar_url = $1, updated_at = NOW() WHERE id = $2 AND role = 'student'`,
+              [importedPhoto, userId],
+            );
+          }
+
+          if (Array.isArray(s.skills) && s.skills.length) {
+            const studentProfileId = savedProfile.rows[0]?.id;
+            if (studentProfileId) {
+              await client.query(`DELETE FROM student_skills WHERE student_id = $1::uuid`, [studentProfileId]);
+              for (const skill of s.skills) {
+                await client.query(
+                  `INSERT INTO student_skills (student_id, skill_name, proficiency) VALUES ($1::uuid, $2, 'intermediate')`,
+                  [studentProfileId, skill],
+                );
+              }
+            }
+          }
 
           processed++;
         } catch (e) {
@@ -235,7 +298,7 @@ async function __platform_POST(req) {
           ? `Your student import for ${results.processed} student(s) has been processed.\n`
           : `Your student import finished but no students were imported.\n`) +
         (results.errors.length
-          ? `\nErrors found:\n${results.errors.join('\n')}\n\nTip: Verified must be Yes or No (blank defaults to No). Use the latest import template from Students → Import.\n`
+          ? `\nErrors found:\n${results.errors.join('\n')}\n\nTip: Only Name, Roll and Email are required. Blank optional columns are left as they are. Verified, when filled, must be Yes or No. Use the latest import template from Students → Import.\n`
           : '\nNo errors encountered.\n') +
         `\nThank you,\nPlacementHub Team`;
 

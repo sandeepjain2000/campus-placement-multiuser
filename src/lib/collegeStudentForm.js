@@ -1,5 +1,6 @@
 import { initialCollegeStudentForm } from '@/lib/collegeStudentAdminFields';
 import { resolveStudentBatch } from '@/lib/studentBatch';
+import { genderFormValue } from '@/lib/studentGender';
 
 /** Map API student row to add/edit form values. */
 export function collegeStudentToFormValues(student) {
@@ -8,7 +9,8 @@ export function collegeStudentToFormValues(student) {
     student.diversityCategory && student.diversityCategory !== '—'
       ? student.diversityCategory
       : 'General';
-  const gender = student.gender && student.gender !== '—' ? student.gender : '';
+  // List rows carry the display label ("Male"); the dropdown uses the stored value ("male").
+  const gender = student.gender && student.gender !== '—' ? genderFormValue(student.gender) : '';
   const disability =
     student.disabilityStatus && student.disabilityStatus !== '—'
       ? student.disabilityStatus

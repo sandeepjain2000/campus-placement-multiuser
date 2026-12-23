@@ -4,12 +4,9 @@ import { authOptions } from '@/lib/auth';
 import { query, transaction } from '@/lib/db';
 import { profileFromDb, payloadToDbParts } from '@/lib/studentProfileDbMap';
 import { resolveStudentResumeUrl, resolveStudentResumeFileName } from '@/lib/studentResumeUrl';
-import { validateStudentAcademicScores, getPhonesListValidationError } from '@/lib/validators';
-import {
-  validateStudentAcademicPayload,
-  validateEducationDetailsPayload,
-  validateStudentProfileEmailsPayload,
-} from '@/lib/apiInputValidation';
+import { validateStudentAcademicScores } from '@/lib/validators';
+import { validateStudentProfileSaveFields } from '@/lib/apiInputValidation';
+import { pickStudentProfileSaveFields, pickStudentProfileSection } from '@/lib/studentProfileSaveSections';
 import { resolveAlumniStudentFlag } from '@/lib/studentAlumniServer';
 import {
   applyCollegeControlledProfileFields,
@@ -17,6 +14,7 @@ import {
   mergeStudentAuxProfilePreservingCollegeFields,
 } from '@/lib/studentCollegeControlledFields';
 import { clearStudentCollegeProfileVerification } from '@/lib/studentCollegeProfileVerification';
+import { getGenderValidationError } from '@/lib/studentGender';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -147,13 +145,14 @@ async function __platform_PUT(request) {
       }
     }
 
-    const accountEmail = session.user.email || '';
-
     await ensureStudentProfileRow(session.user.id);
 
+    // The stored profile (same read as GET). Fields not in this request keep these values: partial saves.
     const existingRes = await query(
-      `SELECT cgpa, department, branch, batch_year, graduation_year, joining_academic_year, aux_profile
-       FROM student_profiles WHERE user_id = $1::uuid`,
+      `SELECT sp.*, u.email AS account_email, u.communication_email, u.phone AS user_phone, u.avatar_url
+       FROM student_profiles sp
+       INNER JOIN users u ON u.id = sp.user_id
+       WHERE sp.user_id = $1::uuid`,
       [session.user.id],
     );
     const existing = existingRes.rows[0];
@@ -166,61 +165,68 @@ async function __platform_PUT(request) {
       return NextResponse.json({ error: collegeFieldErr }, { status: 403 });
     }
 
-    const existingCgpa = existing.cgpa ?? null;
+    // Only the fields this save sent (each profile section saves its own fields).
+    const incoming = pickStudentProfileSaveFields(body);
+    const sent = (key) => Object.prototype.hasOwnProperty.call(incoming, key);
+    if (!Object.keys(incoming).length) {
+      return NextResponse.json({ error: 'Nothing to save. Change a section and save it again.' }, { status: 400 });
+    }
 
-    let parts = payloadToDbParts({ ...body, emails: body.emails, phones: body.phones, communicationEmail: body.communicationEmail });
+    if (sent('gender')) {
+      const genderErr = getGenderValidationError(incoming.gender);
+      if (genderErr) {
+        return NextResponse.json({ error: genderErr }, { status: 400 });
+      }
+    }
+
+    // Percentages: the same rule as before. CGPA is college-controlled and is not checked on a student save.
+    if (sent('tenthPercentage') || sent('twelfthPercentage') || sent('diplomaPercentage')) {
+      const academicErr = validateStudentAcademicScores({
+        cgpa: null,
+        tenthPercentage: incoming.tenthPercentage,
+        twelfthPercentage: incoming.twelfthPercentage,
+        diplomaPercentage: incoming.diplomaPercentage,
+      });
+      if (academicErr) {
+        return NextResponse.json({ error: academicErr }, { status: 400 });
+      }
+    }
+
+    // Every other rule, for the sent fields only (salary, backlogs, education, emails, phones).
+    const fieldErr = validateStudentProfileSaveFields(incoming);
+    if (fieldErr) {
+      return NextResponse.json({ error: fieldErr }, { status: 400 });
+    }
+
+    const [storedSkills, storedProjects] = await Promise.all([
+      query(`SELECT skill_name FROM student_skills WHERE student_id = $1::uuid ORDER BY created_at ASC`, [existing.id]),
+      query(
+        `SELECT title, description, tech_stack, project_url, github_url, start_date, end_date
+         FROM student_projects
+         WHERE student_id = $1::uuid
+         ORDER BY COALESCE(end_date, start_date) DESC NULLS LAST, created_at DESC`,
+        [existing.id],
+      ),
+    ]);
+    const storedProfile = profileFromDb({
+      sp: existing,
+      skills: storedSkills.rows,
+      projects: storedProjects.rows,
+      accountEmail: existing.account_email,
+      communicationEmail: existing.communication_email,
+      userPhone: existing.user_phone,
+      avatarUrl: existing.avatar_url,
+    });
+    const merged = { ...pickStudentProfileSection(storedProfile, null), ...incoming };
+
+    let parts = payloadToDbParts(merged);
     parts = applyCollegeControlledProfileFields(parts, existing);
     parts.aux_profile = mergeStudentAuxProfilePreservingCollegeFields(
       existing.aux_profile,
       parts.aux_profile,
     );
 
-    const academicErr = validateStudentAcademicScores({
-      cgpa: existingCgpa,
-      tenthPercentage: parts.tenth_percentage,
-      twelfthPercentage: parts.twelfth_percentage,
-      diplomaPercentage: parts.diploma_percentage,
-    });
-    if (academicErr) {
-      return NextResponse.json({ error: academicErr }, { status: 400 });
-    }
-
     const isAlumni = await resolveAlumniStudentFlag(session.user.id, session.user);
-
-    const salaryPayloadErr = validateStudentAcademicPayload({
-      cgpa: existingCgpa,
-      tenthPercentage: parts.tenth_percentage,
-      twelfthPercentage: parts.twelfth_percentage,
-      diplomaPercentage: parts.diploma_percentage,
-      batchYear: parts.batch_year ?? body.batchYear,
-      graduationYear: parts.graduation_year ?? body.graduationYear,
-      backlogsActive: parts.backlogs_active,
-      backlogsHistory: parts.backlogs_history,
-      expectedSalaryMin: parts.expected_salary_min ?? body.expectedSalaryMin,
-      expectedSalaryMax: parts.expected_salary_max ?? body.expectedSalaryMax,
-      isAlumni,
-    });
-    if (salaryPayloadErr) {
-      return NextResponse.json({ error: salaryPayloadErr }, { status: 400 });
-    }
-
-    const educationErr = validateEducationDetailsPayload(body.educationDetails);
-    if (educationErr) {
-      return NextResponse.json({ error: educationErr }, { status: 400 });
-    }
-
-    const phoneErr = getPhonesListValidationError(body.phones);
-    if (phoneErr) {
-      return NextResponse.json({ error: phoneErr }, { status: 400 });
-    }
-
-    const emailErr = validateStudentProfileEmailsPayload({
-      communicationEmail: body.communicationEmail,
-      emails: body.emails,
-    });
-    if (emailErr) {
-      return NextResponse.json({ error: emailErr }, { status: 400 });
-    }
 
     const auxProfileAvailable = await hasAuxProfileColumn();
 
@@ -336,16 +342,19 @@ async function __platform_PUT(request) {
       // Student-edited fields require college/committee to re-mark Verified (informational only).
       await clearStudentCollegeProfileVerification(String(studentProfileId), client);
 
-      await client.query(`DELETE FROM student_skills WHERE student_id = $1::uuid`, [studentProfileId]);
-      for (const skill of parts.skills) {
-        await client.query(
-          `INSERT INTO student_skills (student_id, skill_name, proficiency) VALUES ($1::uuid, $2, 'intermediate')`,
-          [studentProfileId, skill]
-        );
+      // Skills and projects are rewritten only when their section was saved; otherwise they stay as they are.
+      if (sent('skills')) {
+        await client.query(`DELETE FROM student_skills WHERE student_id = $1::uuid`, [studentProfileId]);
+        for (const skill of parts.skills) {
+          await client.query(
+            `INSERT INTO student_skills (student_id, skill_name, proficiency) VALUES ($1::uuid, $2, 'intermediate')`,
+            [studentProfileId, skill]
+          );
+        }
       }
 
-      await client.query(`DELETE FROM student_projects WHERE student_id = $1::uuid`, [studentProfileId]);
-      for (const project of parts.projects) {
+      if (sent('projects')) await client.query(`DELETE FROM student_projects WHERE student_id = $1::uuid`, [studentProfileId]);
+      for (const project of sent('projects') ? parts.projects : []) {
         await client.query(
           `INSERT INTO student_projects
              (student_id, title, description, tech_stack, project_url, github_url, start_date, end_date)

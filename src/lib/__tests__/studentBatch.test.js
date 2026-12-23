@@ -20,24 +20,26 @@ describe('resolveEffectiveStudentBatchYear', () => {
     expect(resolveEffectiveStudentBatchYear({ batch_year: 2024 })).toBe(2024);
   });
 
-  it('allows internship apply when effective batch matches posting requirement', () => {
+  it('allows internship apply when the pass-out year matches the posting batch (admission year is not compared)', () => {
     const batchYear = resolveEffectiveStudentBatchYear(ARJUN_BATCH_MISMATCH);
     const opportunity = { batchYear: 2026, status: 'published' };
     const student = {
       batchYear,
+      graduationYear: 2026,
       cgpa: 8.72,
       backlogsActive: 0,
       hasResume: true,
       isPlacementLocked: false,
     };
 
-    expect(evaluateBatchYearEligibility(opportunity.batchYear, student.batchYear).eligible).toBe(true);
+    expect(evaluateBatchYearEligibility(opportunity.batchYear, student.graduationYear).eligible).toBe(true);
     expect(getApplyBlockReason(opportunity, student)).toBeNull();
 
     const checks = buildPostingEligibilityChecks(opportunity, student, { audience: 'student' });
     const batchRow = checks.find((r) => r.id === 'batch');
     expect(batchRow?.met).toBe(true);
-    expect(batchRow?.detail).toBe('Your batch: 2026');
+    expect(batchRow?.label).toBe('Graduating batch (pass-out year)');
+    expect(batchRow?.detail).toBe('Your pass-out year: 2026');
   });
 
   it('would block when only stale batch_year is used', () => {

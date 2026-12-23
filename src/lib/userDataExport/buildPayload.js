@@ -7,6 +7,44 @@ import {
   AND_PA_NOT_DELETED,
 } from '@/lib/softDeleteSql';
 import { STUDENT_PROFILE_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
+import { createDownloadUrlForKey, isS3Configured, ownBucketKeyFromUrl } from '@/lib/s3';
+
+const EXPORT_FILE_LINK_SECONDS = 60 * 60 * 24 * 7;
+
+/** Stored file reference plus a download link that expires after 7 days. */
+async function withStudentFileLink(row, fileName) {
+  const fileUrl = String(row.file_url || '').trim();
+  let downloadUrl = null;
+  let downloadUrlExpiresAt = null;
+  if (fileUrl && isS3Configured()) {
+    const key = ownBucketKeyFromUrl(fileUrl) || (fileUrl.startsWith('students/') ? fileUrl : null);
+    if (key) {
+      try {
+        const signed = await createDownloadUrlForKey(key, EXPORT_FILE_LINK_SECONDS, {
+          downloadFileName: fileName || undefined,
+        });
+        downloadUrl = signed.downloadUrl;
+        downloadUrlExpiresAt = new Date(Date.now() + EXPORT_FILE_LINK_SECONDS * 1000).toISOString();
+      } catch (err) {
+        console.error('[data-export] could not sign stored file link', err?.name || err?.message);
+      }
+    }
+  }
+  return {
+    ...row,
+    download_url: downloadUrl,
+    download_url_expires_at: downloadUrlExpiresAt,
+  };
+}
+
+async function queryOptional(sql, params) {
+  try {
+    return await query(sql, params);
+  } catch (err) {
+    if (err?.code === '42P01') return { rows: [] };
+    throw err;
+  }
+}
 
 /**
  * @param {{ id: string; role: string; tenantId?: string | null }} sessionUser
@@ -108,7 +146,7 @@ export async function buildUserDataExportPayload(sessionUser) {
     }
     const sid = student.id;
 
-    const [apps, programApps] = await Promise.all([
+    const [apps, programApps, cvs, documents, cvReviews] = await Promise.all([
       query(
         `SELECT a.id, a.status, a.notes, a.applied_at, a.drive_id, a.job_id, d.title AS drive_title
          FROM applications a
@@ -127,11 +165,47 @@ export async function buildUserDataExportPayload(sessionUser) {
          LIMIT 1000`,
         [sid],
       ),
+      queryOptional(
+        `SELECT sc.id, sc.label, sc.original_file_name, sc.file_extension, sc.file_size, sc.file_url,
+                sc.is_default, sc.archived_at, sc.created_at, sc.updated_at
+         FROM student_cvs sc
+         WHERE sc.student_id = $1::uuid
+         ORDER BY sc.created_at DESC
+         LIMIT 200`,
+        [sid],
+      ),
+      queryOptional(
+        `SELECT sd.id, sd.document_type, sd.document_name, sd.file_size, sd.file_url, sd.is_verified, sd.uploaded_at
+         FROM student_documents sd
+         WHERE sd.student_id = $1::uuid
+         ORDER BY sd.uploaded_at DESC
+         LIMIT 200`,
+        [sid],
+      ),
+      queryOptional(
+        `SELECT r.student_cv_id, sc.label AS cv_label, sc.original_file_name AS cv_file_name,
+                r.engine_version, r.summary, r.local_findings, r.local_reviewed_at,
+                r.ai_findings, r.ai_reviewed_at, r.ai_notice_version, r.extraction,
+                r.created_at, r.updated_at
+         FROM student_cv_reviews r
+         JOIN student_cvs sc ON sc.id = r.student_cv_id
+         WHERE r.student_id = $1::uuid
+         ORDER BY r.updated_at DESC
+         LIMIT 200`,
+        [sid],
+      ),
     ]);
 
     base.sections.student_profile = student;
     base.sections.applications = apps.rows;
     base.sections.program_applications = programApps.rows;
+    base.sections.cvs = await Promise.all(
+      (cvs.rows || []).map((row) => withStudentFileLink(row, row.original_file_name)),
+    );
+    base.sections.documents = await Promise.all(
+      (documents.rows || []).map((row) => withStudentFileLink(row, row.original_file_name || row.document_name)),
+    );
+    base.sections.cv_reviews = cvReviews.rows || [];
     return base;
   }
 

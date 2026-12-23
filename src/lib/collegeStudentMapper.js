@@ -1,6 +1,7 @@
-import { normalizeInternshipStatus } from '@/lib/collegeStudentsCsv';
+import { normalizeInternshipStatus, studentAcademicYearFromAux } from '@/lib/collegeStudentsCsv';
 import { resolveStudentPhotoDisplayUrl } from '@/lib/clientAssetUrl';
 import { resolveStudentBatch } from '@/lib/studentBatch';
+import { genderLabel } from '@/lib/studentGender';
 import {
   filterDisplayDocuments,
   resolveStudentResumeFileName,
@@ -217,7 +218,8 @@ export function mapCollegeStudentRow(row, { semesterDisplay = '' } = {}) {
         graduationYear: batchResolved.graduationYear,
       };
     })(),
-    academicYear: aux.academicYearLabel || '',
+    academicYear: studentAcademicYearFromAux(aux),
+    importRemarks: aux.importRemarks || '',
     cgpa: row.cgpa !== null ? Number(row.cgpa) : null,
     tenthPercentage: row.tenth_percentage !== null ? Number(row.tenth_percentage) : null,
     twelfthPercentage: row.twelfth_percentage !== null ? Number(row.twelfth_percentage) : null,
@@ -230,7 +232,8 @@ export function mapCollegeStudentRow(row, { semesterDisplay = '' } = {}) {
     verifiedAt: row.verified_at,
     skills: skillsDetail.map((skill) => skill.name).filter(Boolean),
     skillsDetail,
-    gender: row.gender || '—',
+    // Display label for college screens and CSV export; the edit form maps it back via genderFormValue.
+    gender: genderLabel(row.gender) || '—',
     dateOfBirth: row.date_of_birth,
     disabilityStatus: aux.disabilityStatus || '—',
     diversityCategory: row.category || '—',

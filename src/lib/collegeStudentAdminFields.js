@@ -4,6 +4,7 @@ import {
   CURRENT_GRADUATION_YEAR,
   normalizeInternshipStatus,
   normalizeJobStatus,
+  studentAcademicYearFromAux,
 } from '@/lib/collegeStudentsCsv';
 import { defaultAdmissionBatchYear } from '@/lib/admissionBatchYear';
 import {
@@ -19,6 +20,7 @@ import {
 import { parseJoiningBatch, reconcileBatchFields } from '@/lib/studentBatch';
 import { validateFieldOrError, FIELD_IDS, validateStudentBacklogPair } from '@/lib/inputConstraints';
 import { formatValidationError } from '@/lib/validationErrorCode';
+import { getGenderValidationError, normalizeGender } from '@/lib/studentGender';
 
 function val(fieldId, message) {
   return formatValidationError(fieldId, message);
@@ -31,7 +33,6 @@ export const ADD_STUDENT_DEPARTMENTS = [
   'Information Technology', 'Electronics & Communication', 'Other',
 ];
 
-export const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 export const CATEGORIES = ['General', 'OBC', 'SC', 'ST', 'EWS'];
 export const DISABILITY_OPTIONS = ['None', 'Locomotor', 'Visual', 'Hearing', 'Speech', 'Learning', 'Other'];
 export const PLACEMENT_STATUSES = [
@@ -146,7 +147,7 @@ export function buildAuxProfileFromForm(form, existingAux = {}) {
       base.batchLabel ||
       base.joiningAcademicYear ||
       '',
-    academicYearLabel: String(form.academic_year || '').trim() || base.academicYearLabel || '',
+    academicYearLabel: String(form.academic_year || '').trim() || studentAcademicYearFromAux(base),
     semester: String(form.semester || '').trim() || base.semester || '',
     disabilityStatus: String(form.disability_status || 'None').trim() || base.disabilityStatus || 'None',
     internshipStatus: normalizeInternshipStatus(form.internship_status) || base.internshipStatus || 'none',
@@ -196,6 +197,9 @@ export function validateCollegeStudentForm(form, { isEdit = false, collegeShortC
 
   const intern = normalizeInternshipStatus(form.internship_status);
   if (!intern) errors.internship_status = val('student.internshipStatus', 'Invalid internship status.');
+
+  const genderErr = getGenderValidationError(form.gender);
+  if (genderErr) errors.gender = genderErr;
 
   const percentFields = [
     ['tenth_percentage', FIELD_IDS.STUDENT_PERCENT, 'Class X %'],
@@ -322,7 +326,7 @@ export function parseCollegeStudentAdminPayload(body, { isEdit = false, collegeS
       department: form.department.trim(),
       branch: form.branch?.trim() || null,
       cgpa: cgpaParsed.value ?? 8,
-      gender: form.gender?.trim() || null,
+      gender: normalizeGender(form.gender).value,
       category: form.category?.trim() || 'General',
       placement_status: normalizeJobStatus(form.placement_status) || 'unplaced',
       is_verified: Boolean(form.verified),

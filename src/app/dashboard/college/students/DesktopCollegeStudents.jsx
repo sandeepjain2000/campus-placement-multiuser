@@ -242,7 +242,7 @@ export default function DesktopCollegeStudents() {
           <p className="mt-1 max-w-xl text-xs text-muted-foreground">
             {readOnly
               ? 'Read-only placement committee view — browse and export student records for your college.'
-              : 'CSV import: fill every column in the template; Remarks, Photo URL, and Sections may be left blank (Sections is ignored on import).'}
+              : 'CSV import: Name, Roll and Email are required. Other columns are optional and are saved only when filled.'}
 
           </p>
         </div>

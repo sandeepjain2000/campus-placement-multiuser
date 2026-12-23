@@ -37,3 +37,34 @@ export const PHONE_DIAL_CODES = [
 ];
 
 export const PHONE_FULL_E164 = '__full__';
+
+/** Dial codes in the picker, longest first, so "+971" is matched before "+9…" style prefixes. */
+const DIALS_LONGEST_FIRST = PHONE_DIAL_CODES.map((o) => o.code)
+  .filter((c) => c !== PHONE_FULL_E164)
+  .sort((a, b) => b.length - a.length);
+
+/**
+ * Split a stored number into the picker's country code and the national number.
+ * "+919876543210" → { dial: '+91', national: '9876543210' }. A "+" number with an unlisted code →
+ * { dial: '__full__', national: '+…' }. A number without "+" (older data) is shown under India, unchanged.
+ * @param {string | null | undefined} value
+ */
+export function splitPhoneForDialPicker(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return { dial: DEFAULT_PHONE_DIAL_CODE, national: '' };
+  const compact = raw.replace(/[\s\-().]/g, '');
+  if (compact.startsWith('+')) {
+    const dial = DIALS_LONGEST_FIRST.find((c) => compact.startsWith(c));
+    if (dial) return { dial, national: compact.slice(dial.length) };
+    return { dial: PHONE_FULL_E164, national: compact };
+  }
+  return { dial: DEFAULT_PHONE_DIAL_CODE, national: compact.replace(/\D/g, '') };
+}
+
+/** "+919876543210" → "+91 9876543210" for display; anything else is shown as stored. */
+export function formatPhoneForDisplay(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw.startsWith('+')) return raw;
+  const { dial, national } = splitPhoneForDialPicker(raw);
+  return dial === PHONE_FULL_E164 || !national ? raw : `${dial} ${national}`;
+}
