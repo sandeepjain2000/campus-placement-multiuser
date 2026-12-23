@@ -6,7 +6,7 @@
 -- Campus registration keys: shard_binding_pairs rows for IITM / NITT / BITS (64-char hex).
 --   Query: SELECT surface_token FROM shard_binding_pairs WHERE ref_scope_id = '<tenant uuid>';
 
--- Default password for all seeded users: 'Admin@123'
+-- Default password for all seeded users: the demo password
 -- bcrypt hash: $2b$10$ltqrYuTkwv8DSRWH/v5kyeuL2KX7OX8IwqYect/Bbp/8kZOXcVp82
 
 -- Reset existing data so this script is re-runnable in test environments.

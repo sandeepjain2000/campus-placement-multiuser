@@ -72,6 +72,18 @@ WHERE archived_at IS NULL
     )
   );
 
+-- 4b. An archived CV keeps no stored review (same rule as the app's archive; PH-DATA-03). Skipped where
+--     student_cv_reviews does not exist yet (fresh setups run this file before migration 121).
+DO $$
+BEGIN
+  IF to_regclass('public.student_cv_reviews') IS NOT NULL THEN
+    DELETE FROM student_cv_reviews rv
+     USING student_cvs sc
+     WHERE sc.id = rv.student_cv_id
+       AND sc.archived_at IS NOT NULL;
+  END IF;
+END $$;
+
 -- 5. Drop default flags only when no active CV remains for that student
 UPDATE student_cvs sc
 SET is_default = true,

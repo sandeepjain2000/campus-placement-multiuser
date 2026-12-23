@@ -1,6 +1,6 @@
 -- Ensure Placement Committee demo accounts for Jadavpur, VIT, DTU, and IIIT-H exist.
 -- These were originally added in 024 but get wiped when db/seed.sql is re-run
--- (seed only recreated IITM / NITT / BITS). Password for all: Admin@123
+-- (seed only recreated IITM / NITT / BITS). Password for all: the demo password
 -- User IDs 050–057 avoid collisions with employer/student seed rows (020–023).
 
 BEGIN;

@@ -177,7 +177,9 @@ CREATE TABLE student_profiles (
     diploma_percentage DECIMAL(5,2),
     backlogs_active INTEGER DEFAULT 0,
     backlogs_history INTEGER DEFAULT 0,
-    gender VARCHAR(20),
+    -- Stored values only; labels come from src/lib/studentGender.js (migration 124).
+    gender VARCHAR(20) CONSTRAINT student_profiles_gender_check
+        CHECK (gender IS NULL OR gender IN ('male', 'female', 'other', 'prefer_not_to_say')),
     date_of_birth DATE,
     category VARCHAR(50),
     linkedin_url VARCHAR(255),
@@ -1130,3 +1132,40 @@ CREATE INDEX idx_mail_delivery_logs_recipient_user ON mail_delivery_logs (recipi
 CREATE INDEX idx_mail_delivery_logs_recipient_login ON mail_delivery_logs (LOWER(recipient_login_email));
 CREATE INDEX idx_mail_delivery_logs_zepto_request ON mail_delivery_logs (zeptomail_request_id)
   WHERE zeptomail_request_id IS NOT NULL;
+
+-- Job Tracker: explicitly saved application drafts (not applications; see migration 120)
+CREATE TABLE student_application_drafts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    student_id UUID NOT NULL REFERENCES student_profiles(id) ON DELETE CASCADE,
+    drive_id UUID REFERENCES placement_drives(id) ON DELETE CASCADE,
+    job_id UUID REFERENCES job_postings(id) ON DELETE CASCADE,
+    student_cv_id UUID REFERENCES student_cvs(id) ON DELETE SET NULL,
+    location_preference VARCHAR(255),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT student_application_drafts_one_target CHECK ((drive_id IS NOT NULL) <> (job_id IS NOT NULL)),
+    CONSTRAINT student_application_drafts_location_only_drive CHECK (job_id IS NULL OR location_preference IS NULL),
+    CONSTRAINT uq_app_drafts_student_drive UNIQUE (student_id, drive_id),
+    CONSTRAINT uq_app_drafts_student_job UNIQUE (student_id, job_id)
+);
+CREATE INDEX idx_app_drafts_student_updated ON student_application_drafts (student_id, updated_at DESC);
+
+-- CV review: latest stored review per CV (findings and dates only, no CV text; migrations 121, 122, 123).
+-- Kept while the CV is active: no expiry. Deleted on CV archive (app) and by the cascades below.
+CREATE TABLE student_cv_reviews (
+    student_cv_id UUID PRIMARY KEY REFERENCES student_cvs(id) ON DELETE CASCADE,
+    student_id UUID NOT NULL REFERENCES student_profiles(id) ON DELETE CASCADE,
+    engine_version VARCHAR(32) NOT NULL,
+    extraction JSONB NOT NULL,
+    local_findings JSONB NOT NULL,
+    local_reviewed_at TIMESTAMPTZ NOT NULL,
+    ai_findings JSONB,
+    ai_reviewed_at TIMESTAMPTZ,
+    ai_notice_version VARCHAR(64),
+    summary JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT student_cv_reviews_ai_pair CHECK ((ai_findings IS NULL) = (ai_reviewed_at IS NULL)),
+    CONSTRAINT student_cv_reviews_size CHECK (pg_column_size(local_findings) + COALESCE(pg_column_size(ai_findings), 0) < 262144)
+);
+CREATE INDEX idx_student_cv_reviews_student ON student_cv_reviews (student_id);

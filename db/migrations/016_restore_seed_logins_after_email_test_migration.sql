@@ -1,8 +1,8 @@
 -- Undo 015-style email mangling for seeded UUIDs and reset passwords to the seed default.
--- Seed password for all rows below: Admin@123
+-- Seed password for all rows below: the demo password
 -- bcrypt: $2b$10$ltqrYuTkwv8DSRWH/v5kyeuL2KX7OX8IwqYect/Bbp/8kZOXcVp82
 --
--- Super admin uses standard seed login admin@placementhub.com (Admin@123).
+-- Super admin uses standard seed login admin@placementhub.com (the demo password).
 -- System notification email is configured in platform_settings (see migration 017), not as login email.
 
 BEGIN;

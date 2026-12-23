@@ -1,5 +1,5 @@
 -- Live (non–demo-screen) accounts: additional colleges, students, and named employers.
--- Password for every user row below: Admin@123
+-- Password for every user row below: the demo password
 -- bcrypt: $2b$10$ltqrYuTkwv8DSRWH/v5kyeuL2KX7OX8IwqYect/Bbp/8kZOXcVp82
 --
 -- Colleges here are additive to seed.sql (IIT Madras, NIT Trichy, BITS Pilani).
@@ -151,31 +151,31 @@ ON CONFLICT (id) DO NOTHING;
 COMMIT;
 
 -- ---------------------------------------------------------------------------
--- Credential summary (password for all rows: Admin@123)
+-- Credential summary (password for all rows: the demo password)
 -- ---------------------------------------------------------------------------
 -- | Login (email)                              | Password  | Entity |
 -- |--------------------------------------------|-----------|--------|
--- | admin.jadavpur@campus-placement.work       | Admin@123 | Jadavpur University |
--- | admin.vit@campus-placement.work            | Admin@123 | Vellore Institute of Technology |
--- | admin.dtu@campus-placement.work            | Admin@123 | Delhi Technological University |
--- | admin.iiith@campus-placement.work          | Admin@123 | IIIT Hyderabad |
--- | rimjhim.bose.ju@campus-placement.work      | Admin@123 | Rimjhim Bose (Jadavpur) |
--- | subhajit.mukherjee.ju@campus-placement.work | Admin@123 | Subhajit Mukherjee (Jadavpur) |
--- | priyanka.das.ju@campus-placement.work      | Admin@123 | Priyanka Das (Jadavpur) |
--- | harish.venkatesan.vit@campus-placement.work | Admin@123 | Harish Venkatesan (VIT) |
--- | divya.subramanian.vit@campus-placement.work | Admin@123 | Divya Subramanian (VIT) |
--- | nithya.krishnamoorthy.vit@campus-placement.work | Admin@123 | Nithya Krishnamoorthy (VIT) |
--- | zoya.siddiqui.dtu@campus-placement.work     | Admin@123 | Zoya Siddiqui (DTU) |
--- | kabir.ahuja.dtu@campus-placement.work       | Admin@123 | Kabir Ahuja (DTU) |
--- | simran.kaur.dtu@campus-placement.work       | Admin@123 | Simran Kaur (DTU) |
--- | vivaan.rao.iiith@campus-placement.work      | Admin@123 | Vivaan Rao (IIIT Hyderabad) |
--- | kavya.sriram.iiith@campus-placement.work    | Admin@123 | Kavya Sriram (IIIT Hyderabad) |
--- | dhruv.malhotra.iiith@campus-placement.work  | Admin@123 | Dhruv Malhotra (IIIT Hyderabad) |
--- | hr.tcs@campus-placement.work               | Admin@123 | Tata Consultancy Services (TCS) |
--- | hr.quess@campus-placement.work             | Admin@123 | Quess Corp |
--- | hr.accenture@campus-placement.work         | Admin@123 | Accenture |
--- | hr.amazon@campus-placement.work            | Admin@123 | Amazon |
--- | hr.wipro@campus-placement.work             | Admin@123 | Wipro |
--- | hr.edgeverve@campus-placement.work         | Admin@123 | EdgeVerve |
--- | hr.panaya@campus-placement.work            | Admin@123 | Panaya |
--- | hr.droga5@campus-placement.work            | Admin@123 | Droga5 |
+-- | admin.jadavpur@campus-placement.work       | the demo password | Jadavpur University |
+-- | admin.vit@campus-placement.work            | the demo password | Vellore Institute of Technology |
+-- | admin.dtu@campus-placement.work            | the demo password | Delhi Technological University |
+-- | admin.iiith@campus-placement.work          | the demo password | IIIT Hyderabad |
+-- | rimjhim.bose.ju@campus-placement.work      | the demo password | Rimjhim Bose (Jadavpur) |
+-- | subhajit.mukherjee.ju@campus-placement.work | the demo password | Subhajit Mukherjee (Jadavpur) |
+-- | priyanka.das.ju@campus-placement.work      | the demo password | Priyanka Das (Jadavpur) |
+-- | harish.venkatesan.vit@campus-placement.work | the demo password | Harish Venkatesan (VIT) |
+-- | divya.subramanian.vit@campus-placement.work | the demo password | Divya Subramanian (VIT) |
+-- | nithya.krishnamoorthy.vit@campus-placement.work | the demo password | Nithya Krishnamoorthy (VIT) |
+-- | zoya.siddiqui.dtu@campus-placement.work     | the demo password | Zoya Siddiqui (DTU) |
+-- | kabir.ahuja.dtu@campus-placement.work       | the demo password | Kabir Ahuja (DTU) |
+-- | simran.kaur.dtu@campus-placement.work       | the demo password | Simran Kaur (DTU) |
+-- | vivaan.rao.iiith@campus-placement.work      | the demo password | Vivaan Rao (IIIT Hyderabad) |
+-- | kavya.sriram.iiith@campus-placement.work    | the demo password | Kavya Sriram (IIIT Hyderabad) |
+-- | dhruv.malhotra.iiith@campus-placement.work  | the demo password | Dhruv Malhotra (IIIT Hyderabad) |
+-- | hr.tcs@campus-placement.work               | the demo password | Tata Consultancy Services (TCS) |
+-- | hr.quess@campus-placement.work             | the demo password | Quess Corp |
+-- | hr.accenture@campus-placement.work         | the demo password | Accenture |
+-- | hr.amazon@campus-placement.work            | the demo password | Amazon |
+-- | hr.wipro@campus-placement.work             | the demo password | Wipro |
+-- | hr.edgeverve@campus-placement.work         | the demo password | EdgeVerve |
+-- | hr.panaya@campus-placement.work            | the demo password | Panaya |
+-- | hr.droga5@campus-placement.work            | the demo password | Droga5 |

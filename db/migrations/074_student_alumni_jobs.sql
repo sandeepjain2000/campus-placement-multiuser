@@ -9,7 +9,7 @@ CREATE INDEX IF NOT EXISTS idx_student_profiles_is_alumni
   ON student_profiles (is_alumni)
   WHERE is_alumni = true;
 
--- IIT Madras alumni demo login (password: Admin@123 — same bcrypt as other seed users)
+-- IIT Madras alumni demo login (password: the demo password — same bcrypt as other seed users)
 INSERT INTO users (
   id, tenant_id, email, communication_email, password_hash, role,
   first_name, last_name, email_verified_at, is_active

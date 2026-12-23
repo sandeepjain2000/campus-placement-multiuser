@@ -31,7 +31,7 @@ INSERT INTO platform_settings (id, settings) VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
--- Restore standard seed super admin login (Admin@123) if a prior test migration changed it
+-- Restore standard seed super admin login (the demo password) if a prior test migration changed it
 UPDATE users
 SET
   email = 'admin@placementhub.com',
