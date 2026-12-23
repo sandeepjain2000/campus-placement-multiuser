@@ -39,7 +39,6 @@ import {
   writeEmployerAcademicYearContext,
 } from '@/lib/employerAcademicYearContext';
 import { resolveBrandLogoUrl } from '@/lib/resolveBrandLogoUrl';
-import { DEFAULT_ENTITY_LOGO_URL } from '@/lib/clientAssetUrl';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -555,7 +554,8 @@ export default function DashboardLayout({ children }) {
                     : collegeSettings?.institution?.collegeName || session.user.tenantName || session.user.name
                 }
                 logoUrl={resolvedBrandLogoUrl}
-                placeholderUrl={DEFAULT_ENTITY_LOGO_URL}
+                /* PH-UI-24: no placeholder image — with no logo, initials show (the ring icon looked like an empty circle). */
+                placeholderUrl={null}
                 size="sm"
                 shape="rounded"
               />
@@ -585,7 +585,7 @@ export default function DashboardLayout({ children }) {
         )}
       >
         <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-          <div className="mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 py-2 sm:px-6">
+          <div className="mx-auto flex min-h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-6">
           <div className="topbar-left flex min-w-0 flex-1 items-center gap-2">
             <Button
               type="button"
@@ -610,9 +610,7 @@ export default function DashboardLayout({ children }) {
                           session.user.name
                   }
                   logoUrl={resolvedBrandLogoUrl}
-                  placeholderUrl={
-                    role === 'employer' || role === 'college_admin' ? DEFAULT_ENTITY_LOGO_URL : null
-                  }
+                  placeholderUrl={null}
                   size="sm"
                   shape="rounded"
                 />
@@ -627,7 +625,9 @@ export default function DashboardLayout({ children }) {
                           session.user.name}
                   </h2>
                   <p className="truncate text-xs text-muted-foreground">
-                    {role === 'employer'
+                    {role === 'super_admin'
+                      ? 'Platform Administration'
+                      : role === 'employer'
                       ? 'Corporate Partner'
                       : role === 'student'
                         ? session.user?.isAlumni
@@ -688,7 +688,7 @@ export default function DashboardLayout({ children }) {
               )}
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-1.5">
+          <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5">
             <ScreenSearchBar />
             <DevScreenTag />
             {role === 'student' && (

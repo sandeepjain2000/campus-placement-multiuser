@@ -18,6 +18,32 @@ function truncate(value, max = MAX_STRING) {
   return s.length <= max ? s : `${s.slice(0, max)}…`;
 }
 
+const SENSITIVE_KEY = /(password|secret|token|authorization|cookie)/i;
+
+/**
+ * URL, path or query string with sensitive query values replaced (e.g. setup / verify / reset tokens)
+ * and any fragment dropped.
+ * @param {unknown} value
+ */
+export function redactUrlForLog(value) {
+  if (value == null || value === '') return null;
+  const s = String(value).split('#')[0];
+  const q = s.indexOf('?');
+  if (q === -1) return truncate(s);
+  const params = s.slice(q + 1).split('&').filter(Boolean).map((pair) => {
+    const eq = pair.indexOf('=');
+    const rawKey = eq === -1 ? pair : pair.slice(0, eq);
+    let key = rawKey;
+    try {
+      key = decodeURIComponent(rawKey.replace(/\+/g, ' '));
+    } catch {
+      // keep the raw key
+    }
+    return SENSITIVE_KEY.test(key) ? `${rawKey}=[redacted]` : pair;
+  });
+  return truncate(`${s.slice(0, q)}?${params.join('&')}`);
+}
+
 /** @param {unknown} body */
 export function sanitizePayloadForLog(body) {
   if (body == null) return null;
@@ -26,7 +52,7 @@ export function sanitizePayloadForLog(body) {
   if (!Array.isArray(out)) {
     for (const key of Object.keys(out)) {
       const lower = key.toLowerCase();
-      if (/(password|secret|token|authorization|cookie)/i.test(lower)) {
+      if (SENSITIVE_KEY.test(lower)) {
         out[key] = '[redacted]';
         continue;
       }
@@ -270,7 +296,7 @@ export async function logApiResponseIfFailure(request, response, opts = {}) {
       softFailure: isSoftFailure || undefined,
       route: requestUrl?.pathname || null,
       requestMethod: request?.method || null,
-      requestQuery: requestUrl?.search || null,
+      requestQuery: redactUrlForLog(requestUrl?.search || null),
       httpStatus: statusCode,
       systemErrorCode: body.errorCode || null,
       userAgent: (request && request.headers && typeof request.headers.get === 'function')
@@ -414,7 +440,7 @@ export async function buildPlatformErrorResponse(error, opts) {
     requestBody: sanitizePayloadForLog(opts.requestBody),
     route: requestUrl?.pathname || null,
     requestMethod: opts.request?.method || null,
-    requestQuery: requestUrl?.search || null,
+    requestQuery: redactUrlForLog(requestUrl?.search || null),
     userAgent: (opts.request && opts.request.headers && typeof opts.request.headers.get === 'function')
       ? truncate(opts.request.headers.get('user-agent'), 300)
       : null,

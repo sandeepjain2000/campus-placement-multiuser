@@ -8,6 +8,7 @@ import {
 } from '@/lib/registrationNotify';
 import { newEmailVerificationToken, sendSignupVerificationEmail } from '@/lib/emailVerification';
 import { auditNewValues, getRequestClientIp, writeAuditLog } from '@/lib/auditLog';
+import { deliverSetupEmail, SETUP_PENDING_HASH } from '@/lib/collegeOnboarding';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -31,6 +32,7 @@ async function __platform_GET() {
          u.created_at,
          u.tenant_id,
          u.email_verified_at,
+         (u.password_hash = $1) AS setup_pending,
          t.name AS tenant_name,
          ep.company_name
        FROM users u
@@ -41,7 +43,8 @@ async function __platform_GET() {
          AND u.registration_rejected_at IS NULL
          -- Approved before = deactivated by Super Admin, not a new registration (migration 119).
          AND u.registration_approved_at IS NULL
-       ORDER BY u.created_at ASC`
+       ORDER BY u.created_at ASC`,
+      [SETUP_PENDING_HASH]
     );
 
     return NextResponse.json({
@@ -56,6 +59,7 @@ async function __platform_GET() {
         tenantName: r.tenant_name,
         companyName: r.company_name,
         emailVerified: Boolean(r.email_verified_at),
+        setupPending: Boolean(r.setup_pending),
         label:
           r.role === 'college_admin'
             ? r.tenant_name || 'College'
@@ -88,14 +92,15 @@ async function __platform_POST(request) {
     }
 
     const row = await query(
-      `SELECT u.id, u.email, u.first_name, u.role, u.tenant_id, u.email_verified_at
+      `SELECT u.id, u.email, u.first_name, u.role, u.tenant_id, u.email_verified_at,
+              (u.password_hash = $2) AS setup_pending
        FROM users u
        WHERE u.id = $1::uuid
          AND u.role IN ('college_admin', 'employer')
          AND u.is_active = false
          AND u.registration_rejected_at IS NULL
          AND u.registration_approved_at IS NULL`,
-      [userId]
+      [userId, SETUP_PENDING_HASH]
     );
 
     if (!row.rows.length) {
@@ -103,6 +108,43 @@ async function __platform_POST(request) {
     }
 
     const u = row.rows[0];
+
+    if (u.setup_pending && (action === 'approve' || action === 'approve_without_verification')) {
+      return NextResponse.json(
+        { error: 'This college has not set its password yet. Use Resend to send the setup link.', code: 'SETUP_PENDING' },
+        { status: 409 },
+      );
+    }
+
+    if (action === 'resend_verification' && u.setup_pending) {
+      const result = await deliverSetupEmail(u.email, { caller: 'admin', actorUserId: session.user.id });
+      if (result.outcome === 'too_soon') {
+        return NextResponse.json(
+          { error: `A setup link was sent ${result.minutesAgo} minute(s) ago. Try again later.`, code: 'SETUP_EMAIL_TOO_SOON' },
+          { status: 409 },
+        );
+      }
+      if (result.outcome !== 'sent') {
+        return NextResponse.json(
+          { error: 'The setup email could not be sent. Check the mail log and try again.', code: 'SETUP_EMAIL_NOT_SENT' },
+          { status: 500 },
+        );
+      }
+      void writeAuditLog({
+        userId: session.user.id,
+        tenantId: u.tenant_id || null,
+        action: 'RESEND_REGISTRATION_VERIFICATION',
+        entityType: 'users',
+        entityId: userId,
+        newValues: auditNewValues(`Resent college setup link to ${u.email}`, {
+          email: u.email,
+          role: u.role,
+          setupLink: true,
+        }),
+        ipAddress: getRequestClientIp(request),
+      });
+      return NextResponse.json({ ok: true, message: 'Setup link sent successfully.' });
+    }
 
     if (action === 'resend_verification') {
       if (u.email_verified_at) {

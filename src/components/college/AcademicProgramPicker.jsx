@@ -26,7 +26,8 @@ export default function AcademicProgramPicker({ value, onChange, error }) {
 
   return (
     <Field data-invalid={Boolean(error)} className="col-span-full">
-      <FieldLabel htmlFor="academic-program">Academic program *</FieldLabel>
+      {/* Required rule (validateCollegeStudentForm, client and server): a program OR a Department below. */}
+      <FieldLabel htmlFor="academic-program">Academic program or Department *</FieldLabel>
       <AdminFilterSelect
         id="academic-program"
         className="w-full"
@@ -53,7 +54,8 @@ export default function AcademicProgramPicker({ value, onChange, error }) {
         </FieldDescription>
       ) : (
         <FieldDescription>
-          Pick a standard program (e.g. B.Tech CSE) — degree, branch, and placement group are filled automatically.
+          Pick a standard program (e.g. B.Tech CSE), or leave this blank and type the Department below. Picking a
+          program replaces Department, Specialization / Branch and Degree Pursued with the program’s values.
         </FieldDescription>
       )}
     </Field>

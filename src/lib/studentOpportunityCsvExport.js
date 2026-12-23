@@ -14,7 +14,9 @@ export function buildStudentOpportunityCsvPayload(rows, options = {}) {
   const { kind = 'internship' } = options;
   const includeCgpa = kind !== 'job';
 
-  const headers = ['Company', 'Role', 'Salary Min (INR/mo)', 'Salary Max (INR/mo)'];
+  // Alumni job pay is stored as annual CTC; internship stipend is monthly.
+  const unit = kind === 'job' ? 'INR/yr' : 'INR/mo';
+  const headers = ['Company', 'Role', `Salary Min (${unit})`, `Salary Max (${unit})`];
   if (includeCgpa) headers.push('Min CGPA');
   if (kind === 'internship') headers.push('Start Date', 'End Date');
   headers.push('Openings', 'Application Deadline', 'Status');
@@ -66,7 +68,7 @@ export function buildSingleStudentOpportunityCsvPayload(row, options = {}) {
   if (!row) return { headers: ['Field', 'Value'], rows: [] };
 
   const headers = ['Field', 'Value'];
-  const paySuffix = kind === 'job' ? ' (INR/mo)' : ' (INR/mo)';
+  const paySuffix = kind === 'job' ? ' (INR/yr)' : ' (INR/mo)';
   const rows = [
     ['Company', row.companyName || ''],
     ['Role', row.title || ''],

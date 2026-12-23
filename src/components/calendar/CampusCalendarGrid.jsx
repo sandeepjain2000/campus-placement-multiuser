@@ -596,9 +596,10 @@ export function CampusCalendarGrid({
   return (
     <div style={{ background: 'var(--bg-primary)', overflow: 'hidden' }}>
       {showToolbar ? (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.5rem', borderBottom: '1px solid var(--border-default)' }}>
-          <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>{label}</h3>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+        // PH-UI-17: wraps on narrow screens so Prev / Today / Next drop below the month instead of being clipped.
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem 0.75rem', padding: '1rem clamp(0.75rem, 4vw, 1.5rem)', borderBottom: '1px solid var(--border-default)' }}>
+          <h3 style={{ margin: 0, minWidth: 0, fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>{label}</h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
             <Button
               type="button"
               variant="outline"

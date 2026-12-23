@@ -102,7 +102,8 @@ export default function ScreenSearchBar() {
 
   return (
     <div className={`screen-search-bar${open || q ? ' is-open' : ''}`} ref={wrapRef} style={{ position: 'relative' }}>
-      <InputGroup className="min-w-[min(200px,42vw)]">
+      {/* screen-search-inline: globals.css (≤768px) shrinks this to an icon and widens it on focus / open. */}
+      <InputGroup className="screen-search-inline min-w-[min(200px,42vw)]">
         <InputGroupAddon>
           <Search aria-hidden />
         </InputGroupAddon>

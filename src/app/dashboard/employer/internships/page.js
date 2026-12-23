@@ -706,7 +706,7 @@ export default function EmployerInternshipsPage() {
           <TabsList variant="line" className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0">
             {[
               { id: 'basics', title: 'Basics', sub: 'Title, dates, stipend' },
-              { id: 'eligibility', title: 'Eligibility', sub: 'Branches, CGPA, batch' },
+              { id: 'eligibility', title: 'Eligibility', sub: 'Branches, CGPA, pass-out year' },
               { id: 'details', title: 'Details', sub: 'Skills, campuses, notes' },
             ].map((tab) => (
               <TabsTrigger
@@ -831,7 +831,7 @@ export default function EmployerInternshipsPage() {
               </Field>
               <Field className="gap-2" data-invalid={fieldErrors.batchYear ? true : undefined}>
                 <FieldLabel>
-                  Batch year <span className="text-destructive">*</span>
+                  Graduating batch (pass-out year) <span className="text-destructive">*</span>
                 </FieldLabel>
                 <ValidatedNumberInput
                   fieldId={FIELD_IDS.EMPLOYER_INTERNSHIP_BATCH_YEAR}
@@ -846,8 +846,8 @@ export default function EmployerInternshipsPage() {
                   className={fieldErrors.batchYear ? 'input-error' : undefined}
                 />
                 <FieldDescription>
-                  Required when publishing. Current year through 4 years ahead (e.g. {new Date().getFullYear()}–
-                  {new Date().getFullYear() + 4}).
+                  Required when publishing. The year students finish their degree, current year through 4 years
+                  ahead (e.g. {new Date().getFullYear()}–{new Date().getFullYear() + 4}).
                 </FieldDescription>
                 <InternFieldError message={fieldErrors.batchYear} />
               </Field>

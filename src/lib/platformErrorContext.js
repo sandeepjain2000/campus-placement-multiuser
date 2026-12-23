@@ -1,5 +1,9 @@
 /** Stable context keys for platform_error_logs (super-admin Error logs UI). */
 export const PLATFORM_ERROR_CONTEXT = {
+  /** Metadata-only hourly AI search usage summaries (severity info). Not an error. */
+  AI_SEARCH_USAGE: 'api_ai_search_usage',
+  /** Metadata-only hourly CV review usage summaries (severity info). Not an error. No CV content. */
+  RESUME_REVIEW_USAGE: 'api_resume_review_usage',
   EMPLOYER_DRIVE_CREATE: 'employer_drive_create',
   EMPLOYER_DRIVE_LIST: 'employer_drive_list',
   EMPLOYER_DRIVE_GET: 'employer_drive_get',
@@ -62,4 +66,6 @@ export const PLATFORM_ERROR_CONTEXT_LABELS = {
   [PLATFORM_ERROR_CONTEXT.STUDENT_CV_VIEW]: 'Student — open CV file (S3)',
   [PLATFORM_ERROR_CONTEXT.COLLEGE_STUDENT_CV_VIEW]: 'College — open student CV file (S3)',
   [PLATFORM_ERROR_CONTEXT.STUDENT_DASHBOARD]: 'Student — overview dashboard',
+  [PLATFORM_ERROR_CONTEXT.AI_SEARCH_USAGE]: 'AI search — hourly usage summary (info, per instance)',
+  [PLATFORM_ERROR_CONTEXT.RESUME_REVIEW_USAGE]: 'CV review — hourly usage summary (info, per instance)',
 };

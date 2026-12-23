@@ -37,7 +37,7 @@ export default function mb_Events() {
         )}
 
         {!isLoading && !error && events.length === 0 && (
-          <Card className="border-dashed py-10">
+          <Card className="border-border border border-dashed ring-0 py-10">
             <CardContent className="flex flex-col items-center px-6 text-center">
               <div className="bg-primary/10 text-primary mb-4 flex size-14 items-center justify-center rounded-full">
                 <CalendarDays className="size-6" />

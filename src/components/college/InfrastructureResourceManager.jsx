@@ -106,7 +106,8 @@ export default function InfrastructureResourceManager({ assets, onAssetsChange, 
           No resources yet — add at least one room or lab to enable bookings.
         </p>
       ) : (
-          <Table>
+          // PH-UI-14: on phones each row becomes a stacked card (data-table-mobile-cards), so the bin stays on screen.
+          <Table className="data-table-mobile-cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
@@ -118,12 +119,12 @@ export default function InfrastructureResourceManager({ assets, onAssetsChange, 
             <TableBody>
               {assets.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell className="font-medium">{a.name}</TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="font-medium" data-label="Name">{a.name}</TableCell>
+                  <TableCell className="text-muted-foreground" data-label="Type">
                     {FACILITY_TYPES.find((t) => t.value === a.type)?.label || a.type || '—'}
                   </TableCell>
-                  <TableCell>{a.capacity != null ? a.capacity : '—'}</TableCell>
-                  <TableCell>
+                  <TableCell data-label="Capacity">{a.capacity != null ? a.capacity : '—'}</TableCell>
+                  <TableCell data-label="Actions">
                     <Button
                       type="button"
                       variant="ghost"

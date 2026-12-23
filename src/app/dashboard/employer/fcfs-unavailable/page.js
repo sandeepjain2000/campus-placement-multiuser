@@ -111,7 +111,7 @@ export default function EmployerFcfsUnavailablePage() {
       )}
 
       {!tenantId ? (
-        <Card className="border-dashed">
+        <Card className="border-border border border-dashed ring-0">
           <CardContent className="text-muted-foreground py-12 text-center text-sm">Choose a campus to load unavailable candidates.</CardContent>
         </Card>
       ) : isLoading ? (
@@ -119,7 +119,7 @@ export default function EmployerFcfsUnavailablePage() {
       ) : error ? (
         <Alert variant="destructive"><AlertDescription>{error.message}</AlertDescription></Alert>
       ) : items.length === 0 ? (
-        <Card className="border-dashed">
+        <Card className="border-border border border-dashed ring-0">
           <CardContent className="flex flex-col items-center py-14 text-center">
           <UserX className="text-muted-foreground mb-4 size-10 opacity-40" />
           <CardTitle className="text-lg">No unavailable candidates on this tab</CardTitle>

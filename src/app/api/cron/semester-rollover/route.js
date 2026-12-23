@@ -1,15 +1,20 @@
+import { timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 import { runSemesterRolloverAllTenants } from '@/lib/studentSemesterRollover';
 
 export const dynamic = 'force-dynamic';
 
+/** Fails closed: without CRON_SECRET or SEMESTER_ROLLOVER_CRON_SECRET, no request is accepted in any environment. */
 function authorizeCron(request) {
   const secret = process.env.CRON_SECRET || process.env.SEMESTER_ROLLOVER_CRON_SECRET;
-  if (!secret) return process.env.NODE_ENV !== 'production';
+  if (!secret) return false;
   const auth = request.headers.get('authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  return token === secret;
+  const given = Buffer.from(token);
+  const expected = Buffer.from(secret);
+  if (given.length !== expected.length) return false;
+  return timingSafeEqual(given, expected);
 }
 
 async function __platform_POST(request) {
@@ -45,4 +50,18 @@ async function __platform_POST(request) {
   return NextResponse.json({ ok: true, ...result });
 }
 
-export const { POST } = withApiHandlers({ POST: __platform_POST });
+/**
+ * Vercel Cron (vercel.json) calls the path with GET and `Authorization: Bearer $CRON_SECRET` (PH-OPS-01).
+ * Same check and default run as POST without a body: all colleges, today's date, no force, no dry run.
+ * Outside the May–June window the library skips the run. The semester is computed from the date and batch year,
+ * so a second scheduled call in the same window changes nothing further.
+ */
+async function __platform_GET(request) {
+  if (!authorizeCron(request)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const result = await runSemesterRolloverAllTenants({ asOfDate: new Date() });
+  return NextResponse.json({ ok: true, ...result });
+}
+
+export const { GET, POST } = withApiHandlers({ GET: __platform_GET, POST: __platform_POST });

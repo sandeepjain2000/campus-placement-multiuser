@@ -3,6 +3,7 @@
  * Route: /developer — keep in sync with qa/docs/guided-runner-quickstart.md
  */
 
+import { DEMO_SEED_PASSWORD } from '@/lib/demoLogins';
 import {
   enrichUseCaseFlow,
   groupUseCasesByRole,
@@ -384,7 +385,7 @@ export const USE_CASE_FLOWS_USER_TESTING = [
       'Super admin: Platform → Email delivery logs',
       'Search recipient login email (survives deleted QA accounts)',
       'Row shows Context, Recipient (login), Original → Final',
-      'Open detail: Original, After communication routing, Final delivery (ZeptoMail primary, Gmail SMTP backup)',
+      'Open detail: Original, After communication routing, Final delivery (primary email provider, backup email provider)',
       'Confirm recipient_login_email, role, name when user still exists',
       'Copy raw log JSON for ticket / regression notes',
     ],
@@ -627,7 +628,8 @@ export const DEMO_LOGINS = [
   { role: 'Student', email: 'arjun.verma@iitm.edu' },
 ];
 
-export const DEMO_PASSWORD = 'Admin@123';
+/** Demo account password for display on /developer only — from env, never stored in source. */
+export const DEMO_PASSWORD = DEMO_SEED_PASSWORD;
 
 /** Shown on /developer and in npm run test:guided:help — keep current after UI/menu changes. */
 export const RUNNER_CHANGE_ALERTS = [
@@ -842,8 +844,9 @@ export const DEVELOPER_PENDING_BACKLOG = {
 /** Demo email / notification pointers for QA (landing yopmail banner + in-app alerts). */
 export const EMAIL_DEMO_NOTES = [
   'Disposable inbox for system mail in demos: placementhub@yopmail.com — check at https://yopmail.com/',
-  'Super Admin demo credentials: admin@placementhub.com — password Admin@123.',
-  'Data Tester seeded users use @placementhub.test (not YOPmail); password Admin@123.',
+  // Text only (no password value): these notes are also exported to docs/help and the help knowledge base.
+  'Super Admin demo credentials: admin@placementhub.com — the demo login password (NEXT_PUBLIC_DEMO_LOGIN_PASSWORD in env).',
+  'Data Tester seeded users use @placementhub.test (not YOPmail); their password is shown with each created account (SANDBOX_DEFAULT_PASSWORD in env).',
   'Student reminder / email copy preview (no mail sent): /dashboard/student/reminders after login.',
   'Super admin → Email delivery logs: search by recipient login email, context, or subject. Each row stores original → communication routing → final SMTP.',
   'Mail contexts for QA: student_selection, registration_approved, student_welcome, password_reset, email_verification, audit_report_export, feedback_reply, login_support — see User testing use cases.',

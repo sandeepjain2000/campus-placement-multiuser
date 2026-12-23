@@ -14,7 +14,7 @@ import {
 import { getCollegeOfferRules } from '@/lib/offerPlacementRules';
 import { isAuthoritativeResumeUrl } from '@/lib/studentResumeUrl';
 import { AND_DRIVE_NOT_DELETED, AND_JP_NOT_DELETED } from '@/lib/softDeleteSql';
-import { resolveEffectiveStudentBatchYear } from '@/lib/studentBatch';
+import { normalizeGraduationYear, resolveEffectiveStudentBatchYear } from '@/lib/studentBatch';
 
 const PLACEMENT_STATUS_LOCK = new Set(['placed', 'opted_out', 'higher_studies']);
 
@@ -56,7 +56,8 @@ export function getAssessmentExportBlockReason(opportunity, student, options = {
   );
   if (!branchCheck.eligible && branchCheck.reason) return branchCheck.reason;
 
-  const batchCheck = evaluateBatchYearEligibility(opportunity?.batchYear, student?.batchYear);
+  // Posting batch year = graduating batch, matched to the student's pass-out year.
+  const batchCheck = evaluateBatchYearEligibility(opportunity?.batchYear, student?.graduationYear);
   if (!batchCheck.eligible && batchCheck.reason) return batchCheck.reason;
 
   return null;
@@ -127,6 +128,7 @@ function studentLikeFromCampusRow(row, { placementLockedIds, internshipLockedIds
       batch_year: row.batch_year,
       joining_academic_year: row.joining_academic_year,
     }),
+    graduationYear: normalizeGraduationYear(row.graduation_year),
     backlogsActive: Number(row.backlogs_active ?? 0),
     hasResume,
     isPlacementLocked: placementLockedIds.has(row.student_profile_id),

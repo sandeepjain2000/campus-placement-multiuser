@@ -15,6 +15,7 @@ import {
   normalizeOrganizationName,
 } from '@/lib/organizationNames';
 import { assertEmailAvailable, formatEmailDifferentTenantMessage, formatEmailInUseMessage } from '@/lib/userEmail';
+import { lockRegistrationIdentity } from '@/lib/registrationLocks';
 import { getPostRegistrationLoginPath } from '@/lib/postRegistrationRedirect';
 import { captchaFailureMessage, explainCaptchaFailure } from '@/lib/simpleCaptcha';
 import { isDemoDataApiEnabled } from '@/lib/demoDataAccess';
@@ -72,15 +73,16 @@ async function __platform_POST(request) {
     const verifyToken = newEmailVerificationToken();
     const verifyExpires = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
+    const collegeName = role === 'college_admin'
+      ? normalizeOrganizationName(body.collegeFullName || `${firstName}'s College`)
+      : '';
+
     const result = await transaction(async (client) => {
+      await lockRegistrationIdentity(client, { email, collegeName });
       let tenantId = null;
 
       if (role === 'college_admin') {
         await assertEmailAvailable(client, email);
-
-        const collegeName = normalizeOrganizationName(
-          body.collegeFullName || `${firstName}'s College`,
-        );
         await assertCollegeNameAvailable(client, collegeName);
         const slug = slugify(collegeName) + '-' + Date.now().toString(36);
         // Stay inactive until Super Admin approves the college admin (after email verify or force-approve).

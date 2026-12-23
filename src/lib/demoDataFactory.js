@@ -8,7 +8,7 @@ import {
   demoScreenStudentEmailFilter,
 } from '@/lib/demoScreenAllowlist';
 import { formatStudentSystemIdForCollege, resolveCollegeShortCode } from '@/lib/studentSystemId';
-import { SANDBOX_DEFAULT_PASSWORD, SANDBOX_PASSWORD_HASH } from '@/lib/sandboxCredentials';
+import { getSandboxDefaultPassword, getSandboxPasswordHash } from '@/lib/sandboxCredentials';
 
 const DEMO_EMAIL_DOMAIN = 'placementhub.test';
 const DEMO_RESUME_URL =
@@ -188,7 +188,7 @@ export async function createDemoStudents(options = {}) {
         `INSERT INTO users (tenant_id, email, communication_email, password_hash, role, first_name, last_name, is_verified, is_active, email_verified_at)
          VALUES ($1::uuid, $2, $2, $3, 'student', $4, $5, true, true, NOW())
          RETURNING id`,
-        [tenant.id, email, SANDBOX_PASSWORD_HASH, firstName, lastName],
+        [tenant.id, email, getSandboxPasswordHash(), firstName, lastName],
       );
       const userId = userRes.rows[0].id;
 
@@ -231,7 +231,7 @@ export async function createDemoStudents(options = {}) {
         collegeShortCode: resolveCollegeShortCode(tenant.short_code, tenant.name),
         name: `${firstName} ${lastName}`,
         email,
-        password: SANDBOX_DEFAULT_PASSWORD,
+        password: getSandboxDefaultPassword(),
         college: tenant.name,
         collegeId: tenant.id,
         department: deptRow.dept,

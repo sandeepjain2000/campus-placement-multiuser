@@ -149,7 +149,7 @@ export default function mb_GuestEngagements() {
           {loading ? (
             [1, 2, 3].map(i => <div key={i} className="skeleton h-28 rounded-xl" />)
           ) : filteredListings.length === 0 ? (
-            <Card className="border-dashed py-10">
+            <Card className="border-border border border-dashed ring-0 py-10">
               <CardContent className="flex flex-col items-center text-center">
               <Mic className="text-muted-foreground mb-3 size-8" />
               <CardTitle className="text-base">No engagements found</CardTitle>

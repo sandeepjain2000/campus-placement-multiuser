@@ -141,7 +141,7 @@ export default function mb_HiringAssessment() {
                     );
                   })}
                   {filteredRows.length === 0 && (
-                    <Card className="border-dashed"><CardContent className="text-muted-foreground py-8 text-center text-sm">No assessment records found.</CardContent></Card>
+                    <Card className="border-border border border-dashed ring-0"><CardContent className="text-muted-foreground py-8 text-center text-sm">No assessment records found.</CardContent></Card>
                   )}
                   {filteredRows.length === 50 && (
                     <p className="text-muted-foreground text-center text-xs">Showing first 50 results. Use search to find specific students.</p>

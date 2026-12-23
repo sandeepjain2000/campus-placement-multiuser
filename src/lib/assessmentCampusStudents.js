@@ -30,6 +30,7 @@ export async function listTenantStudentsForAssessment(tenantId, { academicYearLa
             sp.branch,
             sp.department,
             sp.batch_year,
+            sp.graduation_year,
             sp.backlogs_active,
             sp.placement_status,
             sp.resume_url,

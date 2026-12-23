@@ -117,7 +117,7 @@ export default function AdminPendingRegistrationsPage() {
       r.label,
       `${r.firstName} ${r.lastName}`,
       r.email,
-      r.emailVerified ? 'Yes' : 'No',
+      r.emailVerified ? 'Yes' : r.setupPending ? 'Password setup pending' : 'No',
       r.role === 'college_admin' ? 'College' : 'Employer',
       r.createdAt ? new Date(r.createdAt).toLocaleString() : '',
     ]);
@@ -189,7 +189,7 @@ export default function AdminPendingRegistrationsPage() {
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <StatusBadge tone={r.emailVerified ? 'green' : 'amber'} showDot>
-                      {r.emailVerified ? 'Yes' : 'Pending'}
+                      {r.emailVerified ? 'Yes' : r.setupPending ? 'Password setup pending' : 'Pending'}
                     </StatusBadge>
                     {!r.emailVerified && (
                       <StandardTableIconAction
@@ -198,7 +198,7 @@ export default function AdminPendingRegistrationsPage() {
                         loading={processing === r.id + 'resend'}
                         disabled={processing === r.id + 'resend'}
                         onClick={() => handleResendVerification(r.id)}
-                        tooltip="Resend verification email"
+                        tooltip={r.setupPending ? 'Resend setup link' : 'Resend verification email'}
                       />
                     )}
                   </div>

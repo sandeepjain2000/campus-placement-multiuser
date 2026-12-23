@@ -9,6 +9,7 @@ import {
   validateAdminUserForm,
 } from '@/lib/adminUserForm';
 import { isUuid } from '@/lib/tenantContext';
+import { SETUP_PENDING_HASH } from '@/lib/collegeOnboarding';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 
 export const dynamic = 'force-dynamic';
@@ -66,9 +67,10 @@ async function __platform_PATCH(request, { params }) {
     if (!isUuid(userId)) return jsonError('INVALID_ID', 400);
 
     const existing = await query(
-      `SELECT id, first_name, last_name, email, phone, role, is_active, is_verified, last_login, created_at
+      `SELECT id, first_name, last_name, email, phone, role, is_active, is_verified, last_login, created_at,
+              (password_hash = $2) AS setup_pending
        FROM users WHERE id = $1::uuid LIMIT 1`,
-      [userId],
+      [userId, SETUP_PENDING_HASH],
     );
     const row = existing.rows[0];
     if (!row) return jsonError('NOT_FOUND', 404);
@@ -96,6 +98,12 @@ async function __platform_PATCH(request, { params }) {
     }
     if (!ADMIN_USER_ROLES.includes(form.role)) {
       return jsonError('INVALID_ROLE', 400);
+    }
+    if (row.setup_pending && form.active) {
+      return NextResponse.json(
+        { error: 'This college has not set its password yet, so it cannot be activated. Use Resend in Pending registrations.', code: 'SETUP_PENDING' },
+        { status: 409 },
+      );
     }
 
     const updated = await query(

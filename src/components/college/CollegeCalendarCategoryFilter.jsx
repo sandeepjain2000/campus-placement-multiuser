@@ -36,7 +36,16 @@ export default function CollegeCalendarCategoryFilter({ value = 'all', onChange,
           >
             {cat.label}
             {count != null ? (
-              <StatusBadge tone={active ? 'indigo' : 'gray'}>{count}</StatusBadge>
+              <StatusBadge
+                tone={active ? 'indigo' : 'gray'}
+                className={
+                  active
+                    ? 'border-primary-foreground/40 bg-primary-foreground/20 text-primary-foreground dark:bg-primary-foreground/20 dark:text-primary-foreground'
+                    : undefined
+                }
+              >
+                {count}
+              </StatusBadge>
             ) : null}
           </Button>
         );

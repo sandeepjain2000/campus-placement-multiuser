@@ -3,7 +3,7 @@
  */
 
 import { validateFieldOrError, FIELD_IDS, validateSalaryPair, validateStudentBacklogPair } from '@/lib/inputConstraints';
-import { validateEducationDetails, validateStudentProfileEmails } from '@/lib/validators';
+import { getPhonesListValidationError, validateEducationDetails, validateStudentProfileEmails } from '@/lib/validators';
 import { coerceEmployerMinCgpaInput } from '@/lib/employerJobDisplay';
 
 export { FIELD_IDS };
@@ -46,6 +46,46 @@ export function validateStudentAcademicPayload(fields) {
       FIELD_IDS.STUDENT_SALARY_MAX,
     ),
   ]);
+}
+
+/**
+ * Student self-service profile save (partial saves): check only the fields present in `fields`, with the same rules
+ * as above. College-controlled fields (CGPA, batch / graduation year) are never checked here: students cannot change
+ * them, so a stored value can never block a student's save. Blank or 0 expected salary means "not set".
+ * @param {Record<string, unknown>} fields  subset of the profile save fields (camelCase)
+ * @returns {string | null} first error
+ */
+export function validateStudentProfileSaveFields(fields) {
+  const f = fields && typeof fields === 'object' ? fields : {};
+  const has = (k) => Object.prototype.hasOwnProperty.call(f, k);
+  const errors = [];
+  if (has('tenthPercentage')) errors.push(validateFieldOrError(FIELD_IDS.STUDENT_PERCENT, f.tenthPercentage, { label: 'Class X %' }));
+  if (has('twelfthPercentage')) errors.push(validateFieldOrError(FIELD_IDS.STUDENT_PERCENT, f.twelfthPercentage, { label: 'Class XII %' }));
+  if (has('diplomaPercentage')) errors.push(validateFieldOrError(FIELD_IDS.STUDENT_PERCENT, f.diplomaPercentage, { label: 'Diploma %' }));
+  if (has('backlogsActive') || has('backlogsHistory')) {
+    errors.push(
+      validateFieldOrError(FIELD_IDS.STUDENT_BACKLOGS_ACTIVE, f.backlogsActive),
+      validateFieldOrError(FIELD_IDS.STUDENT_BACKLOGS_TOTAL, f.backlogsHistory),
+      validateStudentBacklogPair(f.backlogsActive, f.backlogsHistory),
+    );
+  }
+  if (has('expectedSalaryMin') || has('expectedSalaryMax')) {
+    const zeroAsBlank = (v) => (v !== '' && v != null && Number(v) === 0 ? '' : v);
+    errors.push(
+      validateSalaryPair(
+        zeroAsBlank(f.expectedSalaryMin),
+        zeroAsBlank(f.expectedSalaryMax),
+        FIELD_IDS.STUDENT_SALARY_MIN,
+        FIELD_IDS.STUDENT_SALARY_MAX,
+      ),
+    );
+  }
+  if (has('educationDetails')) errors.push(validateEducationDetails(f.educationDetails) || null);
+  if (has('communicationEmail') || has('emails')) {
+    errors.push(validateStudentProfileEmails({ communicationEmail: f.communicationEmail, emails: f.emails }) || null);
+  }
+  if (has('phones')) errors.push(getPhonesListValidationError(f.phones) || null);
+  return rejectIfInvalid(errors);
 }
 
 export function validateCollegeOfferPayload({ salary, deadline, joiningDate }) {

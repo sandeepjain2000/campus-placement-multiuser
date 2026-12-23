@@ -8,7 +8,7 @@ import {
   validateTitlePayload,
 } from '@/lib/apiInputValidation';
 import { validateFieldOrError, FIELD_IDS } from '@/lib/inputConstraints';
-import { normalizeTitle, validateBatchYear } from '@/lib/validators';
+import { normalizeTitle } from '@/lib/validators';
 import { normalizeEmployerMinCgpa, resolveEmployerMinCgpaForSubmit } from '@/lib/employerJobDisplay';
 import {
   formatCommaList,
@@ -17,6 +17,7 @@ import {
   resolveBatchYearInput,
   resolveEligibleBranchesInput,
   resolveMaxBacklogsInput,
+  validateInternshipBatchYearField,
 } from '@/lib/internshipPostingMeta';
 import { formatSalaryRangeParts } from '@/lib/utils';
 
@@ -204,6 +205,10 @@ export function mapStudentDriveListRow(row) {
     offCampusCity: null,
     salary: salaryParts.numeric,
     salaryWords: salaryParts.words,
+    // Raw band values for filtering (additive). Annual CTC for full_time, contract and ppo drives;
+    // the unit is unclear for internship-type drives (see AI search requirements 7a).
+    salaryMin: row.salary_min != null && Number.isFinite(Number(row.salary_min)) ? Number(row.salary_min) : null,
+    salaryMax: row.salary_max != null && Number.isFinite(Number(row.salary_max)) ? Number(row.salary_max) : null,
     status: row.status,
     branch: branchList,
     cgpa: normalizeEmployerMinCgpa(row.min_cgpa ?? row.minCgpa),
@@ -326,7 +331,8 @@ export function validatePlacementDriveForm(form) {
   const driveDateErr = validateEmployerDriveDate(form.driveDate);
   if (driveDateErr) fieldErrors.driveDate = driveDateErr;
 
-  const batchErr = validateBatchYear(form.batchYear, { required: false });
+  // Drive batch year = graduating batch (pass-out year): same range as internships, still optional.
+  const batchErr = validateInternshipBatchYearField(form.batchYear, { required: false }).formError;
   if (batchErr) fieldErrors.batchYear = batchErr;
 
   const backlogErr = validateFieldOrError(

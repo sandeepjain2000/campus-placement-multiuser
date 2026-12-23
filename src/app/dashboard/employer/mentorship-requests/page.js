@@ -85,7 +85,7 @@ export default function EmployerMentorshipRequestsPage() {
       {loading ? (
         <Card><CardContent className="text-muted-foreground py-12 text-center">Loading requests…</CardContent></Card>
       ) : items.length === 0 ? (
-        <Card className="border-dashed">
+        <Card className="border-border border border-dashed ring-0">
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
           <p className="text-muted-foreground m-0">
             No open requests at your partnered campuses right now.

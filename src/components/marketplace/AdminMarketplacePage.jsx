@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { Pencil, Trash2 } from 'lucide-react';
 import {
   MARKETPLACE_BILLING_UNITS,
   MARKETPLACE_CATEGORIES,
@@ -342,7 +343,15 @@ export default function AdminMarketplacePage() {
             <CardHeader><CardTitle>Providers ({providers.length})</CardTitle></CardHeader>
             <CardContent className="px-0">
             <div className="table-container">
-              <Table>
+              {/* PH-UI-13: fixed columns; long names end in "…"; Edit / Delete are icon buttons so Actions fits the card. */}
+              <Table className="admin-marketplace-table">
+                <colgroup>
+                  <col />
+                  <col />
+                  <col className="admin-marketplace-col-narrow" />
+                  <col className="admin-marketplace-col-status" />
+                  <col className="admin-marketplace-col-actions" />
+                </colgroup>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Provider</TableHead>
@@ -356,20 +365,20 @@ export default function AdminMarketplacePage() {
                   {providers.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell>
-                        <div className="font-semibold">{p.name}</div>
-                        {p.tagline ? <div className="text-xs text-tertiary">{p.tagline}</div> : null}
+                        <div className="truncate font-semibold" title={p.name}>{p.name}</div>
+                        {p.tagline ? <div className="text-xs text-tertiary truncate" title={p.tagline}>{p.tagline}</div> : null}
                       </TableCell>
-                      <TableCell>{p.categoryLabel}</TableCell>
+                      <TableCell className="truncate" title={p.categoryLabel}>{p.categoryLabel}</TableCell>
                       <TableCell className="font-mono">{p.serviceCount ?? 0}</TableCell>
                       <TableCell>
                         <StatusBadge tone={p.active ? 'green' : 'gray'}>{p.active ? 'Active' : 'Inactive'}</StatusBadge>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <Button type="button" variant="ghost" size="sm" onClick={() => editProvider(p)}>
-                          Edit
+                      <TableCell className="text-right">
+                        <Button type="button" variant="ghost" size="icon-sm" onClick={() => editProvider(p)} aria-label={`Edit ${p.name}`} title="Edit">
+                          <Pencil />
                         </Button>
-                        <Button type="button" variant="destructive" size="sm" onClick={() => deleteProvider(p.id)}>
-                          Delete
+                        <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" onClick={() => deleteProvider(p.id)} aria-label={`Delete ${p.name}`} title="Delete">
+                          <Trash2 />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -490,7 +499,16 @@ export default function AdminMarketplacePage() {
             <CardHeader><CardTitle>Services ({services.length})</CardTitle></CardHeader>
             <CardContent className="px-0">
             <div className="table-container">
-              <Table>
+              {/* Same layout as Providers (PH-UI-13). */}
+              <Table className="admin-marketplace-table">
+                <colgroup>
+                  <col />
+                  <col />
+                  <col className="admin-marketplace-col-narrow" />
+                  <col className="admin-marketplace-col-narrow" />
+                  <col className="admin-marketplace-col-status" />
+                  <col className="admin-marketplace-col-actions" />
+                </colgroup>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Service</TableHead>
@@ -505,10 +523,10 @@ export default function AdminMarketplacePage() {
                   {services.map((s) => (
                     <TableRow key={s.id}>
                       <TableCell>
-                        <div className="font-semibold">{s.title}</div>
-                        <div className="text-xs text-tertiary">{s.billingLabel}</div>
+                        <div className="truncate font-semibold" title={s.title}>{s.title}</div>
+                        <div className="text-xs text-tertiary truncate">{s.billingLabel}</div>
                       </TableCell>
-                      <TableCell>{s.providerName}</TableCell>
+                      <TableCell className="truncate" title={s.providerName}>{s.providerName}</TableCell>
                       <TableCell className="font-mono">{formatMarketplacePriceInr(s.priceInr)}</TableCell>
                       <TableCell>
                         {[s.availableToCollege ? 'College' : null, s.availableToEmployer ? 'Employer' : null]
@@ -518,12 +536,12 @@ export default function AdminMarketplacePage() {
                       <TableCell>
                         <StatusBadge tone={s.published ? 'green' : 'gray'}>{s.published ? 'Published' : 'Draft'}</StatusBadge>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <Button type="button" variant="ghost" size="sm" onClick={() => editService(s)}>
-                          Edit
+                      <TableCell className="text-right">
+                        <Button type="button" variant="ghost" size="icon-sm" onClick={() => editService(s)} aria-label={`Edit ${s.title}`} title="Edit">
+                          <Pencil />
                         </Button>
-                        <Button type="button" variant="destructive" size="sm" onClick={() => deleteService(s.id)}>
-                          Delete
+                        <Button type="button" variant="ghost" size="icon-sm" className="text-destructive" onClick={() => deleteService(s.id)} aria-label={`Delete ${s.title}`} title="Delete">
+                          <Trash2 />
                         </Button>
                       </TableCell>
                     </TableRow>

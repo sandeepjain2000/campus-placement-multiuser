@@ -215,27 +215,41 @@ export default function AdminEmailLogsPage() {
             No email logs match your filters.
           </p>
         ) : (
-            <Table>
-              <TableHeader><TableRow>{['When','Context','Recipient (login)','Original → Final','Subject','Status','Actions'].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
+            /* PH-UI-11: fixed layout — long emails / subjects end in "…" (full text on hover), Actions stays in the card. */
+            <Table className="admin-email-logs-table">
+              <colgroup>
+                <col className="admin-email-logs-col-when" />
+                <col className="admin-email-logs-col-context" />
+                <col />
+                <col />
+                <col />
+                <col className="admin-email-logs-col-status" />
+                <col className="admin-email-logs-col-actions" />
+              </colgroup>
+              <TableHeader><TableRow>{['When','Context','Recipient (login)','Original → Final','Subject','Status','Actions'].map((label) => <TableHead key={label} className={label === 'Actions' ? 'text-right' : undefined}>{label}</TableHead>)}</TableRow></TableHeader>
               <TableBody>
-                {logs.map((row) => (
+                {logs.map((row) => {
+                  const recipient = row.recipient_login_email || row.original_to || '—';
+                  const recipientMeta = row.recipient_name
+                    ? `${row.recipient_name}${row.recipient_role ? ` · ${row.recipient_role}` : ''}`
+                    : '';
+                  return (
                   <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap text-sm">{formatDateTime(row.created_at)}</TableCell>
-                    <TableCell className="text-sm font-semibold">{row.context || '—'}</TableCell>
+                    <TableCell className="text-sm">{formatDateTime(row.created_at)}</TableCell>
+                    <TableCell className="truncate text-sm font-semibold" title={row.context || ''}>{row.context || '—'}</TableCell>
                     <TableCell className="font-mono text-sm">
-                      {row.recipient_login_email || row.original_to || '—'}
-                      {row.recipient_name ? (
-                        <div className="text-muted-foreground font-sans text-xs">
-                          {row.recipient_name}
-                          {row.recipient_role ? ` · ${row.recipient_role}` : ''}
+                      <div className="truncate" title={recipient}>{recipient}</div>
+                      {recipientMeta ? (
+                        <div className="text-muted-foreground truncate font-sans text-xs" title={recipientMeta}>
+                          {recipientMeta}
                         </div>
                       ) : null}
                     </TableCell>
-                    <TableCell className="max-w-56 font-mono text-sm">
-                      <span title={row.original_to || ''}>{row.original_to || '—'}</span>
-                      <div className="text-muted-foreground text-xs">→ {row.resolved_to || '—'}</div>
+                    <TableCell className="font-mono text-sm">
+                      <div className="truncate" title={row.original_to || ''}>{row.original_to || '—'}</div>
+                      <div className="text-muted-foreground truncate text-xs" title={row.resolved_to || ''}>→ {row.resolved_to || '—'}</div>
                     </TableCell>
-                    <TableCell className="max-w-72 truncate text-sm">
+                    <TableCell className="truncate text-sm" title={row.subject_truncated || ''}>
                       {row.subject_truncated || '—'}
                     </TableCell>
                     <TableCell>
@@ -243,7 +257,7 @@ export default function AdminEmailLogsPage() {
                         {(row.status || 'unknown').toUpperCase()}
                       </StatusBadge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right">
                       <Button
                         type="button"
                         variant="ghost" size="icon"
@@ -254,7 +268,8 @@ export default function AdminEmailLogsPage() {
                       </Button>
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
         )}

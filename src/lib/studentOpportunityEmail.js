@@ -30,7 +30,7 @@ function payLine(row, kind) {
     Number(row.salaryMax) !== Number(row.salaryMin)
       ? `${min} – ${formatCurrency(row.salaryMax)}`
       : min;
-  const suffix = kind === 'job' ? '/mo' : '/mo';
+  const suffix = kind === 'job' ? '/yr' : '/mo';
   return `Compensation: ${range} ${suffix}`;
 }
 

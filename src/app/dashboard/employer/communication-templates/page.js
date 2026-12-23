@@ -152,7 +152,7 @@ export default function EmployerCommunicationTemplatesPage() {
       {loading ? (
         <Card><CardContent className="text-muted-foreground py-16 text-center">Loading templates…</CardContent></Card>
       ) : catalog.length === 0 ? (
-        <Card className="border-dashed">
+        <Card className="border-border border border-dashed ring-0">
           <CardContent className="text-muted-foreground py-12 text-center text-sm">
             No editable templates are configured. Ask your administrator to apply database migration{' '}
             <code className="text-xs">058_email_template_overrides.sql</code>.

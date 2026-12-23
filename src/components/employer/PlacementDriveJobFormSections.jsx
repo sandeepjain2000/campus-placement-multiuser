@@ -6,6 +6,7 @@ import ValidatedNumberInput from '@/components/form/ValidatedNumberInput';
 import CurrencyAmountInput from '@/components/form/CurrencyAmountInput';
 import { FIELD_IDS } from '@/lib/inputConstraints';
 import { PLACEMENT_DRIVE_JOB_TYPE_LABELS } from '@/lib/placementDriveJobFields';
+import { getInternshipBatchYearBounds } from '@/lib/internshipPostingMeta';
 import EligibilityGroupPicker from '@/components/employer/EligibilityGroupPicker';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,7 @@ export default function PlacementDriveJobFormSections({
     onFieldEdit?.(key);
     setForm((p) => ({ ...p, [key]: value }));
   };
+  const batchYearBounds = getInternshipBatchYearBounds();
 
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full gap-4">
@@ -165,18 +167,22 @@ export default function PlacementDriveJobFormSections({
             <DriveFieldError message={errors.maxBacklogs} />
           </Field>
           <Field className="gap-2" id="drive-field-batchYear" data-invalid={errors.batchYear ? true : undefined}>
-            <FieldLabel htmlFor="drive-batch-year">Batch year</FieldLabel>
+            <FieldLabel htmlFor="drive-batch-year">Graduating batch (pass-out year)</FieldLabel>
             <Input
               id="drive-batch-year"
               type="number"
-              min="2000"
-              max="2100"
+              min={batchYearBounds.min}
+              max={batchYearBounds.max}
               step="1"
-              placeholder="e.g. 2026"
+              placeholder={`e.g. ${batchYearBounds.min}`}
               value={form.batchYear}
               aria-invalid={errors.batchYear ? true : undefined}
+              aria-describedby="drive-batch-year-hint"
               onChange={(e) => setField('batchYear', e.target.value)}
             />
+            <FieldDescription id="drive-batch-year-hint">
+              Optional. The year students finish their degree ({batchYearBounds.min}–{batchYearBounds.max}).
+            </FieldDescription>
             <DriveFieldError message={errors.batchYear} />
           </Field>
           <Field className="gap-2" id="drive-field-minTenthPct" data-invalid={errors.minTenthPct ? true : undefined}>

@@ -14,6 +14,7 @@ import {
   normalizeOrganizationName,
 } from '@/lib/organizationNames';
 import { assertEmailAvailable, formatEmailInUseMessage } from '@/lib/userEmail';
+import { lockRegistrationIdentity } from '@/lib/registrationLocks';
 import { slugify } from '@/lib/utils';
 import { getPasswordValidationError, validateEmail, validatePersonName } from '@/lib/validators';
 import { SP_ACTIVE_ON } from '@/lib/studentProfileActive';
@@ -141,6 +142,7 @@ async function __platform_POST(request) {
     const surfaceToken = generateSurfaceToken();
 
     const created = await transaction(async (client) => {
+      await lockRegistrationIdentity(client, { email: adminEmail, collegeName });
       try {
         await assertEmailAvailable(client, adminEmail);
       } catch (e) {

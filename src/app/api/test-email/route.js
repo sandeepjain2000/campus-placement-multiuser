@@ -9,10 +9,10 @@ export async function GET() {
   try {
     await sendEmail({
       to: 'sandeepjain200019@gmail.com',
-      subject: 'ZeptoMail Test from PlacementHub',
+      subject: 'Email Test from PlacementHub',
       html: `
         <h2>Congratulations!</h2>
-        <p>Your ZeptoMail integration with PlacementHub is working successfully.</p>
+        <p>Email delivery from PlacementHub is working successfully.</p>
       `,
     });
 

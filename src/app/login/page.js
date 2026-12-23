@@ -633,8 +633,7 @@ function LoginPageInner() {
                 {showCredentials && (
                   <div className="border-border overflow-hidden rounded-lg border">
                     <div className="bg-muted text-muted-foreground flex flex-wrap items-center gap-1.5 border-b px-3.5 py-2 text-xs">
-                      Same layout as <strong className="text-foreground">View all system accounts</strong> — password:{' '}
-                      <code className="bg-background text-foreground rounded px-1.5 py-0.5 font-bold">{DEMO_SEED_PASSWORD}</code>
+                      Same layout as <strong className="text-foreground">View all system accounts</strong>
                     </div>
 
                     <div className="bg-card p-3">

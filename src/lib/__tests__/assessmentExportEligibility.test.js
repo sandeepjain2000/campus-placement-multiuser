@@ -10,7 +10,8 @@ describe('getAssessmentExportBlockReason', () => {
     cgpa: 8,
     branch: 'CSE',
     department: 'Computer Science',
-    batchYear: 2025,
+    batchYear: 2021,
+    graduationYear: 2025,
     backlogsActive: 0,
     hasResume: true,
     isPlacementLocked: false,
@@ -34,5 +35,11 @@ describe('getAssessmentExportBlockReason', () => {
 
   it('blocks low CGPA', () => {
     expect(getAssessmentExportBlockReason(posting, { ...eligible, cgpa: 6 })).toMatch(/below the minimum/i);
+  });
+
+  it('matches the posting batch to the pass-out year, not the admission year', () => {
+    expect(getAssessmentExportBlockReason(posting, { ...eligible, batchYear: 2025, graduationYear: 2029 })).toMatch(
+      /graduating in 2025/,
+    );
   });
 });

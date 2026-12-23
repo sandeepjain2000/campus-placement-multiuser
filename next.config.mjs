@@ -15,6 +15,17 @@ const gitShort =
 
 const isProd = process.env.NODE_ENV === 'production';
 
+/** Files the CV text-extraction child process needs at runtime (the file tracer cannot see them). */
+const CV_EXTRACTION_TRACE_FILES = [
+  './src/lib/resumeReview/extractChild.mjs',
+  './node_modules/pdf-parse/**/*',
+  './node_modules/pdfjs-dist/**/*',
+  './node_modules/@napi-rs/canvas/**/*',
+  './node_modules/@napi-rs/canvas-linux-x64-gnu/**/*',
+  './node_modules/mammoth/**/*',
+  './node_modules/{@xmldom/xmldom,argparse,base64-js,bluebird,core-util-is,dingbat-to-unicode,duck,immediate,inherits,isarray,jszip,lie,lop,option,pako,path-is-absolute,process-nextick-args,readable-stream,safe-buffer,setimmediate,string_decoder,underscore,util-deprecate,xmlbuilder}/**/*',
+];
+
 /**
  * Canonical app origin for CORS (overrides Vercel’s default ACAO:* on static assets).
  * Prefer explicit public URL; fall back to Vercel production / deployment host.
@@ -87,6 +98,14 @@ const nextConfig = {
   // Helps dev/SSR reliably resolve `next-auth` subpath exports (`next-auth/react`).
   transpilePackages: ['next-auth'],
   serverExternalPackages: ['pdf-parse', 'mammoth', 'pg', 'pg-connection-string'],
+  // AI Resume Strength Review only (approved 2026-12-15): the route starts CV text extraction in a child
+  // process by file path, so the file tracer cannot see the child script or the parser packages. This
+  // key applies to that one route and changes no other route's packaging.
+  // Suggest Skills (PH-SEC-02 fix) uses the same extractor, so its route gets the same files.
+  outputFileTracingIncludes: {
+    '/api/student/cv-review/\\[cvId\\]': CV_EXTRACTION_TRACE_FILES,
+    '/api/student/profile/suggest-skills': CV_EXTRACTION_TRACE_FILES,
+  },
   async redirects() {
     return [
       {

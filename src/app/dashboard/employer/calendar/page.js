@@ -307,7 +307,7 @@ export default function EmployerCalendarPage() {
       {!isLoading && !error && view === 'list' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
           {eventsByMonth.length === 0 ? (
-            <Card className="border-dashed">
+            <Card className="border-border border border-dashed ring-0">
               <CardContent className="flex flex-col items-center py-16 text-center">
               <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'var(--primary-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary-600)' }}>
                 <CalendarIcon size={32} />

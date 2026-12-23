@@ -380,7 +380,7 @@ export default function RegisterPage() {
               >
                 <strong style={{ color: 'var(--text-primary)' }}>Students:</strong> self-registration is not used.
                 Your college uploads the master student list and PlacementHub emails your login address when your account
-                is ready. Use the password in that email (sandbox demo: <code>Admin@123</code>).
+                is ready. Use the password in that email.
                 {' '}
                 <Link href="/login" style={{ color: 'var(--primary-600)', fontWeight: 600 }}>
                   Sign in

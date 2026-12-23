@@ -37,8 +37,10 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <body suppressHydrationWarning>
+        {/* PH-UI-30: browsers hide the nonce attribute after parsing, so React sees nonce="" on hydration. */}
         <script
           nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: themeInitScript }}
         />
         {/* Base UI must not inject inline <style> (CSP blocks it); its CSS is in component-styles.css. */}

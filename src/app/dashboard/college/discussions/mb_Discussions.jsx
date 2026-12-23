@@ -123,7 +123,7 @@ export default function mb_Discussions() {
             {[1, 2, 3].map(i => <div key={i} className="skeleton h-20 rounded-xl" />)}
           </div>
         ) : visibleThreads.length === 0 ? (
-          <Card className="border-dashed"><CardContent className="text-muted-foreground flex flex-col items-center gap-3 py-12 text-center"><MessageSquare className="size-8 opacity-40" /><div className="font-medium">No discussions found</div></CardContent></Card>
+          <Card className="border-border border border-dashed ring-0"><CardContent className="text-muted-foreground flex flex-col items-center gap-3 py-12 text-center"><MessageSquare className="size-8 opacity-40" /><div className="font-medium">No discussions found</div></CardContent></Card>
         ) : (
           <div className="flex flex-col gap-2">
             {visibleThreads.map((t) => (

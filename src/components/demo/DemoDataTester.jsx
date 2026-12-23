@@ -10,7 +10,6 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
-import { SANDBOX_DEFAULT_PASSWORD } from '@/lib/sandboxCredentials';
 import {
   DEMO_ACTION_GROUPS,
   DEMO_FLAT_ACTIONS,
@@ -267,7 +266,7 @@ export default function DemoDataTester({
   const downloadPayload = useMemo(
     () => ({
       generatedAt: new Date().toISOString(),
-      sandboxPassword: SANDBOX_DEFAULT_PASSWORD,
+      // Each created account in `runs` carries its own `password` (from the server's SANDBOX_DEFAULT_PASSWORD).
       runs,
     }),
     [runs],
@@ -297,14 +296,14 @@ export default function DemoDataTester({
             </h1>
             {!compactHeader ? (
               <p>
-                Live API seeding for QA. Password <code>{SANDBOX_DEFAULT_PASSWORD}</code> · emails{' '}
+                Live API seeding for QA. Password shown with each created account in the results · emails{' '}
                 <code>@placementhub.test</code>. Download JSON from results for handoff notes. Use it to seed and reset
                 sandbox-only data so college, employer, and student screens can be exercised end-to-end before a demo or
                 regression pass.
               </p>
             ) : (
               <p>
-                Seed demo data or purge test records. Password <code>{SANDBOX_DEFAULT_PASSWORD}</code> ·{' '}
+                Seed demo data or purge test records. Password shown with each created account ·{' '}
                 <code>@placementhub.test</code>
               </p>
             )}

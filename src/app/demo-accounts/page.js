@@ -2,7 +2,6 @@ import { query } from '@/lib/db';
 import Link from 'next/link';
 import DemoAccountLoginLink from '@/components/auth/DemoAccountLoginLink';
 import { ArrowLeft, GraduationCap, Building2, School, Award, ClipboardList } from 'lucide-react';
-import { DEMO_SEED_PASSWORD } from '@/lib/demoLogins';
 import { demoAccountLine1, demoAccountRowStyles } from '@/lib/demoAccountDisplay';
 import { writePlatformErrorLog } from '@/lib/platformErrorLog';
 
@@ -161,11 +160,6 @@ export default async function DemoAccountsPage() {
             color: 'var(--text-secondary)',
           }}
         >
-          <strong>Password:</strong>{' '}
-          <code style={{ background: 'var(--bg-secondary)', padding: '0.15rem 0.4rem', borderRadius: 4, fontWeight: 700, color: 'var(--text-primary)' }}>
-            {DEMO_SEED_PASSWORD}
-          </code>
-          <span style={{ margin: '0 0.75rem' }}>·</span>
           <span>
             {users.length} accounts ({activeCount} active
             {inactiveCount ? `, ${inactiveCount} inactive` : ''})

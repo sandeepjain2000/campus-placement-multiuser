@@ -13,6 +13,7 @@ describe('getRoleDisplayName', () => {
 
   it('keeps other role labels unchanged', () => {
     expect(getRoleDisplayName('employer')).toBe('Employer');
-    expect(getRoleDisplayName('super_admin')).toBe('Super Admin');
+    // Renamed from "Super Admin" on 2026-07-18 (7cae044); matches demoAccountDisplay and "Platform Administration".
+    expect(getRoleDisplayName('super_admin')).toBe('Platform Admin');
   });
 });

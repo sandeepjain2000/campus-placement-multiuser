@@ -50,7 +50,7 @@ export default function PublicJobPage({ params }) {
           Number(job.salaryMax) !== Number(job.salaryMin)
             ? ` – ${formatCurrency(job.salaryMax)}`
             : ''
-        } /mo`
+        } /yr`
       : 'Not listed';
 
   return (

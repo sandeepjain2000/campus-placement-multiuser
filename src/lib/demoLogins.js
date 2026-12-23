@@ -1,6 +1,11 @@
 /** Seed / demo accounts for try-the-app flows (password is set in your DB seed). */
-/** Same as `db/seed.sql` default for seeded users — only used to prefill the login form for these accounts. */
-export const DEMO_SEED_PASSWORD = 'Admin@123';
+/**
+ * Password of the seeded demo accounts — only used to prefill the login form for these accounts.
+ * Not stored in source: set NEXT_PUBLIC_DEMO_LOGIN_PASSWORD in `.env.local` (local) and in Vercel env
+ * (`.env.vercel.production.local` → push-vercel-env.ps1). NEXT_PUBLIC_ because the login page fills it in the browser;
+ * Next.js inlines it at build time. Blank when unset (demo prefill then leaves the password empty).
+ */
+export const DEMO_SEED_PASSWORD = process.env.NEXT_PUBLIC_DEMO_LOGIN_PASSWORD || '';
 
 export const DEMO_LOGINS = [
   // Students

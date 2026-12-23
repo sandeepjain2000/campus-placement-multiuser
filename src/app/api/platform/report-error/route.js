@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import {
   getRequestIp,
+  redactUrlForLog,
   sanitizePayloadForLog,
   writePlatformErrorLog,
   formatErrorReference,
@@ -74,7 +75,7 @@ async function __platform_POST(request) {
       details: {
         source: 'client_report',
         actorEmail: session.user.email || null,
-        route: body.route ? String(body.route).slice(0, 500) : null,
+        route: body.route ? redactUrlForLog(String(body.route).slice(0, 500)) : null,
         systemErrorCode: errorCode,
         clientDetails: sanitizePayloadForLog(body.details),
       },

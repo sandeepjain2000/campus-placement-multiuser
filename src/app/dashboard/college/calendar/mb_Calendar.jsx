@@ -244,7 +244,7 @@ export default function mb_Calendar() {
             <div className="skeleton" style={{ height: 60, borderRadius: '8px' }} />
           </div>
         ) : selectedDayEvents.length === 0 ? (
-          <Card className="border-dashed">
+          <Card className="border-border border border-dashed ring-0">
             <CardContent className="flex flex-col items-center py-8 text-center">
               <CalendarIcon className="text-muted-foreground mb-2" aria-hidden />
               <p className="text-muted-foreground">No events scheduled for this day</p>

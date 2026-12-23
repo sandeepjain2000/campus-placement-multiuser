@@ -87,6 +87,7 @@ const FIELD_CODE_MAP = {
   'student.semester': 'STU-SEM',
   'student.placementStatus': 'STU-JOB',
   'student.internshipStatus': 'STU-INT',
+  'student.gender': 'STU-GENDER',
   'student.photo': 'STU-PHOTO',
   'student.linkedin': 'STU-LI',
   'student.github': 'STU-GH',

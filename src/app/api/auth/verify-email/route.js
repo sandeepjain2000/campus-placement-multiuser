@@ -1,6 +1,8 @@
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { SETUP_PENDING_HASH } from '@/lib/collegeOnboarding';
+import { COLLEGE_SETUP_PATH } from '@/lib/email/sendVerification';
 
 function redirect(request, path) {
   const origin =
@@ -19,15 +21,20 @@ async function __platform_GET(request) {
 
   try {
     const found = await query(
-      `SELECT id, role, is_active, email_verification_expires_at
+      `SELECT id, role, is_active, email_verification_expires_at,
+              (password_hash = $2) AS setup_pending
        FROM users
        WHERE email_verification_token = $1`,
-      [token.trim()]
+      [token.trim(), SETUP_PENDING_HASH]
     );
     if (!found.rows.length) {
       return redirect(request, '/login?verify=invalid');
     }
     const row = found.rows[0];
+    // Accounts created on a college's behalf verify only by completing setup (password + details).
+    if (row.setup_pending) {
+      return redirect(request, `${COLLEGE_SETUP_PATH}?token=${encodeURIComponent(token.trim())}`);
+    }
     const exp = row.email_verification_expires_at ? new Date(row.email_verification_expires_at) : null;
     if (exp && Number.isFinite(exp.getTime()) && exp.getTime() < Date.now()) {
       return redirect(request, '/login?verify=expired');

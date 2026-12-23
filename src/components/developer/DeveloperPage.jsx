@@ -499,7 +499,7 @@ export default function DeveloperPage() {
         <Section id="demo-apis" title="Demo APIs &amp; cleanup" tone="danger" wide>
           <p className="dev-notes-detail" style={{ marginTop: 0 }}>
             Seed sandbox data, restore tie-ups, soft-delete test rows, or bulk-delete jobs and internships. Password{' '}
-            <code className="dev-notes-inline-code">Admin@123</code> · demo users{' '}
+            shown with each created account · demo users{' '}
             <code className="dev-notes-inline-code">@placementhub.test</code>. Full-page copy also at{' '}
             <Link href="/data-entry">/data-entry</Link>.
           </p>

@@ -155,7 +155,8 @@ export default function MarketplaceBuyerPage({ audienceLabel = 'your organizatio
           <CardTitle>Catalog</CardTitle>
         </CardHeader>
         <CardContent className="px-0">
-          <Table>
+          {/* PH-UI-15: on phones each service becomes a stacked card, so Notes and the button stay on screen. */}
+          <Table className="data-table-mobile-cards">
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableHead className="text-muted-foreground h-12 pl-4">Service</TableHead>
@@ -178,26 +179,26 @@ export default function MarketplaceBuyerPage({ audienceLabel = 'your organizatio
               ) : null}
               {displayServices.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell className="max-w-md whitespace-normal pl-4 align-top">
+                  <TableCell className="max-w-md whitespace-normal pl-4 align-top" data-label="Service">
                     <div className="text-foreground font-medium">{s.title}</div>
                     {s.description ? (
                       <div className="text-muted-foreground mt-1 text-sm leading-snug">{s.description}</div>
                     ) : null}
                   </TableCell>
-                  <TableCell className="max-w-xs whitespace-normal align-top">
+                  <TableCell className="max-w-xs whitespace-normal align-top" data-label="Provider">
                     <div className="font-medium">{s.providerName}</div>
                     {s.providerTagline ? (
                       <div className="text-muted-foreground mt-0.5 text-xs">{s.providerTagline}</div>
                     ) : null}
                   </TableCell>
-                  <TableCell className="align-top">{s.providerCategoryLabel}</TableCell>
-                  <TableCell className="align-top">
+                  <TableCell className="align-top" data-label="Category">{s.providerCategoryLabel}</TableCell>
+                  <TableCell className="align-top" data-label="Price">
                     <div className="font-mono font-medium">{s.priceLabel}</div>
                     <div className="text-muted-foreground text-xs">{s.billingLabel}</div>
                   </TableCell>
-                  <TableCell className="align-top">
+                  <TableCell className="align-top" data-label="Notes">
                     <Input
-                      className="min-w-[10rem]"
+                      className="w-full sm:min-w-[10rem]"
                       placeholder="Optional note"
                       value={notesByService[s.id] || ''}
                       onChange={(e) =>
@@ -205,7 +206,7 @@ export default function MarketplaceBuyerPage({ audienceLabel = 'your organizatio
                       }
                     />
                   </TableCell>
-                  <TableCell className="pr-4 align-top text-right">
+                  <TableCell className="pr-4 align-top text-right" data-label="Actions">
                     <Button
                       type="button"
                       size="sm"

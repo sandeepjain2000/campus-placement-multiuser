@@ -1883,6 +1883,34 @@ a.admin-entity-name-btn:hover {
   max-width: 0;
 }
 
+/* Super Admin email logs (PH-UI-11): fixed layout; Recipient, Original → Final and Subject share the spare width
+   and end in "…"; Actions stays inside the card. */
+.admin-email-logs-table {
+  table-layout: fixed;
+  width: 100%;
+}
+.admin-email-logs-table col.admin-email-logs-col-when { width: 10rem; }
+.admin-email-logs-table col.admin-email-logs-col-context { width: 9rem; }
+.admin-email-logs-table col.admin-email-logs-col-status { width: 7.5rem; }
+.admin-email-logs-table col.admin-email-logs-col-actions { width: 4rem; }
+.admin-email-logs-table td,
+.admin-email-logs-table th {
+  overflow: hidden;
+}
+
+/* Super Admin marketplace Providers / Services (PH-UI-13): long names end in "…"; Actions keeps its width. */
+.admin-marketplace-table {
+  table-layout: fixed;
+  width: 100%;
+}
+.admin-marketplace-table td,
+.admin-marketplace-table th {
+  overflow: hidden;
+}
+.admin-marketplace-table col.admin-marketplace-col-narrow { width: 6rem; }
+.admin-marketplace-table col.admin-marketplace-col-status { width: 6.5rem; }
+.admin-marketplace-table col.admin-marketplace-col-actions { width: 5.5rem; }
+
 /* Super Admin placement listings: name columns take spare width; Actions stays icon-sized. */
 .admin-placement-listings-table {
   table-layout: fixed;

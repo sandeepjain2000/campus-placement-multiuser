@@ -966,7 +966,7 @@ function DriveDetailsDialog({ drive, onClose }) {
                   {formatEligibleBranchesLabel(drive.eligible_branches ?? drive.eligibleBranches)}
                 </DetailField>
                 <DetailField label="Max backlogs">{drive.max_backlogs ?? drive.maxBacklogs ?? '—'}</DetailField>
-                <DetailField label="Batch year">{drive.batch_year ?? drive.batchYear ?? '—'}</DetailField>
+                <DetailField label="Graduating batch (pass-out year)">{drive.batch_year ?? drive.batchYear ?? '—'}</DetailField>
               </div>
               {formatEmployerMinCgpa(drive.min_cgpa ?? drive.minCgpa) === '—' ? (
                 <p className="text-muted-foreground mt-2 mb-0 text-xs">
