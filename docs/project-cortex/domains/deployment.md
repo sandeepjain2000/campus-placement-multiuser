@@ -17,7 +17,7 @@ AWS setup and every push since, and Vercel deploy rules.
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel working-tree deploy 2026-12-24 after migration 126 (`dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`), including Job Search Preferences, Certifications Entry, and college onboarding with the token unset. GitHub `main` is `86467ff` from the same working tree.
+Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel working-tree deploy 2026-12-24 after migration 126 (`dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`), including Job Search Preferences, Certifications Entry, and college onboarding with the token unset. GitHub `main` has the same working tree (product commit `86467ff`).
 
 ## UI-only AWS release (2026-12-23) — executed on AWS only
 
@@ -230,7 +230,7 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 ## Certifications Entry (2026-12-24) — shared database + Vercel only
 
 - **Schema:** migration `125_student_certifications.sql` applied to the shared Supabase database with `node scripts/db_exec_sql_file.js`. Preview before apply: table missing. After apply: table, seven CHECK constraints, student FK, and `(student_id, sort_order)` index present. Row count 0 after smoke restore. AWS was not touched.
-- **Deploy:** `deploy.bat` (`deploy.ps1`), account `lawcarelegal20-6778`, production READY `dpl_8hw9Se5zKgiLUKzXWhkm8i2MXzdN`, aliased to `https://campus-placement-omega.vercel.app`. Later the same day, search combobox and CSS font `@import` fix: `dpl_3LabRtVu3FdSgQALr2PLgcZ2Ac2S`. Later again, native form controls inherit the app font: `dpl_BUYtVrfjPEbAH6ENoPq38xuYGkg8`, same alias. Working-tree redeploy after migration 126: `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`. GitHub `main` `86467ff` now has that tree. No `.vercel` folder left.
+- **Deploy:** `deploy.bat` (`deploy.ps1`), account `lawcarelegal20-6778`, production READY `dpl_8hw9Se5zKgiLUKzXWhkm8i2MXzdN`, aliased to `https://campus-placement-omega.vercel.app`. Later the same day, search combobox and CSS font `@import` fix: `dpl_3LabRtVu3FdSgQALr2PLgcZ2Ac2S`. Later again, native form controls inherit the app font: `dpl_BUYtVrfjPEbAH6ENoPq38xuYGkg8`, same alias. Working-tree redeploy after migration 126: `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`. GitHub `main` now has that tree (product commit `86467ff`). No `.vercel` folder left.
 - **`.env.local` after deploy:** same 25 names; `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL` still present. Backup `.local-secrets/campus-placement-multiuser.env.local.bak-2026-12-24-pre-font-inherit-vercel`.
 - **Smoke:** `/` redirected to `/login` with the sign-in form. Five new APIs returned 401 signed out. Alias accounts alias1–alias5 covered employer, student, alumni, college admin and committee. SuperAdmin catalogue was not signed in (`QA_SUPER_ADMIN_EMAIL` unset). Core accounts were not used. A smoke save on alias2 was restored to zero certifications and the profile was re-verified.
 - **AWS: not done.** Needs the code pack and migration 125. A normal app rollback must leave `student_certifications` in place.
