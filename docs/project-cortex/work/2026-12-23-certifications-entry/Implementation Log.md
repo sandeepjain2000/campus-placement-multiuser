@@ -53,4 +53,4 @@
 
 - SuperAdmin catalogue screen still needs an authorised SuperAdmin test account.
 - Concurrent stale-save 409, export download, and catalogue edit were not exercised on Vercel.
-- AWS still needs migration 125 and a code pack. Not committed or pushed to GitHub.
+- AWS still needs migration 125 and a code pack. GitHub `main` `86467ff` has this work as of 2026-12-24.

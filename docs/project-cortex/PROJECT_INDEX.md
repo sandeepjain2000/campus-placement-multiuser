@@ -2,7 +2,7 @@
 
 Compact map for AI agents. **Not** a full README of the product. The product manual is `docs/product/placementhub-functionality.md`.
 
-**Last refresh:** 2026-12-24 (migration 126 applied; Vercel working-tree deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`; college onboarding on Vercel and still 503 `integration_disabled`; AWS unchanged).
+**Last refresh:** 2026-12-24 (migration 126 applied; Vercel working-tree deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`; GitHub `main` `86467ff`; college onboarding on Vercel and still 503 `integration_disabled`; AWS unchanged).
 
 After this file: open `FOLDER_STRUCTURE.md` to locate paths, then **one** `domains/*.md`, then live source.
 
@@ -73,8 +73,8 @@ flowchart LR
 | Local `npm run dev` → `http://localhost:3000` | Working tree | Shared Supabase from `.env.local` | Same database as Vercel |
 | Vercel `campus-placement-omega.vercel.app` | Working tree deployed with `deploy.bat` on 2026-12-24 (`dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`) after migration 126. Includes Job Search Preferences, Certifications Entry, and college onboarding with the token unset | Shared Supabase | Through **123** applied; **124** applied; **125** applied; **126** applied |
 | AWS `https://app.placementhub.online` (PM2 `placementhub`, port 3001) | `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23) | AWS RDS, shared server with InternSafar | Through **119** |
-| GitHub `main` | Split commits on top of cleaned `4b86861` (2026-12-23) | — | Owner-approved force-push replaced `b08bad6` |
-| Local `main` | Split commits on top of `4b86861` (2026-12-23, history purge of two secrets) | — | Matches GitHub `main` |
+| GitHub `main` | `86467ff` (2026-12-24) after the Vercel working-tree deploy. Includes Job Search Preferences, Certifications Entry, and college onboarding with the token unset | — | Earlier split commits on cleaned `4b86861` remain |
+| Local `main` | `86467ff` | — | Matches GitHub `main` |
 
 Local writes hit the same database Vercel uses. AWS is separate.
 
