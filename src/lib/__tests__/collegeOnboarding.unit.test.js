@@ -48,10 +48,15 @@ describe('setup-pending helpers', () => {
 
   test('contact names and phones are kept only when valid; nothing is invented', () => {
     expect(contactNameParts('  Asha   Rao Kulkarni ')).toEqual({ firstName: 'Asha', lastName: 'Rao Kulkarni' });
-    expect(contactNameParts('Principal')).toEqual({ firstName: 'Principal', lastName: '' });
+    expect(contactNameParts('Principal')).toEqual({ firstName: '', lastName: '' });
+    expect(contactNameParts('Office / TPO')).toEqual({ firstName: '', lastName: '' });
+    expect(contactNameParts('Head SCIE')).toEqual({ firstName: '', lastName: '' });
     expect(contactNameParts('')).toEqual({ firstName: '', lastName: '' });
     expect(contactNameParts('info@college.edu')).toEqual({ firstName: '', lastName: '' });
     expect(cleanPhone('+91 98765-43210')).toBe('+919876543210');
+    expect(cleanPhone('9876543210')).toBe('+919876543210');
+    expect(cleanPhone('919876543210')).toBe('+919876543210');
+    expect(cleanPhone('12345')).toBe('');
     expect(cleanPhone('call me')).toBe('');
     expect(cleanPhone(undefined)).toBe('');
   });
@@ -213,5 +218,21 @@ describe('completion route', () => {
     const shortPost = await POST(req({ token: 'abc', firstName: 'Asha', password: 'Str0ng!Passw0rd' }));
     expect(shortPost.status).toBe(400);
     expect((await short.json()).error).toBe((await shortPost.json()).error);
+  });
+
+  test('a designation is not accepted as a contact name', async () => {
+    const { POST } = require('@/app/api/registration/complete/route');
+    const res = await POST(new NextRequest('http://localhost/api/registration/complete', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        token: TOKEN,
+        contactName: 'Office / TPO',
+        password: 'Str0ng!Passw0rd',
+        confirmPassword: 'Str0ng!Passw0rd',
+      }),
+    }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/contact name/i);
   });
 });

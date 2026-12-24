@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -18,6 +18,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { formatDate, formatStatus } from '@/lib/utils';
+import { formatPreferenceList, workModeLabels } from '@/lib/studentJobPreferences';
 import { getDegreeTimelineWarning } from '@/lib/degreeTimeline';
 import CvViewDownloadButtons from '@/components/student/CvViewDownloadButtons';
 import StudentListAvatar from '@/components/student/StudentListAvatar';
@@ -33,11 +34,13 @@ import {
 } from '@/components/ui/dialog';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import StudentCertificationsReadOnly from '@/components/student/StudentCertificationsReadOnly';
 
 const PROFILE_TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'academics', label: 'Academics' },
   { id: 'experience', label: 'Experience' },
+  { id: 'certifications', label: 'Certifications' },
   { id: 'activities', label: 'Activities' },
 ];
 
@@ -247,6 +250,7 @@ export default function EmployerStudentProfileModal({
   onClose,
 }) {
   const [activeTab, setActiveTab] = useState('overview');
+  const [certState, setCertState] = useState({ loading: false, loadedFor: '', available: true, certifications: [], error: '' });
 
   const student = profileData?.student;
   const profile = student?.profile || {};
@@ -263,6 +267,42 @@ export default function EmployerStudentProfileModal({
   const skillItems = asList(student?.skillsDetailed).length
     ? student.skillsDetailed.map((s) => ({ name: s.name, proficiency: s.proficiency }))
     : asList(profile.skills).map((name) => ({ name }));
+
+  useEffect(() => {
+    if (!open) {
+      setActiveTab('overview');
+      setCertState({ loading: false, loadedFor: '', available: true, certifications: [], error: '' });
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const studentId = student?.id;
+    if (!open || activeTab !== 'certifications' || !studentId || certState.loadedFor === studentId) return undefined;
+    let cancelled = false;
+    setCertState((prev) => ({ ...prev, loading: true, error: '' }));
+    (async () => {
+      try {
+        const res = await fetch(`/api/employer/applications/student-certifications?studentId=${encodeURIComponent(studentId)}`, { cache: 'no-store' });
+        const json = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!res.ok) throw new Error(json.error || 'Could not load certifications.');
+        setCertState({
+          loading: false,
+          loadedFor: studentId,
+          available: json.available !== false,
+          certifications: Array.isArray(json.certifications) ? json.certifications : [],
+          error: '',
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setCertState({ loading: false, loadedFor: studentId, available: true, certifications: [], error: err.message || 'Could not load certifications.' });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, activeTab, student?.id, certState.loadedFor]);
 
   const degreeTimelineWarning = getDegreeTimelineWarning({
     batchYear: profile.batchYear,
@@ -409,7 +449,9 @@ export default function EmployerStudentProfileModal({
                   <InfoBlock label="College email" value={profile.collegeEmail} />
                   <InfoBlock label="Phone" value={phones[0]?.value || student.phone} />
                   <InfoBlock label="Roll number" value={student.rollNumber} mono />
-                  <InfoBlock label="Preferred locations" value={profile.preferredLocations} />
+                  <InfoBlock label="Preferred job titles" value={formatPreferenceList(profile.preferredJobTitles) || '—'} />
+                  <InfoBlock label="Preferred locations" value={formatPreferenceList(profile.preferredLocations) || '—'} />
+                  <InfoBlock label="Preferred work mode" value={workModeLabels(profile.preferredWorkModes).join(', ') || 'No preference'} />
                 </InfoGrid>
                 {(phones.length > 1 || emails.length || profileLinks.length) ? (
                   <div className="employer-student-profile-links">
@@ -429,9 +471,9 @@ export default function EmployerStudentProfileModal({
                         <LinkIcon size={13} /> {link.title || link.kind || 'Link'}
                       </a>
                     ))}
-                    {profile.preferredLocations ? (
+                    {formatPreferenceList(profile.preferredLocations) ? (
                       <span>
-                        <MapPin size={13} /> {profile.preferredLocations}
+                        <MapPin size={13} /> {formatPreferenceList(profile.preferredLocations)}
                       </span>
                     ) : null}
                   </div>
@@ -526,6 +568,24 @@ export default function EmployerStudentProfileModal({
                   <ActivityList items={otherWork} />
                 </ProfileSection>
               ) : null}
+            </TabsContent>
+
+            <TabsContent value="certifications" className="employer-student-profile-body mt-0 min-h-0 flex-1 overflow-y-auto">
+              <ProfileSection icon={Award} title="Certifications">
+                {certState.loading ? <p className="text-muted-foreground m-0 text-sm">Loading certifications…</p> : null}
+                {certState.error ? (
+                  <Alert variant="destructive">
+                    <AlertDescription>{certState.error}</AlertDescription>
+                  </Alert>
+                ) : null}
+                {!certState.loading && !certState.error && certState.available === false ? (
+                  <p className="text-muted-foreground m-0 text-sm">Certifications are not available yet.</p>
+                ) : null}
+                {!certState.loading && !certState.error && certState.available !== false && certState.loadedFor ? (
+                  <StudentCertificationsReadOnly certifications={certState.certifications} />
+                ) : null}
+                <p className="text-muted-foreground mt-3 mb-0 text-xs">Student-entered. Not independently verified.</p>
+              </ProfileSection>
             </TabsContent>
 
             <TabsContent value="activities" className="employer-student-profile-body mt-0 min-h-0 flex-1 overflow-y-auto">

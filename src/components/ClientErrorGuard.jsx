@@ -28,7 +28,14 @@ export default function ClientErrorGuard() {
           : typeof reason === 'string'
             ? reason
             : 'Unhandled promise rejection';
-      reportClientError(msg, { source: 'unhandledrejection' });
+      const reasonType = reason == null ? String(reason) : typeof reason;
+      reportClientError(msg, {
+        source: 'unhandledrejection',
+        reasonType,
+        reasonName: reason && typeof reason === 'object' ? reason.name || reason.constructor?.name || null : null,
+        reasonMessage: reason && typeof reason === 'object' ? reason.message || null : typeof reason === 'string' ? reason : null,
+        reasonText: String(reason).slice(0, 300),
+      });
       event.preventDefault?.();
     };
 

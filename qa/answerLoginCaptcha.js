@@ -32,6 +32,27 @@ async function answerLoginCaptcha(page) {
 
 const { assertNotCoreAccount } = require('./genuineAccounts');
 
+async function waitForLoginPageSettled(page) {
+  const emailField = loginForm(page).locator('#login-email').first();
+  await emailField.waitFor({ state: 'visible', timeout: 20_000 });
+  // `/login?email=` immediately client-replaces the query string. Typing during that
+  // replace can abort in-flight login requests.
+  await page
+    .waitForFunction(() => {
+      try {
+        return !new URL(window.location.href).searchParams.has('email');
+      } catch {
+        return true;
+      }
+    }, null, { timeout: 10_000 })
+    .catch(() => {});
+  await page
+    .getByText(/^What is \d+ \+ \d+\?$/)
+    .first()
+    .waitFor({ state: 'visible', timeout: 20_000 })
+    .catch(() => {});
+}
+
 /** Sign in on the site the caller already selected. Does not choose AWS or Vercel. */
 async function loginThroughUi(page, baseUrl, email, password) {
   assertNotCoreAccount(email);
@@ -40,9 +61,9 @@ async function loginThroughUi(page, baseUrl, email, password) {
     waitUntil: 'domcontentloaded',
     timeout: 60_000,
   });
+  await waitForLoginPageSettled(page);
   const emailField = loginForm(page).locator('#login-email').first();
   const passwordField = loginForm(page).locator('#login-password').first();
-  await emailField.waitFor({ state: 'visible', timeout: 20_000 });
   await emailField.click();
   const emailReady = await page
     .waitForFunction(() => {
@@ -79,4 +100,4 @@ async function loginThroughUi(page, baseUrl, email, password) {
   }
 }
 
-module.exports = { answerLoginCaptcha, loginThroughUi };
+module.exports = { answerLoginCaptcha, loginThroughUi, waitForLoginPageSettled };

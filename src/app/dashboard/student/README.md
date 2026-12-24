@@ -23,20 +23,20 @@ APIs: `src/app/api/student/*` (every handler checks `role === 'student'`). Share
 | | PPO | `internship-ppo/` | `/api/student/internship-ppo` |
 | Career Services | Mentor Connect | `mentorship-requests/` | `/api/student/mentorship-requests` |
 | | Clarifications | `clarifications/` | Official Q&A batches published by the college |
-| Profile & Documents | My Profile | `profile/` | `/api/student/profile`, `/api/student/profile/suggest-skills`, `/api/student/cv-list`, `/api/student/resume/view` |
+| Profile & Documents | My Profile | `profile/` | `/api/student/profile`, `/api/student/profile/preference-suggestions`, `/api/student/profile/suggest-skills`, `/api/student/certifications`, `/api/student/certification-catalogue`, `/api/student/cv-list`, `/api/student/resume/view` |
 | | My CVs (CV review lives here) | `my-cvs/` (`cvs/` renders the same `StudentMyCvsPage` component) | URLs built in `src/lib/studentCvApiPaths.js`: `/api/student/cvs`, `cv-upload`, `cv-replace`, `cv-view`, `cv-item`, `cv-list`, `cv-review` |
 | | Documents | `documents/` | `/api/student/documents`, `/api/student/documents/view` |
 
 Other folders: `calendar/` (placement calendar, `/api/student/calendar`), `discussions/` (`/api/discussions`), `reminders/` (upcoming drive deadlines, from `/api/student/drives`; alumni deadlines from `/api/student/program-opportunities?kind=job`), `jobs/` (campus jobs list from `/api/student/program-opportunities`; alumni are redirected from it to `/dashboard/alumni/jobs`), `__tests__/`.
 
-Menu items pointing at `#future-…` (Final Evaluation, Completion Certificate, Career Counselling, Mock Interviews, Announcements, Messages, Certificates) are planned, not built.
+Menu items pointing at `#future-…` (Final Evaluation, Completion Certificate, Career Counselling, Mock Interviews, Announcements, Messages) are planned, not built. Certifications are recorded on the My Profile Certifications tab; certificate files stay under Documents. Preferences stores job titles, locations, work modes, salary and relocation for display only; it does not filter browse or apply.
 
 ## Rules that are easy to break
 
 - **Apply gate.** Whether a student can apply is decided on the server (`getApplyBlockReason.js`, `studentApplyEligibility.js`, `cgpaEligibility.js`, `studentBatch.js`). The browser copy in `studentApplyMessages.js` only explains it. A posting's batch year is the year students **finish** the degree and is matched to the student's pass-out year, not admission year (PH-FN-04).
 - **Browse gate.** Unverified or incomplete profiles see `StudentBrowsePrerequisitePanel` instead of listings (`studentBrowseGate.js`).
 - **CV picker.** The apply dialog (`components/student/StudentCvApply.jsx`) shows a "Choose CV" radio group whenever the student has at least one active CV, with Default / Verified badges. Checked 2026-12-22: the code has no `name="apply-cv-picker"` attribute, even though an older workspace rule names one. Do not add tests that rely on that name without restoring it first.
-- **Job Tracker** is read-only except Resume / Discard on saved drafts (`student_application_drafts`, migration 120). Withdrawing stays in My Applications.
+- **Job Tracker** is read-only except Resume / Discard on saved drafts (`student_application_drafts`, migration 120). Withdrawing stays in My Applications. **Needs your action** opens the tab that has those rows.
 - **Application outcomes.** Employer Decline is shown as **Declined by the employer**. Employer Withdraw can be applied to again. A declined, expired or revoked offer closes a selected application. Alumni calendar, reminders, offers and interviews are limited to alumni jobs. `src/lib/applicationOutcome.js`, `src/lib/applicationOutcomeSync.js`.
 - **AI features** (opportunity search, CV review, skill suggestions) are off unless their env switches and a key are set, and each shows a one-time notice before the first external call. Details: `docs/project-cortex/domains/ai-opportunity-search.md` and `resume-strength-review.md`.
 - **College-controlled fields** (roll number, department, CGPA etc.) are read-only for the student (`studentCollegeControlledFields.js`).

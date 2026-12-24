@@ -262,7 +262,7 @@ export default function DocumentationHelpWidget({ fullDocHref = '/dashboard/help
                   PlacementHub help
                 </DialogTitle>
                 <DialogDescription className="mt-1">
-                  Screen <strong>{screenTag}</strong> · full help library + AI (like Cursor on docs/help)
+                  Screen <strong>{screenTag}</strong> · answers from the help library
                 </DialogDescription>
               </div>
               <Button

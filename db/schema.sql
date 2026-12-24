@@ -188,6 +188,8 @@ CREATE TABLE student_profiles (
     expected_salary_min DECIMAL(12,2),
     expected_salary_max DECIMAL(12,2),
     preferred_locations TEXT[],
+    preferred_job_titles TEXT[],
+    preferred_work_modes TEXT[],
     willing_to_relocate BOOLEAN DEFAULT true,
     placement_status VARCHAR(30) DEFAULT 'unplaced' CHECK (placement_status IN ('unplaced', 'placed', 'opted_out', 'higher_studies')),
     offers_count INTEGER DEFAULT 0,

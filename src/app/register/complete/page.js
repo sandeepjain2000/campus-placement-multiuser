@@ -16,7 +16,7 @@ export default function CompleteCollegeRegistrationPage() {
   const [token, setToken] = useState('');
   const [setup, setSetup] = useState(null);
   const [checking, setChecking] = useState(true);
-  const [form, setForm] = useState({ firstName: '', lastName: '', city: '', state: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ contactName: '', password: '', confirmPassword: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -38,10 +38,7 @@ export default function CompleteCollegeRegistrationPage() {
         setSetup(data);
         setForm((f) => ({
           ...f,
-          firstName: data.firstName || '',
-          lastName: data.lastName || '',
-          city: data.city || '',
-          state: data.state || '',
+          contactName: data.contactName || [data.firstName, data.lastName].filter(Boolean).join(' '),
         }));
       })
       .catch(() => setError('Something went wrong. Please try again.'))
@@ -67,7 +64,7 @@ export default function CompleteCollegeRegistrationPage() {
       const res = await fetch('/api/registration/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, ...form }),
+        body: JSON.stringify({ token, contactName: form.contactName, password: form.password, confirmPassword: form.confirmPassword }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -95,8 +92,8 @@ export default function CompleteCollegeRegistrationPage() {
               <CardTitle className="mb-2 text-2xl font-semibold">Complete your registration</CardTitle>
               <CardDescription className="text-base">
                 {setup?.collegeName
-                  ? `Confirm your details and choose a password for ${setup.collegeName}.`
-                  : 'Confirm your details and choose a password.'}
+                  ? `Choose a password for ${setup.collegeName}.`
+                  : 'Choose a password to finish setting up this college account.'}
               </CardDescription>
             </div>
           </CardHeader>
@@ -113,24 +110,23 @@ export default function CompleteCollegeRegistrationPage() {
               <form onSubmit={handleSubmit} id="complete-registration-form">
                 <FieldGroup className="gap-4">
                   <Field className="gap-2">
+                    <FieldLabel htmlFor="complete-college">College</FieldLabel>
+                    <Input id="complete-college" value={setup.collegeName || ''} readOnly disabled />
+                  </Field>
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="complete-email">Email</FieldLabel>
                     <Input id="complete-email" type="email" value={setup.email} readOnly disabled />
                   </Field>
+                  {setup.phone ? (
+                    <Field className="gap-2">
+                      <FieldLabel htmlFor="complete-phone">Phone</FieldLabel>
+                      <Input id="complete-phone" value={setup.phone} readOnly disabled />
+                    </Field>
+                  ) : null}
                   <Field className="gap-2">
-                    <FieldLabel htmlFor="complete-first-name">First name</FieldLabel>
-                    <Input id="complete-first-name" value={form.firstName} onChange={update('firstName')} required autoComplete="given-name" />
-                  </Field>
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor="complete-last-name">Last name</FieldLabel>
-                    <Input id="complete-last-name" value={form.lastName} onChange={update('lastName')} autoComplete="family-name" />
-                  </Field>
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor="complete-city">City</FieldLabel>
-                    <Input id="complete-city" value={form.city} onChange={update('city')} autoComplete="address-level2" />
-                  </Field>
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor="complete-state">State</FieldLabel>
-                    <Input id="complete-state" value={form.state} onChange={update('state')} autoComplete="address-level1" />
+                    <FieldLabel htmlFor="complete-contact-name">Contact name</FieldLabel>
+                    <Input id="complete-contact-name" value={form.contactName} onChange={update('contactName')} autoComplete="name" />
+                    <FieldDescription>Optional. Leave blank if you do not have a contact name yet. You can add it later.</FieldDescription>
                   </Field>
                   <Field className="gap-2">
                     <FieldLabel htmlFor="complete-password">Password</FieldLabel>

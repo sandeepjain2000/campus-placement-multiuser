@@ -8,7 +8,7 @@ Playwright specs, guided (manual / voice) runners, workbook runners, QA accounts
 
 ```text
 qa/
-├── tests/                 Playwright specs (19), run by playwright.config.js (localhost:3000, 1 worker)
+├── tests/                 Playwright specs (20), run by playwright.config.js (localhost:3000, 1 worker)
 ├── runners/
 │   ├── guided/            run-guided.mjs, voice runner, playbook builder, db-log
 │   ├── use-cases/         run-use-case.mjs, run-all-use-cases.mjs (UC catalog in src/content/useCaseCatalog.js)
@@ -64,4 +64,5 @@ Voice setup: `pip install -r qa/data/requirements/requirements-voice.txt`. Full 
 - **Workbooks:** never regenerate the main or delta workbook (see `docs/test-cases/README.md`). Manual-only cases are reported as Not Run, not Pass.
 - **Reporting:** report results against the whole workbook (run / not run / manual-only), never a single runner's count as "all tests".
 - **Passwords** are read from `.env.local` at run time; never write them into a workbook, JSON result or doc.
+- **Sign-in helper:** `answerLoginCaptcha.js` `loginThroughUi` waits for the login page to finish the `?email=` replace and for the captcha question before filling the form. Do not open `/login` and then immediately open `/login?email=` in the same page.
 - Runners use the shared Supabase database, so anything they create is visible on Vercel. Clean up with the purge scripts only when the owner agrees.

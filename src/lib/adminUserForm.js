@@ -18,8 +18,24 @@ export const ADMIN_USER_ERRORS = Object.freeze({
   INVALID_PHONE: 'Enter a valid phone number, or leave it blank.',
   CANNOT_DEACTIVATE_SELF: 'You cannot deactivate your own account.',
   CANNOT_CHANGE_OWN_ROLE: 'You cannot change your own role.',
+  SETUP_PENDING: 'This college has not set its password yet, so it cannot be activated. Use Resend in Pending registrations.',
   NETWORK: 'We could not reach the server. Check your connection and try again.',
 });
+
+const KNOWN_ADMIN_USER_ERRORS = Object.values(ADMIN_USER_ERRORS);
+
+/**
+ * Keep a known Users-form message, including when the API appends a support reference.
+ * @param {unknown} raw
+ * @param {string} [fallback]
+ */
+export function friendlyAdminUserError(raw, fallback = ADMIN_USER_ERRORS.LOAD_FAILED) {
+  const msg = String(raw || '').trim();
+  if (!msg) return fallback;
+  if (KNOWN_ADMIN_USER_ERRORS.includes(msg)) return msg;
+  const known = KNOWN_ADMIN_USER_ERRORS.find((text) => msg.startsWith(`${text} [Ref:`));
+  return known ? msg : fallback;
+}
 
 /**
  * @param {{ firstName?: string; lastName?: string; phone?: string; role?: string; active?: boolean }} form

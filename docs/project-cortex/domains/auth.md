@@ -33,7 +33,8 @@ stateDiagram-v2
   StudentCreated --> SignedIn: welcome email, then sign-in
 ```
 
-- College and employer self-register at `/register` (`/api/auth/register`). The new tenant and user are created inactive. A verification email is sent.
+- College and employer self-register at `/register` (`/api/auth/register`). The new tenant and user are created inactive. A verification email is sent. Public college registration still requires first name, password, and college name; city and state stay optional on that form.
+- Automation-created college accounts (`src/lib/collegeOnboarding.js`) stay setup-pending until `/register/complete`. The integration create stores college name, email, a valid phone, and a real contact name only. Generic designations are not stored as names. The completion form shows those stored values, asks for an optional contact name plus password, and does not ask for city or state. A blank completion does not erase a stored name or phone. City and state can be added later in college settings. On Vercel 2026-12-24 with the integration token unset; a Phase 2-only AWS pack is prepared and not deployed.
 - After email verification, the account still cannot sign in until a super admin approves it.
 - Approval sets `users.is_active`; a DB trigger stamps `registration_approved_at` (migration 119).
 - Students are created by their college (Add Student or CSV) and receive a welcome email with a starting password. Since 2026-12-23 that starting password comes from `SANDBOX_DEFAULT_PASSWORD` (`src/lib/sandboxCredentials.js`); without it, new students are refused.

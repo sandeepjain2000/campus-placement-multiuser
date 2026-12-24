@@ -17,7 +17,7 @@ APIs: `src/app/api/college/*`. Many pages wrap their content in `components/mobi
 |---|---|---|---|
 | Overview | Dashboard | `overview/` | `CollegeOverviewView` → `/api/college/dashboard`, `/api/college/settings` |
 | | Getting Started | `getting-started/` | `GettingStartedPage` |
-| Students & Applications | Students (list, verify, CSV import, CV verification) | `students/` | `/api/college/students` (+ `bulk-upload`, `import-template`, `verify`) |
+| Students & Applications | Students (list, verify, CSV import, CV verification) | `students/` | `/api/college/students` (+ `bulk-upload`, `import-template`, `verify`). Student profile certifications: `/api/college/students/[id]/certifications`. Preference suggestions: `/api/college/students/preference-suggestions` |
 | | Add Student | `students/add` | `/api/college/students` (POST) — sends the student welcome email |
 | | Applications | `applications/` | `/api/college/applications` |
 | | Offers | `offers/` | `/api/college/offers` |
@@ -42,7 +42,7 @@ APIs: `src/app/api/college/*`. Many pages wrap their content in `components/mobi
 | | Feature Ideas | `feature-ideas/` | `/api/college/feature-ideas` |
 | Engagement | Calendar | `calendar/` | `/api/college/events`; ICS import `/api/college/calendar/import` (`ImportCollegeCalendarModal`), export button, clash banner (`calendarClashDetection.js`) |
 | | Events | `events/` | `/api/college/events` |
-| | Guest Faculty & Lectures | `guest-engagements/` | `/api/college/engagement-listings` |
+| | Guest Faculty & Lectures | `guest-engagements/` | `/api/college/engagement-listings`. **Location** on **Add guest engagement** is requested and not built yet (Known Gaps PH-FN-13). |
 | | Student Mentorship Requests | `mentorship-requests/` | `/api/college/mentorship-requests` (approve before employers see a post) |
 | Alumni | Alumni Jobs | `jobs/` | `/api/college/jobs` |
 | Insights | Reports | `reports/` | `CollegeReportsView` → `/api/college/reports` |

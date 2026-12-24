@@ -321,13 +321,13 @@ d('college onboarding on isolated Postgres', () => {
     const token = u.email_verification_token;
 
     const prefill = await json(await complete.GET(new NextRequest(`${BASE}/api/registration/complete?token=${token}`)));
-    expect(prefill.body).toEqual({ email, collegeName: 'BZ Test College One', firstName: 'Asha', lastName: 'Rao', city: '', state: '' });
+    expect(prefill.body).toEqual({ email, collegeName: 'BZ Test College One', contactName: 'Asha Rao', phone: '+919876543210', firstName: 'Asha', lastName: 'Rao', city: '', state: '' });
 
     const bad = await json(await complete.POST(req('/api/registration/complete', { method: 'POST', auth: null, body: { token, firstName: 'Asha', password: 'weak' } })));
     expect(bad.status).toBe(400);
 
     const submit = (pw) => complete.POST(req('/api/registration/complete', {
-      method: 'POST', auth: null, body: { token, firstName: 'Asha', lastName: 'Rao', city: 'Pune', state: 'Maharashtra', password: pw },
+      method: 'POST', auth: null, body: { token, contactName: 'Asha Rao', city: 'Pune', state: 'Maharashtra', password: pw },
     })).then(json);
     const [a, b] = await Promise.all([submit(PASSWORD), submit(`${PASSWORD}2`)]);
     expect([a.status, b.status].sort()).toEqual([200, 400]);
@@ -337,7 +337,8 @@ d('college onboarding on isolated Postgres', () => {
     expect(done).toMatchObject({ is_verified: true, is_active: false, email_verification_token: null });
     const winner = a.status === 200 ? PASSWORD : `${PASSWORD}2`;
     expect(await bcrypt.compare(winner, done.password_hash)).toBe(true);
-    expect(await count(`SELECT COUNT(*) n FROM tenants WHERE id = $1 AND city = 'Pune' AND state = 'Maharashtra'`, [done.tenant_id])).toBe(1);
+    expect(done).toMatchObject({ first_name: 'Asha', last_name: 'Rao', phone: '+919876543210' });
+    expect(await count(`SELECT COUNT(*) n FROM tenants WHERE id = $1 AND COALESCE(city, '') = '' AND COALESCE(state, '') = ''`, [done.tenant_id])).toBe(1);
 
     const reuse = await submit(PASSWORD);
     expect(reuse.status).toBe(400);
@@ -348,6 +349,39 @@ d('college onboarding on isolated Postgres', () => {
     const approve = await pending.POST(req('/api/admin/pending-registrations', { method: 'POST', auth: null, body: { userId: done.id, action: 'approve' } }));
     expect(approve.status).toBe(200);
     expect((await json(await getState(email))).body.state).toBe('active');
+    const active = await userRow(email);
+    expect(active.is_active).toBe(true);
+    expect(await bcrypt.compare(winner, active.password_hash)).toBe(true);
+  });
+
+  test('generic contact and a 10-digit phone: name stays blank, phone is kept, completion needs only a password', async () => {
+    const email = 'placementhubsupport+bzgeneric@gmail.com';
+    const res = await json(await create(email, 'BZ Generic Contact College', { contactName: 'Office / TPO', phone: '9876543210' }));
+    expect(res.status).toBe(201);
+    const pendingUser = await userRow(email);
+    expect(pendingUser).toMatchObject({ first_name: '', last_name: '', phone: '+919876543210' });
+
+    const prefill = await json(await complete.GET(new NextRequest(`${BASE}/api/registration/complete?token=${pendingUser.email_verification_token}`)));
+    expect(prefill.body).toMatchObject({ collegeName: 'BZ Generic Contact College', contactName: '', phone: '+919876543210', email });
+
+    const blank = await json(await complete.POST(req('/api/registration/complete', {
+      method: 'POST', auth: null, body: { token: pendingUser.email_verification_token, contactName: '', password: PASSWORD, confirmPassword: PASSWORD },
+    })));
+    expect(blank.status).toBe(200);
+    const done = await userRow(email);
+    expect(done).toMatchObject({ first_name: '', last_name: '', phone: '+919876543210', is_verified: true, is_active: false });
+    expect(await count(`SELECT COUNT(*) n FROM tenants WHERE id = $1 AND COALESCE(city, '') = '' AND COALESCE(state, '') = ''`, [done.tenant_id])).toBe(1);
+  });
+
+  test('blank completion does not erase a contact name already stored from the sheet', async () => {
+    const email = 'placementhubsupport+bzkeep@gmail.com';
+    await json(await create(email, 'BZ Keep Name College', { contactName: 'Meera Shah', phone: '+91 98765 43211' }));
+    const u = await userRow(email);
+    const res = await json(await complete.POST(req('/api/registration/complete', {
+      method: 'POST', auth: null, body: { token: u.email_verification_token, contactName: '', password: PASSWORD },
+    })));
+    expect(res.status).toBe(200);
+    expect(await userRow(email)).toMatchObject({ first_name: 'Meera', last_name: 'Shah', phone: '+919876543211' });
   });
 
   test('expired link: completion and integration resend refused; Super Admin resend replaces only the expired link', async () => {

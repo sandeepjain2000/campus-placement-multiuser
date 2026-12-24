@@ -71,6 +71,12 @@ export function collegeStudentToFormValues(student) {
     preferred_locations: Array.isArray(student.preferredLocations)
       ? [...student.preferredLocations]
       : [],
+    preferred_job_titles: Array.isArray(student.preferredJobTitles)
+      ? [...student.preferredJobTitles]
+      : [],
+    preferred_work_modes: Array.isArray(student.preferredWorkModes)
+      ? [...student.preferredWorkModes]
+      : [],
     willing_to_relocate: student.willingToRelocate !== false,
   };
 }

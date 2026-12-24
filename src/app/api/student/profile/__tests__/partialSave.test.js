@@ -38,6 +38,8 @@ function freshWorld() {
       expected_salary_min: null, // never set: the API shows 0
       expected_salary_max: null,
       preferred_locations: ['Pune'],
+      preferred_job_titles: ['Software Engineer'],
+      preferred_work_modes: ['hybrid'],
       willing_to_relocate: true,
       aux_profile: {
         phones: [{ label: 'Primary', value: '' }],
@@ -71,6 +73,18 @@ const mockClient = {
     const s = String(sql);
     mockWorld.writes.push(s.replace(/\s+/g, ' ').slice(0, 40));
     if (/SELECT id FROM student_profiles/.test(s)) return { rows: [{ id: STUDENT_ID }] };
+    if (/FOR UPDATE/.test(s)) {
+      return {
+        rows: [{
+          expected_salary_min: mockWorld.sp.expected_salary_min,
+          expected_salary_max: mockWorld.sp.expected_salary_max,
+          preferred_locations: mockWorld.sp.preferred_locations,
+          willing_to_relocate: mockWorld.sp.willing_to_relocate,
+          preferred_job_titles: mockWorld.sp.preferred_job_titles,
+          preferred_work_modes: mockWorld.sp.preferred_work_modes,
+        }],
+      };
+    }
     if (/UPDATE student_profiles SET/.test(s)) {
       const [department, branch, batch_year, graduation_year, tenth, twelfth, diploma, ba, bh, gender, bio, li, gh, pf, smin, smax, locs, reloc, aux] = params;
       Object.assign(mockWorld.sp, {
@@ -79,6 +93,10 @@ const mockClient = {
         github_url: gh, portfolio_url: pf, expected_salary_min: smin, expected_salary_max: smax,
         preferred_locations: locs, willing_to_relocate: reloc, aux_profile: JSON.parse(aux),
       });
+      if (params.length >= 22) {
+        mockWorld.sp.preferred_job_titles = params[20];
+        mockWorld.sp.preferred_work_modes = params[21];
+      }
       return { rows: [] };
     }
     if (/UPDATE users SET phone/.test(s)) {
@@ -165,7 +183,7 @@ describe('a section save changes only that section', () => {
   test('Contact leaves academics, bio, salary, locations, skills and projects unchanged; skills/projects not rewritten', async () => {
     const before = JSON.parse(JSON.stringify(mockWorld));
     await put(CONTACT('+919876543210'));
-    for (const k of ['tenth_percentage', 'twelfth_percentage', 'gender', 'bio', 'preferred_locations', 'willing_to_relocate', 'cgpa', 'batch_year']) {
+    for (const k of ['tenth_percentage', 'twelfth_percentage', 'gender', 'bio', 'preferred_locations', 'preferred_job_titles', 'preferred_work_modes', 'willing_to_relocate', 'cgpa', 'batch_year']) {
       expect([k, mockWorld.sp[k]]).toEqual([k, before.sp[k]]);
     }
     expect(mockWorld.skills).toEqual(before.skills);
@@ -209,6 +227,93 @@ describe('a section save changes only that section', () => {
     const r = await put({ cgpa: 9.9, bio: 'x' });
     expect(r.status).toBe(403);
     expect(mockWorld.writes).toEqual([]);
+  });
+
+  test('Contact save keeps a comma-containing location and stored titles', async () => {
+    mockWorld.sp.preferred_locations = ['Washington, D.C.', 'Remote'];
+    mockWorld.sp.preferred_job_titles = ['Finance Analyst'];
+    const r = await put(CONTACT('+919876543210'));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.preferred_locations).toEqual(['Washington, D.C.', 'Remote']);
+    expect(mockWorld.sp.preferred_job_titles).toEqual(['Finance Analyst']);
+    expect(r.body.profile.preferredLocations).toEqual(['Washington, D.C.', 'Remote']);
+  });
+
+  test('Preferences can save array locations, titles and work modes', async () => {
+    const r = await put({
+      expectedSalaryMin: 600000,
+      expectedSalaryMax: 900000,
+      preferredLocations: ['Washington, D.C.', 'India'],
+      preferredJobTitles: ['Finance Analyst', 'Business Analyst'],
+      preferredWorkModes: ['remote', 'hybrid'],
+      willingToRelocate: true,
+    });
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.preferred_locations).toEqual(['Washington, D.C.', 'India']);
+    expect(mockWorld.sp.preferred_job_titles).toEqual(['Finance Analyst', 'Business Analyst']);
+    expect(mockWorld.sp.preferred_work_modes).toEqual(['remote', 'hybrid']);
+  });
+
+  test('stale preference save is refused when the stored preferences changed', async () => {
+    mockWorld.sp.preferred_job_titles = ['College Title'];
+    const r = await put({
+      expectedSalaryMin: '',
+      expectedSalaryMax: '',
+      preferredLocations: ['Pune'],
+      preferredJobTitles: ['Student Title'],
+      preferredWorkModes: ['hybrid'],
+      willingToRelocate: true,
+      preferencesBaseline: {
+        expectedSalaryMin: '',
+        expectedSalaryMax: '',
+        preferredLocations: ['Pune'],
+        preferredJobTitles: ['Software Engineer'],
+        preferredWorkModes: ['hybrid'],
+        willingToRelocate: true,
+      },
+    });
+    expect(r.status).toBe(409);
+    expect(mockWorld.sp.preferred_job_titles).toEqual(['College Title']);
+  });
+
+  test('over-limit new titles are refused and stored titles stay', async () => {
+    const submitted = Array.from({ length: 11 }, (_, i) => `Role ${i + 1}`);
+    const r = await put({
+      expectedSalaryMin: '',
+      expectedSalaryMax: '',
+      preferredLocations: ['Pune'],
+      preferredJobTitles: submitted,
+      preferredWorkModes: ['hybrid'],
+      willingToRelocate: true,
+    });
+    expect(r.status).toBe(400);
+    expect(mockWorld.sp.preferred_job_titles).toEqual(['Software Engineer']);
+  });
+
+  test('legacy over-limit titles can be re-saved unchanged or reduced by one', async () => {
+    const stored = Array.from({ length: 11 }, (_, i) => `Role ${i + 1}`);
+    mockWorld.sp.preferred_job_titles = stored;
+    const keep = await put({
+      expectedSalaryMin: '',
+      expectedSalaryMax: '',
+      preferredLocations: ['Pune'],
+      preferredJobTitles: stored,
+      preferredWorkModes: ['hybrid'],
+      willingToRelocate: true,
+    });
+    expect(keep.status).toBe(200);
+    expect(mockWorld.sp.preferred_job_titles).toEqual(stored);
+    const reduced = stored.slice(0, 10);
+    const next = await put({
+      expectedSalaryMin: '',
+      expectedSalaryMax: '',
+      preferredLocations: ['Pune'],
+      preferredJobTitles: reduced,
+      preferredWorkModes: ['hybrid'],
+      willingToRelocate: true,
+    });
+    expect(next.status).toBe(200);
+    expect(mockWorld.sp.preferred_job_titles).toEqual(reduced);
   });
 
   test('unauthenticated → 401', async () => {

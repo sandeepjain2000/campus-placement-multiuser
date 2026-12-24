@@ -22,7 +22,9 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { formatStatus } from '@/lib/utils';
+import { formatPreferenceList, workModeLabels } from '@/lib/studentJobPreferences';
 import CollegeStudentCvsPanel from '@/components/college/CollegeStudentCvsPanel';
+import CollegeStudentCertificationsPanel from '@/components/college/CollegeStudentCertificationsPanel';
 import CvViewDownloadButtons from '@/components/student/CvViewDownloadButtons';
 import { appendCvDownloadParam } from '@/lib/studentCvApiPaths';
 import {
@@ -51,6 +53,7 @@ const PROFILE_SECTION_TABS = [
   { id: 'student-section-education', label: 'Education' },
   { id: 'student-section-skills', label: 'Skills' },
   { id: 'student-section-projects', label: 'Projects' },
+  { id: 'student-section-certifications', label: 'Certifications' },
   { id: 'student-section-documents', label: 'Documents' },
   { id: 'student-section-activities', label: 'Experience' },
 ];
@@ -328,14 +331,16 @@ export default function StudentProfileView({ student, onVerify, readOnly = false
               <InfoItem label="Phone" value={student.phone} />
               <InfoItem label="Gender" value={student.gender} />
               <InfoItem label="Category" value={student.diversityCategory} />
-              <InfoItem label="Preferred Locations" value={list(student.preferredLocations).join(', ')} />
+              <InfoItem label="Preferred job titles" value={formatPreferenceList(student.preferredJobTitles)} />
+              <InfoItem label="Preferred Locations" value={formatPreferenceList(student.preferredLocations)} />
+              <InfoItem label="Preferred work mode" value={workModeLabels(student.preferredWorkModes).join(', ') || 'No preference'} />
               <InfoItem label="Relocation" value={student.willingToRelocate ? 'Open to relocate' : 'Not open to relocate'} />
             </div>
             {student.bio && <p className="student-bio">{student.bio}</p>}
             <div className="student-link-row">
               {student.email && <span><Mail size={13} /> {student.email}</span>}
               {student.phone && <span><Phone size={13} /> {student.phone}</span>}
-              {list(student.preferredLocations).length > 0 && <span><MapPin size={13} /> {student.preferredLocations.join(', ')}</span>}
+              {list(student.preferredLocations).length > 0 && <span><MapPin size={13} /> {formatPreferenceList(student.preferredLocations)}</span>}
               {profileLinks.map((link) => (
                 <a key={link.value} href={link.value} target="_blank" rel="noreferrer">
                   <LinkIcon size={13} /> {link.label}
@@ -427,6 +432,15 @@ export default function StudentProfileView({ student, onVerify, readOnly = false
             ) : (
               <EmptyState>No projects added yet.</EmptyState>
             )}
+          </Section>
+
+          <Section
+            id="student-section-certifications"
+            icon={Award}
+            title="Certifications"
+            description="Certifications the student recorded. These entries are not independently verified."
+          >
+            <CollegeStudentCertificationsPanel studentId={student.id} />
           </Section>
 
           <Section

@@ -4,6 +4,7 @@ Each piece of work gets a folder here once it starts. Project health is the catc
 
 | Folder | What it is |
 |--------|------------|
+| `2026-12-23-certifications-entry/` | Certifications Entry. Migration 125 applied to the shared database and deployed to Vercel 2026-12-24. AWS not deployed. See `Implementation Plan.md` and `Implementation Log.md`. |
 | `project-health/` | `Known Gaps.md` and `Implementation Log.md` (UI audit from 2026-10-10, updated as items are fixed) |
 | `2026-11-02-env-sync-push/` | AWS executed 2026-11-02 (`4ed6263…` + migration `117`, no account backfill). Vercel still pending. See `Implementation Plan.md` + `Implementation Log.md` |
 | `2026-11-06-published-desc-push/` | AWS executed 2026-11-06 — `657ea3e` published description-save fix. **No schema / no backfill.** Vercel not in this pass. |

@@ -15,6 +15,13 @@ import {
 } from '@/lib/studentCollegeControlledFields';
 import { clearStudentCollegeProfileVerification } from '@/lib/studentCollegeProfileVerification';
 import { getGenderValidationError } from '@/lib/studentGender';
+import { hasColumn } from '@/lib/migrationReady';
+import {
+  PREFERENCE_CONFLICT_MESSAGE,
+  preferencesEqual,
+  snapshotPreferences,
+  storedPreferenceList,
+} from '@/lib/studentJobPreferences';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -192,8 +199,28 @@ async function __platform_PUT(request) {
       }
     }
 
+    const preferenceColumnsReady =
+      (await hasColumn('student_profiles', 'preferred_job_titles')) &&
+      (await hasColumn('student_profiles', 'preferred_work_modes'));
+    if (
+      !preferenceColumnsReady &&
+      ((sent('preferredJobTitles') && storedPreferenceList(incoming.preferredJobTitles).length) ||
+        (sent('preferredWorkModes') && storedPreferenceList(incoming.preferredWorkModes).length))
+    ) {
+      return NextResponse.json(
+        { error: 'Job preference fields are not available on this database yet.' },
+        { status: 503 },
+      );
+    }
+
+    const incomingForValidation = {
+      ...incoming,
+      _storedPreferredLocations: storedPreferenceList(existing.preferred_locations),
+      _storedPreferredJobTitles: storedPreferenceList(existing.preferred_job_titles),
+    };
+
     // Every other rule, for the sent fields only (salary, backlogs, education, emails, phones).
-    const fieldErr = validateStudentProfileSaveFields(incoming);
+    const fieldErr = validateStudentProfileSaveFields(incomingForValidation);
     if (fieldErr) {
       return NextResponse.json({ error: fieldErr }, { status: 400 });
     }
@@ -225,6 +252,12 @@ async function __platform_PUT(request) {
       existing.aux_profile,
       parts.aux_profile,
     );
+    if (!sent('preferredLocations')) parts.preferred_locations = existing.preferred_locations ?? null;
+    if (!sent('willingToRelocate')) parts.willing_to_relocate = existing.willing_to_relocate !== false;
+    if (!sent('expectedSalaryMin')) parts.expected_salary_min = existing.expected_salary_min;
+    if (!sent('expectedSalaryMax')) parts.expected_salary_max = existing.expected_salary_max;
+    if (!sent('preferredJobTitles')) parts.preferred_job_titles = existing.preferred_job_titles ?? null;
+    if (!sent('preferredWorkModes')) parts.preferred_work_modes = existing.preferred_work_modes ?? null;
 
     const isAlumni = await resolveAlumniStudentFlag(session.user.id, session.user);
 
@@ -238,6 +271,55 @@ async function __platform_PUT(request) {
         throw new Error('Student profile missing');
       }
       const studentProfileId = idRes.rows[0].id;
+
+      const locked = await client.query(
+        preferenceColumnsReady
+          ? `SELECT expected_salary_min, expected_salary_max, preferred_locations, willing_to_relocate,
+                    preferred_job_titles, preferred_work_modes
+             FROM student_profiles WHERE id = $1::uuid FOR UPDATE`
+          : `SELECT expected_salary_min, expected_salary_max, preferred_locations, willing_to_relocate
+             FROM student_profiles WHERE id = $1::uuid FOR UPDATE`,
+        [studentProfileId],
+      );
+      const currentPrefs = locked.rows[0] || existing;
+      const preferenceKeysSent =
+        sent('expectedSalaryMin') ||
+        sent('expectedSalaryMax') ||
+        sent('preferredLocations') ||
+        sent('preferredJobTitles') ||
+        sent('preferredWorkModes') ||
+        sent('willingToRelocate');
+      if (!preferenceKeysSent) {
+        parts.expected_salary_min = currentPrefs.expected_salary_min;
+        parts.expected_salary_max = currentPrefs.expected_salary_max;
+        parts.preferred_locations = currentPrefs.preferred_locations ?? null;
+        parts.willing_to_relocate = currentPrefs.willing_to_relocate !== false;
+        parts.preferred_job_titles = currentPrefs.preferred_job_titles ?? null;
+        parts.preferred_work_modes = currentPrefs.preferred_work_modes ?? null;
+      } else if (body.preferencesBaseline) {
+        const baseline = snapshotPreferences(body.preferencesBaseline);
+        const current = snapshotPreferences({
+          expectedSalaryMin: currentPrefs.expected_salary_min ?? '',
+          expectedSalaryMax: currentPrefs.expected_salary_max ?? '',
+          preferredLocations: currentPrefs.preferred_locations,
+          preferredJobTitles: currentPrefs.preferred_job_titles,
+          preferredWorkModes: currentPrefs.preferred_work_modes,
+          willingToRelocate: currentPrefs.willing_to_relocate !== false,
+        });
+        const incomingPrefs = snapshotPreferences({
+          expectedSalaryMin: sent('expectedSalaryMin') ? incoming.expectedSalaryMin : current.expectedSalaryMin,
+          expectedSalaryMax: sent('expectedSalaryMax') ? incoming.expectedSalaryMax : current.expectedSalaryMax,
+          preferredLocations: sent('preferredLocations') ? incoming.preferredLocations : current.preferredLocations,
+          preferredJobTitles: sent('preferredJobTitles') ? incoming.preferredJobTitles : current.preferredJobTitles,
+          preferredWorkModes: sent('preferredWorkModes') ? incoming.preferredWorkModes : current.preferredWorkModes,
+          willingToRelocate: sent('willingToRelocate') ? incoming.willingToRelocate : current.willingToRelocate,
+        });
+        if (!preferencesEqual(current, baseline) && !preferencesEqual(incomingPrefs, current)) {
+          const conflict = new Error(PREFERENCE_CONFLICT_MESSAGE);
+          conflict.status = 409;
+          throw conflict;
+        }
+      }
 
       if (auxProfileAvailable) {
         await client.query(
@@ -261,6 +343,7 @@ async function __platform_PUT(request) {
              preferred_locations = $17,
              willing_to_relocate = $18,
              aux_profile = $19::jsonb,
+             ${preferenceColumnsReady ? 'preferred_job_titles = $21, preferred_work_modes = $22,' : ''}
              updated_at = NOW()
            WHERE user_id = $20::uuid`,
           [
@@ -284,6 +367,7 @@ async function __platform_PUT(request) {
             parts.willing_to_relocate,
             JSON.stringify(parts.aux_profile),
             session.user.id,
+            ...(preferenceColumnsReady ? [parts.preferred_job_titles, parts.preferred_work_modes] : []),
           ]
         );
       } else {
@@ -307,6 +391,7 @@ async function __platform_PUT(request) {
              expected_salary_max = $16,
              preferred_locations = $17,
              willing_to_relocate = $18,
+             ${preferenceColumnsReady ? 'preferred_job_titles = $20, preferred_work_modes = $21,' : ''}
              updated_at = NOW()
            WHERE user_id = $19::uuid`,
           [
@@ -329,6 +414,7 @@ async function __platform_PUT(request) {
             parts.preferred_locations,
             parts.willing_to_relocate,
             session.user.id,
+            ...(preferenceColumnsReady ? [parts.preferred_job_titles, parts.preferred_work_modes] : []),
           ]
         );
       }
@@ -405,6 +491,9 @@ async function __platform_PUT(request) {
 
     return NextResponse.json({ profile, isAlumni });
   } catch (e) {
+    if (e?.status === 409) {
+      return NextResponse.json({ error: e.message || PREFERENCE_CONFLICT_MESSAGE }, { status: 409 });
+    }
     console.error('PUT /api/student/profile', e);
     return NextResponse.json({ error: 'Failed to save profile' }, { status: 500 });
   }

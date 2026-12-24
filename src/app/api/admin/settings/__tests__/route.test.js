@@ -57,13 +57,14 @@ test('a save merges only the form keys; resumeReview sent by a client is ignored
 test('GET does not include the skill dictionary (it has its own tab; not in "Export JSON")', async () => {
   mockSession.mockResolvedValue({ user: { role: 'super_admin', id: 'a1' } });
   mockQuery.mockResolvedValueOnce({
-    rows: [{ settings: { platformName: 'Old', skillDictionary: { schema: 1, version: 3, entries: [{ name: 'Python', aliases: [] }] } } }],
+    rows: [{ settings: { platformName: 'Old', skillDictionary: { schema: 1, version: 3, entries: [{ name: 'Python', aliases: [] }] }, certificationCatalogue: { schema: 1, version: 2, entries: [] } } }],
   });
   const { GET } = require('../route');
   const res = await GET();
   const body = await res.json();
   expect(body.platformName).toBe('Old');
   expect(body).not.toHaveProperty('skillDictionary');
+  expect(body).not.toHaveProperty('certificationCatalogue');
 });
 
 test('a General save can never write or erase the skill dictionary', async () => {

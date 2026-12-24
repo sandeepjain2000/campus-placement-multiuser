@@ -47,7 +47,9 @@ export function defaultStudentProfile(sessionUser) {
     skills: [],
     expectedSalaryMin: 0,
     expectedSalaryMax: 0,
-    preferredLocations: '',
+    preferredLocations: [],
+    preferredJobTitles: [],
+    preferredWorkModes: [],
     willingToRelocate: true,
     /** @type {{ id: string, kind: string, url: string, title: string, description: string }[]} */
     profileLinks: [],

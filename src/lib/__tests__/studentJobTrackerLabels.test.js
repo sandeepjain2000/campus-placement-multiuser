@@ -6,6 +6,7 @@ const {
   openingTypeLabel,
   ppoLabel,
   tabCounts,
+  tabForNeedsAction,
   trackerSearchText,
   trackerStageLabel,
   trackerTypeOptions,
@@ -104,6 +105,13 @@ describe('filters and counts', () => {
     expect(tabCounts(items)).toEqual({ active: 2, incomplete: 1, outcomes: 1, withdrawn: 1 });
     expect(tabCounts(items, { needsAction: true })).toEqual({ active: 1, incomplete: 0, outcomes: 1, withdrawn: 0 });
     expect(tabCounts(null)).toEqual({ active: 0, incomplete: 0, outcomes: 0, withdrawn: 0 });
+  });
+
+  it('needs-action opens the tab that actually has those rows', () => {
+    expect(tabForNeedsAction(items, 'active')).toBe('active');
+    expect(tabForNeedsAction(items, 'incomplete')).toBe('active');
+    expect(tabForNeedsAction(items.filter((i) => i.key !== 'b'), 'active')).toBe('outcomes');
+    expect(tabForNeedsAction(items, 'withdrawn', 'internship')).toBe('outcomes');
   });
 
   it('type options list only the types present', () => {

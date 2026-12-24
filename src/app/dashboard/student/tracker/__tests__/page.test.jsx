@@ -130,11 +130,10 @@ describe('layout', () => {
     ]);
     render(React.createElement(JobTrackerPage));
     fireEvent.click(screen.getByRole('button', { name: /needs your action \(1\)/i }));
-    expect(screen.getByRole('tab', { name: 'Outcomes (1)' })).toBeTruthy();
-    expect(screen.getByText('Nothing needs your action here')).toBeTruthy(); // Active tab now empty
-    openTab('Outcomes');
+    expect(screen.getByRole('tab', { name: 'Outcomes (1)' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Urgent role')).toBeTruthy();
     expect(screen.queryByText('Calm role')).toBeNull();
+    expect(screen.queryByText('Nothing needs your action here')).toBeNull();
   });
 });
 

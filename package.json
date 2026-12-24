@@ -82,6 +82,8 @@
     "db:migrate:117": "node scripts/db_exec_sql_file.js db/migrations/117_project_attachments.sql",
     "db:migrate:119": "node scripts/db_exec_sql_file.js db/migrations/119_registration_approved_at.sql",
     "db:migrate:120": "node scripts/db_exec_sql_file.js db/migrations/120_student_application_drafts.sql",
+    "db:migrate:125": "node scripts/db_exec_sql_file.js db/migrations/125_student_certifications.sql",
+    "db:migrate:126": "node scripts/db_exec_sql_file.js db/migrations/126_student_job_search_preferences.sql",
     "db:seed:marketplace": "npm run db:migrate:108 && npm run db:migrate:109",
     "db:align-student-cvs": "npm run db:migrate:103 && npm run db:migrate:104",
     "db:clear-broken-seed-assets": "npm run db:migrate:110",

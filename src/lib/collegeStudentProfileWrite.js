@@ -1,5 +1,20 @@
 /** Apply parsed admin student fields to users + student_profiles (+ skills). */
 
+async function preferenceColumnsReady(client) {
+  const result = await client.query(
+    `SELECT COUNT(*)::int AS n
+     FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'student_profiles'
+       AND column_name IN ('preferred_job_titles', 'preferred_work_modes')`,
+  );
+  return result.rows[0]?.n === 2;
+}
+
+function listOrNull(list) {
+  return Array.isArray(list) && list.length ? list : null;
+}
+
 export async function applyCollegeStudentUserFields(client, userId, userFields) {
   if (!userId || !userFields) return;
   const phone = userFields.phone ?? null;
@@ -24,6 +39,14 @@ export async function upsertCollegeStudentProfileRow(
     ...(existingAux && typeof existingAux === 'object' ? existingAux : {}),
     ...auxProfile,
   };
+  const ready = await preferenceColumnsReady(client);
+  const extraCols = ready ? ', preferred_job_titles, preferred_work_modes' : '';
+  const extraVals = ready ? ', $33, $34' : '';
+  const extraUpdate = ready
+    ? `,
+       preferred_job_titles = EXCLUDED.preferred_job_titles,
+       preferred_work_modes = EXCLUDED.preferred_work_modes`
+    : '';
 
   const result = await client.query(
     `INSERT INTO student_profiles (
@@ -33,10 +56,10 @@ export async function upsertCollegeStudentProfileRow(
        diploma_percentage, backlogs_active, backlogs_history, gender, category,
        date_of_birth, placement_status, is_verified, bio, linkedin_url, github_url,
        portfolio_url, resume_url, expected_salary_min, expected_salary_max,
-       preferred_locations, willing_to_relocate, aux_profile
+       preferred_locations, willing_to_relocate, aux_profile${extraCols}
      ) VALUES (
        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
-       $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32::jsonb
+       $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32::jsonb${extraVals}
      )
      ON CONFLICT (user_id) DO UPDATE SET
        department = EXCLUDED.department,
@@ -67,7 +90,7 @@ export async function upsertCollegeStudentProfileRow(
        expected_salary_max = EXCLUDED.expected_salary_max,
        preferred_locations = EXCLUDED.preferred_locations,
        willing_to_relocate = EXCLUDED.willing_to_relocate,
-       aux_profile = EXCLUDED.aux_profile,
+       aux_profile = EXCLUDED.aux_profile${extraUpdate},
        archived_at = NULL,
        archived_by = NULL,
        updated_at = NOW()
@@ -102,9 +125,10 @@ export async function upsertCollegeStudentProfileRow(
       profile.resume_url,
       profile.expected_salary_min,
       profile.expected_salary_max,
-      profile.preferred_locations?.length ? profile.preferred_locations : null,
+      listOrNull(profile.preferred_locations),
       profile.willing_to_relocate,
       JSON.stringify(mergedAux),
+      ...(ready ? [listOrNull(profile.preferred_job_titles), listOrNull(profile.preferred_work_modes)] : []),
     ],
   );
   return result.rows[0];
@@ -125,6 +149,7 @@ export async function updateCollegeStudentProfileRow(
     ...(existingAux && typeof existingAux === 'object' ? existingAux : {}),
     ...auxProfile,
   };
+  const ready = await preferenceColumnsReady(client);
 
   await client.query(
     `UPDATE student_profiles SET
@@ -157,6 +182,7 @@ export async function updateCollegeStudentProfileRow(
        preferred_locations = $29,
        willing_to_relocate = $30,
        aux_profile = $31::jsonb,
+       ${ready ? 'preferred_job_titles = $32, preferred_work_modes = $33,' : ''}
        updated_at = NOW()
      WHERE id = $1::uuid AND tenant_id = $2::uuid`,
     [
@@ -188,9 +214,10 @@ export async function updateCollegeStudentProfileRow(
       profile.resume_url,
       profile.expected_salary_min,
       profile.expected_salary_max,
-      profile.preferred_locations?.length ? profile.preferred_locations : null,
+      listOrNull(profile.preferred_locations),
       profile.willing_to_relocate,
       JSON.stringify(mergedAux),
+      ...(ready ? [listOrNull(profile.preferred_job_titles), listOrNull(profile.preferred_work_modes)] : []),
     ],
   );
   return profileId;

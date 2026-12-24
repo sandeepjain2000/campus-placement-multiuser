@@ -305,9 +305,9 @@ export default function AdminFeedbackInboxPage() {
             {displayItems.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="text-sm">{formatDate(row.created_at)}</TableCell>
-                <TableCell><div className="font-semibold">{row.title}</div><div className="text-muted-foreground mt-1 max-w-md text-sm">{row.description}</div></TableCell>
-                <TableCell>{row.category}</TableCell>
-                <TableCell className="text-sm"><div>{(row.user_name && row.user_name.trim()) || '—'}</div>{row.user_email ? <div className="text-muted-foreground text-xs">{row.user_email}</div> : null}<div className="text-muted-foreground mt-1 text-xs">{row.organization_name || '—'}</div></TableCell>
+                <TableCell className="min-w-56 max-w-sm whitespace-normal align-top"><div className="font-semibold break-words">{row.title}</div><div className="text-muted-foreground mt-1 text-sm break-words">{row.description}</div></TableCell>
+                <TableCell className="align-top">{row.category}</TableCell>
+                <TableCell className="min-w-44 max-w-56 text-sm whitespace-normal align-top"><div className="break-words">{(row.user_name && row.user_name.trim()) || '—'}</div>{row.user_email ? <div className="text-muted-foreground text-xs break-all">{row.user_email}</div> : null}<div className="text-muted-foreground mt-1 text-xs break-words">{row.organization_name || '—'}</div></TableCell>
                 <TableCell><StatusBadge tone="gray">{formatFeedbackRole(row.user_role)}</StatusBadge></TableCell>
                 <TableCell>{Number(row.reply_count || 0) > 0 ? <StatusBadge tone="green">{row.reply_count} replied</StatusBadge> : <StatusBadge tone="gray">No reply</StatusBadge>}</TableCell>
                 <TableCell><AdminFilterSelect className="min-w-36" value={row.status} emptyMapsToAll={false} onValueChange={(s) => updateStatus(row.id, s)} items={STATUSES.map((s) => ({ label: s, value: s }))} /></TableCell>

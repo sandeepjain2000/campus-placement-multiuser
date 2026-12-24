@@ -73,7 +73,7 @@ src/
 │   │   ├── college/             # domains/college.md
 │   │   ├── admin/               # domains/superadmin.md
 │   │   └── alerts/, feedback/, help/, my-exports/
-│   └── api/                     # 267 route.js handlers
+│   └── api/                     # 274 route.js handlers
 ├── components/
 ├── lib/
 ├── config/
@@ -92,13 +92,13 @@ src/
 | college | `overview`, `getting-started`, `students`, `applications`, `offers`, `employers`, `marketplace`, `sponsorships`, `startup-funding`, `drives`, `internships`, `internship-results`, `hiring-assessment`, `interviews`, `internship-feedback`, `internship-guides`, `internship-ppo`, `clarifications`, `discussions`, `communication-templates`, `message-templates`, `bulk-notifications`, `feature-ideas`, `calendar`, `events`, `guest-engagements`, `mentorship-requests`, `jobs`, `reports`, `audit-reports`, `enrollment-key`, `rules`, `academic-years`, `infrastructure`, `settings`, `assessments` (legacy), `offers-upload` (redirect) |
 | admin | `overview`, `getting-started`, `colleges`, `employers`, `students`, `placement-listings`, `marketplace`, `users`, `archived-students`, `email-templates`, `pending-registrations`, `feedback`, `error-logs`, `email-logs`, `audit-reports`, `menu-highlight`, `settings` |
 
-### `src/app/api/` groups (267 handlers, counted 2026-12-23)
+### `src/app/api/` groups (274 handlers, counted 2026-12-24)
 
 | Group | Handlers | Domain |
 |-------|----------|--------|
-| `college/` | 70 | `domains/college.md` |
-| `employer/` | 57 | `domains/employer.md` |
-| `student/` | 44 | `domains/student.md` |
+| `college/` | 72 | `domains/college.md` |
+| `employer/` | 58 | `domains/employer.md` |
+| `student/` | 47 | `domains/student.md` |
 | `admin/` | 31 | `domains/superadmin.md` |
 | `demo/` | 12 | Demo data only |
 | `auth/` | 9 | `domains/auth.md` |
@@ -117,6 +117,7 @@ src/
 | Employer | `employer*.js`, `assessment*.js`, `jobPosting*.js`, `offer*.js` |
 | Mail | `mailer.js`, `demoMailSafe.js`, `email/` |
 | AI | `aiSearch/`, `resumeReview/`, `skillSuggest/`, `skillDictionary/`, `helpChatLimits.js` |
+| Certifications | `studentCertifications.js`, `studentCertificationsStore.js`, `certificationCatalogue/` |
 
 Full map: `src/lib/README.md`.
 
@@ -144,7 +145,7 @@ db/
 | `src/app/dashboard/` | `src/app/dashboard/README.md` |
 | Role dashboards | `src/app/dashboard/{student,alumni,employer,college,admin}/README.md` |
 | `src/components/`, `ui/` | `src/components/README.md`, `src/components/ui/README.md` |
-| `src/lib/` | `src/lib/README.md` and `aiSearch`, `resumeReview`, `skillSuggest`, `skillDictionary`, `email`, `academicTaxonomy` READMEs |
+| `src/lib/` | `src/lib/README.md` and `aiSearch`, `resumeReview`, `skillSuggest`, `skillDictionary`, `certificationCatalogue`, `email`, `academicTaxonomy` READMEs |
 | `src/config/`, `src/content/` | their README |
 | `db/` | `db/README.md`, `db/migrations/README.md`, `db/seeds/README.md`, `db/sqlite/README.md` |
 | `scripts/`, `qa/` | `scripts/README.md`, `qa/README.md` |

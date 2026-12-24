@@ -31,6 +31,22 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 | Super Admin | Super Admin |
 | Student | Arjun Verma |
 
+### 2026-12-24 — Job Search Preferences
+
+**PH-FN-22 — FIXED ON SHARED DB AND VERCEL 2026-12-24 — Student — preferred job titles and work modes**
+- Migration 126 added `preferred_job_titles` and `preferred_work_modes` on the shared database. Vercel deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF` includes the profile and college editors. Existing 14 profiles were left blank. AWS still lacks the columns.
+- A normal app rollback must leave the new columns and existing location arrays, including values that contain commas.
+- *Where in code:* `src/app/api/student/profile/route.js`, `src/app/api/college/students/[id]/route.js`.
+
+### 2026-12-24 — College onboarding Super Admin message
+
+**PH-UI-35 — FIXED LOCALLY 2026-12-24 — Super Admin — Users save hides the setup-pending activation refusal**
+- On **Users**, editing a college that has not set its password and turning **Account active** on is refused. The account stays **Inactive**.
+- The API returns “This college has not set its password yet, so it cannot be activated. Use Resend in Pending registrations.” The API wrapper then appends a support reference, for example `[Ref: 49129BF2]`.
+- The Users form now shows that refusal. Previously it showed the generic “We could not save user changes. Please try again.” because the known-message check required an exact match.
+- Found during isolated Phase 4 testing on 2026-12-24. Not an activation bypass. On Vercel after `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`. Included in the prepared AWS pack; AWS not deployed.
+- *Where in code:* `src/lib/adminUserForm.js` (`friendlyAdminUserError`), `src/app/dashboard/admin/users/page.js`, `src/app/api/admin/users/[id]/route.js`.
+
 ### 2026-12-23 — Application outcomes, alumni access and AI notices
 
 **PH-FN-06 — FIXED ON VERCEL AND GITHUB 2026-12-23 — Student — employer Decline looked like Not qualified, and employer Withdraw blocked reapplying**
@@ -54,6 +70,73 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 
 **PH-FN-10 — FIXED ON VERCEL AND GITHUB 2026-12-23 — Student — program withdrawal notes stored a literal backslash-n**
 - New program withdrawals store a real line break before **Withdrawal Reason:**. Existing literal backslash-n notes are shown as a line break.
+
+### 2026-12-23 — Certifications Entry analysis
+
+**PH-FN-11 — OPEN — College — re-adding an existing student replaces `aux_profile`**
+- `POST /api/college/students` calls `upsertCollegeStudentProfileRow` without `existingAux`. `upsertCollegeStudentProfileRow` then writes `aux_profile = EXCLUDED.aux_profile`, so internships and other student-entered `aux_profile` content can be lost.
+- *Where in code:* `src/app/api/college/students/route.js`, `src/lib/collegeStudentProfileWrite.js`.
+- Out of scope for Certifications Entry.
+
+**PH-FN-12 — OPEN — College — student profile view does not show internships stored in `aux_profile.internships`**
+- `mapCollegeStudentRow` reads `aux.workExperience` only.
+- *Where in code:* `src/lib/collegeStudentMapper.js`.
+- Out of scope for Certifications Entry.
+
+### 2026-12-23 — Guest Faculty & Lectures scope
+
+**PH-FN-13 — OPEN — College — Add guest engagement needs a Location field**
+- Scope point only. Not implemented. No application code or schema has changed.
+- **Add guest engagement** currently asks for **Type**, **Title**, **Summary**, **Requirements / expertise needed**, **Preferred timing** and **Publish immediately**. There is no **Location** field.
+- The listing is stored in `campus_engagement_listings` (`kind`, `title`, `summary`, `requirements`, `time_hint`, `status`). There is no location column.
+- When this is built, **Location** should be saved with the listing and shown wherever the listing is shown:
+  - **Add guest engagement** — a **Location** input, next to **Preferred timing**.
+  - College **Guest faculty & lectures** list, phone cards and **Export CSV**.
+  - Employer **Campus Guest Needs**, including the listing detail that already shows **Timing:**.
+  - The guest confirmation email draft, which already includes timing.
+- Needs a new nullable column on `campus_engagement_listings` and the college and employer engagement-listing APIs. Existing listings can stay blank; no backfill is required if the field is optional.
+- **Needs project-owner confirmation:** whether **Location** is optional or required, and whether it is free text (for example a room, building, or online) or a choice from the college's facilities.
+- *Where in code:* `src/app/dashboard/college/guest-engagements/add/page.js`, `src/app/dashboard/college/guest-engagements/dt_GuestEngagements.jsx`, `src/app/dashboard/college/guest-engagements/mb_GuestEngagements.jsx`, `src/app/api/college/engagement-listings/route.js`, `src/app/api/college/engagement-listings/[id]/route.js`, `src/app/api/employer/engagement-listings/route.js`, `src/app/dashboard/employer/campus-guest-needs/page.js`, `src/app/api/employer/engagement-listings/[id]/confirmation-draft/route.js`, `src/lib/campusGuestConfirmation.js`. The table comes from `db/migrations/009_registration_shard_bindings_engagements.sql`.
+
+### 2026-12-23 — Cross-role visibility review (report only, nothing fixed)
+
+**PH-FN-14 — OPEN — College — employer interview slots lose the employer's details on college Interview Scheduling**
+- **Go to:** college **Interview Scheduling** → **Upcoming Slots**.
+- **You see:** a slot an employer created on employer **Interview Scheduling** appears in the college list, but **Company & Round** shows the college name and round (for example "Indian Institute of Technology, Madras • QA Round 1") instead of the employer's company. The round line, the time, **Host** and the panel are blank. **Owner** shows **TPO**, and the slot is counted under **Scheduled by TPO** instead of **Scheduled by Company**.
+- **Cause:** the employer copy is written to `college_calendar` (`event_type = 'interview_slot'`) as plain text, with the title set to `campus • round`. The college reader expects JSON and falls back to `createdBy: 'TPO'` when the description is not JSON. The employer plan itself still holds the company, opening, time, mode, panel and assigned count.
+- Existing employer copies in the shared database are in this plain-text format, so a fix needs to read the existing plain-text copies as well as write new ones in the college format.
+- *Where in code:* `src/lib/employerInterviewCalendarSync.js`, `src/app/api/employer/interviews/route.js`, `src/lib/collegeInterviewSlot.js`, `src/app/api/college/interviews/route.js`, `src/app/dashboard/college/interviews/dt_Interviews.jsx`.
+
+**PH-FN-15 — OPEN — Employer — TPO interview slots never reach employer Interview Scheduling**
+- Employer **Interview Scheduling** lists only that employer's own plans from `tenants.settings.employerInterviewPlans`. A slot the college creates on college **Interview Scheduling** is stored only in `college_calendar`, so the employer never sees it, even when the college marks **Scheduled by** as **Scheduled by Company**.
+- **Needs project-owner confirmation:** whether TPO-created slots should be visible to the matching employer.
+- *Where in code:* `src/app/api/employer/interviews/route.js`, `src/app/api/college/interviews/route.js`.
+
+**PH-FN-16 — OPEN — College and employer — interview slot edits and deletes do not stay in sync**
+- If the college edits an employer slot, the college rewrites the calendar copy as JSON and does not update the employer's plan. The rewrite also removes the `Plan: ei-…` marker, so later employer edits or deletes no longer find the college copy.
+- If the college deletes an employer slot, the employer's plan remains.
+- *Where in code:* `src/app/api/college/interviews/[id]/route.js`, `src/app/api/employer/interviews/[id]/route.js`, `src/lib/employerInterviewCalendarSync.js`.
+
+**PH-FN-17 — OPEN — College — Clarifications has no way to publish official batches**
+- The college **Clarifications** header says "To publish official batches, use your placement tools", but the college page is browse and export only. `POST /api/clarifications` and `PATCH /api/clarifications` accept `college_admin`, but no college screen calls them.
+
+**PH-FN-18 — OPEN — Student — Clarifications cannot start a new company thread, and the question author label can be wrong**
+- **Ask a question** appears only inside a company card that already exists. If a company has no thread yet, a student cannot ask about that company from **Clarifications**.
+- Every question in a company card shows the `posted_by` of that company's newest batch, so a student follow-up can be labelled **Placement Office**.
+- *Where in code:* `src/app/dashboard/student/clarifications/page.js`, `src/app/api/clarifications/route.js` (`loadPayload`).
+
+**PH-FN-19 — OPEN — Employer — an employer can answer another company's clarification**
+- Employer **Clarifications** filters to one company only when the email or campus name contains `infosys` or `techcorp`. Otherwise it shows every company's threads. `PATCH /api/clarifications` checks that the employer has an active tie-up with the campus, but not that the batch belongs to that employer's company.
+- *Where in code:* `src/components/employer/EmployerClarificationsDiscussionsClient.jsx`, `src/app/api/clarifications/route.js`.
+
+**PH-FN-20 — OPEN — College — Student mentorship requests exposes student drafts**
+- The college **Student mentorship requests** filter includes **Draft**, and `GET /api/college/mentorship-requests` returns draft requests. The college can see a request the student has not submitted.
+- *Where in code:* `src/app/dashboard/college/mentorship-requests/page.js`, `src/app/api/college/mentorship-requests/route.js`.
+
+**PH-FN-21 — OPEN — College — a room booking blocks drive approval for the whole day**
+- A booking on college **Infrastructure** is saved in `college_calendar` with `is_blocking = true`. Approving a placement drive on that date is refused with "This drive clashes with college academic calendar.", even if the drive would use a different room.
+- Room bookings and campus resources stay on the college side. Students and employers do not see them.
+- *Where in code:* `src/app/api/college/infrastructure/route.js`, `src/lib/calendarClashDetection.js`, `src/app/api/college/drives/route.js`.
 
 ### 2026-12-23 — Kiro review findings 9–16 (reviewed)
 

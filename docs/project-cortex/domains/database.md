@@ -11,15 +11,15 @@ PostgreSQL schema, migrations, seeds, and which database has which migration.
 | `src/lib/db.js` | `pg` pool: `query`, `getClient`, `transaction`. Pool max 1 on serverless, 20 otherwise |
 | `src/lib/pgSsl.js` | SSL options |
 | `db/schema.sql` | Base schema. Not complete |
-| `db/migrations/` | Numbered changes `002`–`124` |
+| `db/migrations/` | Numbered changes `002`–`126` |
 | `scripts/db_exec_sql_file.js` | Applies one SQL file in one transaction |
 | `docs/help/developer/database-schema.md` | Generated full schema (`npm run db:generate-docs`) |
 
 ## Environments ↔ database
 
-| Database | Used by | Migration state (recorded 2026-12-23) |
+| Database | Used by | Migration state (recorded 2026-12-24) |
 |---|---|---|
-| Supabase (shared) | Local dev **and** Vercel | Through 123; 124 not recorded |
+| Supabase (shared) | Local dev **and** Vercel | Through 123; **124 applied** (gender CHECK present); **125 applied 2026-12-24**; **126 applied 2026-12-24** |
 | AWS RDS (shared server with InternSafar; PH tables plain names, IP tables `ip_` / `ism_`) | `app.placementhub.online` | Through 119 |
 
 A migration or seed run locally changes Vercel's data at once. Never restore a whole-database snapshot on AWS: it would roll InternSafar back too.
@@ -52,9 +52,10 @@ erDiagram
 | Accounts | `users` (role, `is_active`, `email_verified_at`, `registration_approved_at`, `registration_rejected_at`, `communication_email`), `tenants`, `student_profiles`, `employer_profiles` |
 | Partnerships & postings | `employer_approvals`, `job_postings`, `job_posting_visibility` (`college_status`), `placement_drives` |
 | Applying | `applications`, `program_applications`, `student_application_drafts` (120), `student_cvs` (099), `student_cv_reviews` (121) |
+| Profile | `student_certifications` (125); `student_profiles.preferred_job_titles` and `preferred_work_modes` (126, not applied) |
 | Outcomes | `offers` (`is_latest`), hiring results, `employer_assessment_*` |
 | Academic | `taxonomy_*` (096), `tenant_academic_years` |
-| Platform | `platform_settings` (JSON namespaces), `menu_highlight_config` (118), `system_email_templates` (+ versions, 116), `notifications`, `documentation_help_chunks`, `feature_ideas`, `user_data_exports`, `login_support_messages`, `marketplace_*` (108) |
+| Platform | `platform_settings` (JSON namespaces, including `skillDictionary` and `certificationCatalogue`), `menu_highlight_config` (118), `system_email_templates` (+ versions, 116), `notifications`, `documentation_help_chunks`, `feature_ideas`, `user_data_exports`, `login_support_messages`, `marketplace_*` (108) |
 | Logs | `platform_error_logs`, `mail_delivery_logs`, audit log tables |
 
 ## Migration eras
@@ -65,7 +66,7 @@ erDiagram
 | 018–060 | Offers `is_latest`, mail logs, student profile sections, academic years |
 | 061–089 | Login support, college approval of postings, assessments, alumni jobs, offer templates |
 | 090–116 | Internship outcomes, taxonomy, CVs, placement committee, rollover, marketplace, email template versions |
-| 117–124 | Project attachments, menu highlight, approval timestamp, drafts, CV reviews, gender |
+| 117–126 | Project attachments, menu highlight, approval timestamp, drafts, CV reviews, gender, student certifications, job-search preference columns |
 
 ### Notable recent migrations
 
@@ -79,6 +80,8 @@ erDiagram
 | 122 | `cv_reviews_expiry_nullable` | Retention step 1. Guarded the same way | applied 2026-12-16 | **not applied** |
 | 123 | `post-deploy/123_drop_cv_reviews_expires_at.sql` | Retention step 2, post-deploy only | applied 2026-12-18 | **not applied** |
 | 124 | `student_gender_canonical` | One stored gender form + CHECK | **not recorded** | **not applied** |
+| 125 | `student_certifications` | Student certification rows. Additive. Normal app rollback keeps the table | **applied 2026-12-24** | **not applied** |
+| 126 | `student_job_search_preferences` | `preferred_job_titles` and `preferred_work_modes` on `student_profiles`. Additive. Rollback leaves these columns and existing `preferred_locations` arrays, including values that contain commas | **not applied** | **not applied** |
 
 **062** (`062_reset_all_passwords_admin123.sql`) was retired on 2026-12-23. It is now a no-op. The `db:reset-passwords` npm script was removed.
 

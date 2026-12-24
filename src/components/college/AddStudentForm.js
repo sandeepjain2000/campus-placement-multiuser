@@ -4,6 +4,12 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import useSWR from 'swr';
 import { Plus, Loader2, Save, Upload } from 'lucide-react';
 import TagPicker from '@/components/TagPicker';
+import PreferenceMultiSelect from '@/components/student/PreferenceMultiSelect';
+import {
+  snapshotPreferences,
+  WORK_MODE_LABELS,
+  WORK_MODE_VALUES,
+} from '@/lib/studentJobPreferences';
 import { resolveStudentRollNumber } from '@/lib/validators';
 import {
   ADD_STUDENT_DEPARTMENTS,
@@ -88,6 +94,8 @@ const STUDENT_FIELD_TO_TAB = {
   expected_salary_min: 'preferences',
   expected_salary_max: 'preferences',
   preferred_locations: 'preferences',
+  preferred_job_titles: 'preferences',
+  preferred_work_modes: 'preferences',
 };
 
 function firstTabWithErrors(errors) {
@@ -153,6 +161,8 @@ export default function AddStudentForm({
   const [pendingAvatarPreview, setPendingAvatarPreview] = useState('');
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [activeTab, setActiveTab] = useState('identity');
+  const [preferenceSuggestions, setPreferenceSuggestions] = useState({ titles: [], locations: [] });
+  const preferencesBaselineRef = useRef(null);
   const nameRef = useRef(null);
   const { data: collegeSettings } = useSWR(active ? '/api/college/settings' : null, settingsFetcher);
   const { data: taxonomySettings } = useSWR(
@@ -178,12 +188,42 @@ export default function AddStudentForm({
       return '';
     });
     if (isEdit && initialValues) {
-      setForm({ ...initialCollegeStudentForm(), ...initialValues });
+      const next = { ...initialCollegeStudentForm(), ...initialValues };
+      setForm(next);
+      preferencesBaselineRef.current = snapshotPreferences({
+        expectedSalaryMin: next.expected_salary_min,
+        expectedSalaryMax: next.expected_salary_max,
+        preferredLocations: next.preferred_locations,
+        preferredJobTitles: next.preferred_job_titles,
+        preferredWorkModes: next.preferred_work_modes,
+        willingToRelocate: next.willing_to_relocate,
+      });
     } else {
       setForm(initialCollegeStudentForm());
+      preferencesBaselineRef.current = null;
       setTimeout(() => nameRef.current?.focus(), 100);
     }
   }, [active, isEdit, initialValues]);
+
+  useEffect(() => {
+    if (!active || activeTab !== 'preferences') return;
+    let cancelled = false;
+    fetch('/api/college/students/preference-suggestions', { credentials: 'include', cache: 'no-store' })
+      .then((res) => res.json().catch(() => ({})))
+      .then((json) => {
+        if (cancelled) return;
+        setPreferenceSuggestions({
+          titles: Array.isArray(json.titles) ? json.titles : [],
+          locations: Array.isArray(json.locations) ? json.locations : [],
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setPreferenceSuggestions({ titles: [], locations: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [active, activeTab]);
 
   useEffect(() => {
     return () => {
@@ -274,7 +314,11 @@ export default function AddStudentForm({
         {
           method: isEdit ? 'PATCH' : 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(form),
+          body: JSON.stringify(
+            isEdit && preferencesBaselineRef.current
+              ? { ...form, preferencesBaseline: preferencesBaselineRef.current }
+              : form,
+          ),
         },
       );
       const json = await res.json();
@@ -794,12 +838,45 @@ export default function AddStudentForm({
                 placeholder="200000"
               />
             </Field>
-            <Field label="Preferred Locations" fullWidth>
-              <TagPicker
-                tags={form.preferred_locations}
-                onChange={(val) => set('preferred_locations', val)}
-                placeholder="City names, press Enter…"
+            <Field label="Preferred job titles" fullWidth>
+              <PreferenceMultiSelect
+                id="college-preferred-job-titles"
+                label="Preferred job titles"
+                values={form.preferred_job_titles}
+                suggestions={preferenceSuggestions.titles}
+                onChange={(val) => set('preferred_job_titles', val)}
+                placeholder="Search or type a job title"
               />
+            </Field>
+            <Field label="Preferred Locations" fullWidth>
+              <PreferenceMultiSelect
+                id="college-preferred-locations"
+                label="Preferred locations"
+                values={form.preferred_locations}
+                suggestions={preferenceSuggestions.locations}
+                onChange={(val) => set('preferred_locations', val)}
+                placeholder="Search or type a city or country"
+              />
+            </Field>
+            <Field label="Preferred work mode" fullWidth error={errors.preferred_work_modes}>
+              <div className="flex flex-col gap-2">
+                {WORK_MODE_VALUES.map((mode) => (
+                  <label key={mode} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.9rem' }}>
+                    <Checkbox
+                      checked={(form.preferred_work_modes || []).includes(mode)}
+                      onCheckedChange={(checked) => {
+                        const current = Array.isArray(form.preferred_work_modes) ? form.preferred_work_modes : [];
+                        set(
+                          'preferred_work_modes',
+                          checked ? [...current, mode] : current.filter((item) => item !== mode),
+                        );
+                      }}
+                    />
+                    {WORK_MODE_LABELS[mode]}
+                  </label>
+                ))}
+                <p className="text-muted-foreground m-0 text-xs">Leave all unselected if the student has no preference.</p>
+              </div>
             </Field>
             <Field label="Relocation" fullWidth>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.9rem' }}>

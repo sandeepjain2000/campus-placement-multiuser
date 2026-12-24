@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
-import { AND_OFFER_NOT_DELETED } from '@/lib/softDeleteSql';
+import { AND_APP_NOT_DELETED, AND_DRIVE_PD_NOT_DELETED, AND_JP_NOT_DELETED, AND_OFFER_NOT_DELETED, AND_PA_NOT_DELETED } from '@/lib/softDeleteSql';
 import { STUDENT_PROFILE_ACTIVE_CLAUSE } from '@/lib/studentProfileActive';
 
 export const dynamic = 'force-dynamic';
@@ -109,6 +109,77 @@ async function __platform_GET() {
       ctc: r.avg_ctc ? `₹${(Number(r.avg_ctc) / 100000).toFixed(1)}L` : '—',
     }));
 
+    const eventsRes = await query(
+      `SELECT
+         TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS student,
+         COALESCE(NULLIF(sp.enrollment_number, ''), sp.roll_number, '—') AS roll,
+         COALESCE(NULLIF(sp.department, ''), NULLIF(sp.branch, ''), '—') AS dept,
+         COALESCE(ep.company_name, '—') AS company,
+         'Placement drive' AS event_type,
+         pd.drive_date AS event_date,
+         CASE
+           WHEN a.status IN ('shortlisted', 'in_progress', 'selected', 'rejected', 'on_hold') THEN 'Yes'
+           WHEN a.status = 'withdrawn' THEN 'No'
+           ELSE '—'
+         END AS attended,
+         a.status AS outcome
+       FROM applications a
+       JOIN student_profiles sp ON sp.id = a.student_id
+       JOIN users u ON u.id = sp.user_id
+       JOIN placement_drives pd ON pd.id = a.drive_id
+       LEFT JOIN employer_profiles ep ON ep.id = pd.employer_id
+       WHERE sp.tenant_id = $1::uuid
+         AND sp.archived_at IS NULL AND COALESCE(sp.is_deleted, false) = false
+         ${AND_APP_NOT_DELETED} ${AND_DRIVE_PD_NOT_DELETED}
+       UNION ALL
+       SELECT
+         TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS student,
+         COALESCE(NULLIF(sp.enrollment_number, ''), sp.roll_number, '—') AS roll,
+         COALESCE(NULLIF(sp.department, ''), NULLIF(sp.branch, ''), '—') AS dept,
+         COALESCE(ep.company_name, '—') AS company,
+         CASE jp.job_type
+           WHEN 'internship' THEN 'Internship'
+           WHEN 'short_project' THEN 'Project'
+           WHEN 'hackathon' THEN 'Hackathon'
+           WHEN 'full_time' THEN 'Alumni job'
+           WHEN 'contract' THEN 'Alumni job'
+           ELSE 'Opportunity'
+         END AS event_type,
+         pa.applied_at::date AS event_date,
+         CASE
+           WHEN pa.status IN ('shortlisted', 'in_progress', 'selected', 'rejected', 'on_hold') THEN 'Yes'
+           WHEN pa.status = 'withdrawn' THEN 'No'
+           ELSE '—'
+         END AS attended,
+         pa.status AS outcome
+       FROM program_applications pa
+       JOIN student_profiles sp ON sp.id = pa.student_id
+       JOIN users u ON u.id = sp.user_id
+       JOIN job_postings jp ON jp.id = pa.job_id
+       LEFT JOIN employer_profiles ep ON ep.id = jp.employer_id
+       WHERE sp.tenant_id = $1::uuid
+         AND sp.archived_at IS NULL AND COALESCE(sp.is_deleted, false) = false
+         ${AND_PA_NOT_DELETED} ${AND_JP_NOT_DELETED}
+       ORDER BY event_date DESC NULLS LAST
+       LIMIT 200`,
+      [tenantId],
+    ).catch(() => ({ rows: [] }));
+
+    const outcomeLabel = (status) => {
+      const s = String(status || '').replace(/_/g, ' ').trim();
+      return s ? s.charAt(0).toUpperCase() + s.slice(1) : '—';
+    };
+    const studentCompanyEvents = eventsRes.rows.map((row) => ({
+      student: row.student || '—',
+      roll: row.roll,
+      dept: row.dept,
+      company: row.company,
+      eventType: row.event_type,
+      eventDate: row.event_date,
+      attended: row.attended,
+      outcome: outcomeLabel(row.outcome),
+    }));
+
     return NextResponse.json({
       totalStudents,
       totalPlaced: placedStudents,
@@ -125,7 +196,7 @@ async function __platform_GET() {
       salaryDist,
       topRecruiters,
       yoy: [],
-      studentCompanyEvents: [],
+      studentCompanyEvents,
     });
   } catch (error) {
     console.error('GET /api/college/reports', error);

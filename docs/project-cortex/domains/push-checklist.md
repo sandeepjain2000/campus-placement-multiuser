@@ -8,7 +8,7 @@ Items that must ship with the next push or deploy.
 
 | Topic | File |
 |-------|------|
-| AWS setup and every push since (latest AWS: `6410734`, 2026-12-08), Vercel deploy rules | `deployment.md` |
+| AWS setup and every push since (latest AWS: `6410734` plus UI-only `20261223-ui`, 2026-12-23), Vercel deploy rules | `deployment.md` |
 | AI opportunity search (env names, kill switch, limits, how to push Vercel env values) | `ai-opportunity-search.md` |
 | CV review (AI Resume Strength Review): env names, limits, retention, release checklist | `resume-strength-review.md` |
 | Current version on each host | `../STATUS.md` |
@@ -31,12 +31,15 @@ Remind the owner of these before packing or running `deploy.bat`. Ask whether to
 | 2026-12-22 | Help Chat corpus: deactivate the developer help rows on AWS (done on the shared database 2026-12-16) | Known Gaps PH-SEC-03 |
 | 2026-12-22 | Developer notes password: AWS env still needs the one-file rule change (Vercel done) | Known Gaps PH-SEC-01 |
 | 2026-12-22 | Suggest Skills rebuilt (keyword + optional DeepSeek, Skill Dictionary in super admin settings). Deploy status not recorded. AI part needs `SKILL_SUGGEST_AI_APPROVED_NOTICE` = `skills-v1-2026-12-16` on each host once approved | Known Gaps PH-SEC-02; `src/lib/skillSuggest/README.md` |
-| 2026-12-22 | Migration **124** (student gender, CHECK constraint): status on the shared database not recorded. Order: read-only preview → deploy code that writes canonical values → apply. AWS after its code pack | `db/migrations/124_student_gender_canonical.sql` header |
-| 2026-12-22 | Fixed locally, not deployed anywhere: PH-UI-11, 13–18, 24, 30, 33, PH-FN-04, PH-OPS-01. Fixed on Vercel, AWS pending: PH-UI-21, 26, 31, 32, PH-FN-05 | Known Gaps |
+| 2026-12-22 | Migration **124** (student gender, CHECK constraint): **applied on the shared database** (CHECK present; stored values `male` / `female` / null as of 2026-12-24). AWS still needs 124 after its code pack writes canonical values | `db/migrations/124_student_gender_canonical.sql` header |
+| 2026-12-24 | Certifications Entry: **migration 125 applied** to the shared database and **Vercel deployed** 2026-12-24, including the later search combobox, form-control font inherit fix, and working-tree redeploy. AWS still needs 125 before or with its code pack. A normal app rollback must leave `student_certifications` in place | `db/migrations/125_student_certifications.sql` |
+| 2026-12-24 | Job Search Preferences: **migration 126 applied** to the shared database and **Vercel deployed** 2026-12-24. AWS still needs 126 before or with its code pack. A normal app rollback must leave those columns and existing `preferred_locations` arrays, including comma-containing values. No blank-fill | `db/migrations/126_student_job_search_preferences.sql` |
+| 2026-12-22 | Working-tree fixes now on Vercel after `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`; AWS still pending: PH-UI-11, 13–18, 21, 24, 26, 30–33, PH-FN-04, PH-FN-05, PH-OPS-01 | Known Gaps |
 | 2026-12-23 | `SANDBOX_DEFAULT_PASSWORD` must be set on each host before the working-tree code is deployed. College add-student and bulk upload refuse new students without it. Read-only AWS check 2026-12-23: live AWS code still hardcodes the starting password, and AWS `.env` does not have `SANDBOX_DEFAULT_PASSWORD`. AWS does not need it until the next AWS pack | Known Gaps PH-OPS-05 |
 | 2026-12-23 | Semester-rollover cron now requires `CRON_SECRET` in every environment. Confirm `CRON_SECRET` is set before deploying | Known Gaps PH-OPS-06 |
 | 2026-12-23 | Application outcomes and alumni access are on Vercel production and need no migration. Pushed to GitHub `main` in split commits with an owner-approved force-push of the cleaned history. Vercel env now has `RESUME_REVIEW_AI_APPROVED_NOTICE=cvreview-v5-2026-12-23,cvreview-v4-2026-12-16,cvreview-v3-2026-12-16`, `SKILL_SUGGEST_AI_APPROVED_NOTICE=skills-v2-2026-12-23,skills-v1-2026-12-16` and `CRON_SECRET`. AWS still needs those notice versions before its next pack | Known Gaps PH-FN-06 to PH-FN-10; `resume-strength-review.md` |
 | 2026-12-23 | Help Chat limits, retired migration 062, guarded migrations 121/122, and migration 123 in `post-deploy/` are fixed locally. AWS still needs 121 → 122 → code → `post-deploy/123` | Known Gaps PH-SEC-06, PH-SEC-07, PH-OPS-04, PH-UI-34 |
+| 2026-12-24 | College onboarding Phase 2, including the simplified completion form and PH-UI-35, is on Vercel after `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF` and still returns 503 `integration_disabled` with the token unset. Not on AWS; live AWS still 404. A Phase 2-only pack is prepared at `aws deploy/push-2026-12-24-college-onboarding/` and is not deployed. The feature needs no migration of its own; live AWS schema through 119 already has the required columns. When AWS deploy is authorised, add env name `COLLEGE_ONBOARDING_API_TOKEN` on the server after the swap and leave `COLLEGE_ONBOARDING_ALLOWED_EMAIL_PATTERN` unset. Do not put the token value in Cortex, git or chat | `domains/integrations.md`; `domains/api-contracts.md`; Known Gaps PH-UI-35 |
 
 Remove a row once it ships or the owner drops it.
 

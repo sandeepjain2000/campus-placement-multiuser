@@ -146,7 +146,7 @@ export async function buildUserDataExportPayload(sessionUser) {
     }
     const sid = student.id;
 
-    const [apps, programApps, cvs, documents, cvReviews] = await Promise.all([
+    const [apps, programApps, cvs, documents, cvReviews, certifications] = await Promise.all([
       query(
         `SELECT a.id, a.status, a.notes, a.applied_at, a.drive_id, a.job_id, d.title AS drive_title
          FROM applications a
@@ -194,6 +194,17 @@ export async function buildUserDataExportPayload(sessionUser) {
          LIMIT 200`,
         [sid],
       ),
+      queryOptional(
+        `SELECT id, name, issuer,
+                to_char(issue_month, 'YYYY-MM') AS issue_month,
+                to_char(expiry_month, 'YYYY-MM') AS expiry_month,
+                credential_id, credential_url, description, catalogue_entry_id, sort_order, created_at, updated_at
+         FROM student_certifications
+         WHERE student_id = $1::uuid
+         ORDER BY sort_order ASC, created_at ASC
+         LIMIT 20`,
+        [sid],
+      ),
     ]);
 
     base.sections.student_profile = student;
@@ -206,6 +217,7 @@ export async function buildUserDataExportPayload(sessionUser) {
       (documents.rows || []).map((row) => withStudentFileLink(row, row.original_file_name || row.document_name)),
     );
     base.sections.cv_reviews = cvReviews.rows || [];
+    base.sections.certifications = certifications.rows || [];
     return base;
   }
 

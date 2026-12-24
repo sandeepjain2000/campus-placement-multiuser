@@ -20,6 +20,7 @@ import { useToast } from '@/components/ToastProvider';
 import {
   ADMIN_USER_ERRORS,
   ADMIN_USER_ROLES,
+  friendlyAdminUserError,
   validateAdminUserForm,
 } from '@/lib/adminUserForm';
 import { sanitizePhoneInput } from '@/lib/validators';
@@ -33,14 +34,6 @@ import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
-
-const KNOWN_ADMIN_USER_ERRORS = new Set(Object.values(ADMIN_USER_ERRORS));
-
-function friendlyAdminUserError(raw, fallback = ADMIN_USER_ERRORS.LOAD_FAILED) {
-  const msg = String(raw || '').trim();
-  if (msg && KNOWN_ADMIN_USER_ERRORS.has(msg)) return msg;
-  return fallback;
-}
 
 function userToForm(u) {
   return {

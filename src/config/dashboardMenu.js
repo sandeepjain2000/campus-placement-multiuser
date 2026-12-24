@@ -258,13 +258,6 @@ export const menuConfig = {
           { label: 'My Profile', href: '/dashboard/student/profile', icon: User },
           { label: 'My CVs', href: '/dashboard/student/my-cvs', icon: FileEdit },
           { label: 'Documents', href: '/dashboard/student/documents', icon: FileText },
-          {
-            id: 'future-certificates',
-            label: 'Certificates (Future)',
-            href: '#future-certificates',
-            icon: ScrollText,
-            disabled: true,
-          },
         ],
       },
     ],

@@ -7,6 +7,9 @@
 My Profile
 Keep department, roll number, batch year, CGPA, phone, and links accurate and consistent with institute records. Employers and TPOs shortlist using this data. Save after edits and refresh if a banner still shows stale values.
 
+Certifications
+Open the Certifications tab on My Profile to record certifications you have earned. Use Edit Section, then Add certification. You can search the catalogue or type a name yourself. Fields are certification name, issuing organisation, issue month, expiry month, credential ID, credential URL and description. Save section stores that tab only. Certifications you enter are not independently verified. Certificate files stay under Documents.
+
 Verification
 Your college may require profile verification before you can apply. A banner usually explains the pending state. Contact your TPO with your roll number if you are stuck longer than expected—do not create a second account.
 

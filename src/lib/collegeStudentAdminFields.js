@@ -8,6 +8,11 @@ import {
 } from '@/lib/collegeStudentsCsv';
 import { defaultAdmissionBatchYear } from '@/lib/admissionBatchYear';
 import {
+  uniquePreferenceList,
+  parsePreferenceList,
+  validateWorkModes,
+} from '@/lib/studentJobPreferences';
+import {
   validateStudentCgpa,
   parseStudentCgpaOrNull,
   parseStudentPercentageOrNull,
@@ -91,6 +96,8 @@ export function initialCollegeStudentForm() {
     expected_salary_min: '',
     expected_salary_max: '',
     preferred_locations: [],
+    preferred_job_titles: [],
+    preferred_work_modes: [],
     willing_to_relocate: true,
   };
 }
@@ -257,6 +264,8 @@ export function validateCollegeStudentForm(form, { isEdit = false, collegeShortC
     salaryMin: form.expected_salary_min,
   });
   if (salMaxErr) errors.expected_salary_max = salMaxErr;
+  const workModeErr = validateWorkModes(form.preferred_work_modes);
+  if (!workModeErr.ok) errors.preferred_work_modes = workModeErr.error;
 
   for (const [key, label, fieldId] of [
     ['linkedin_url', 'LinkedIn', 'student.linkedin'],
@@ -349,8 +358,10 @@ export function parseCollegeStudentAdminPayload(body, { isEdit = false, collegeS
       resume_url: parseOptionalUrl(form.resume_url, 'Resume URL', 'student.resumeUrl').value,
       expected_salary_min: salMin.value,
       expected_salary_max: salMax.value,
-      preferred_locations: Array.isArray(form.preferred_locations)
-        ? form.preferred_locations.filter(Boolean)
+      preferred_locations: uniquePreferenceList(parsePreferenceList(form.preferred_locations)),
+      preferred_job_titles: uniquePreferenceList(parsePreferenceList(form.preferred_job_titles)),
+      preferred_work_modes: validateWorkModes(form.preferred_work_modes).ok
+        ? validateWorkModes(form.preferred_work_modes).value
         : [],
       willing_to_relocate: Boolean(form.willing_to_relocate),
     },

@@ -4,6 +4,7 @@
 
 import { validateFieldOrError, FIELD_IDS, validateSalaryPair, validateStudentBacklogPair } from '@/lib/inputConstraints';
 import { getPhonesListValidationError, validateEducationDetails, validateStudentProfileEmails } from '@/lib/validators';
+import { validatePreferenceList, validateWorkModes } from '@/lib/studentJobPreferences';
 import { coerceEmployerMinCgpaInput } from '@/lib/employerJobDisplay';
 
 export { FIELD_IDS };
@@ -85,6 +86,18 @@ export function validateStudentProfileSaveFields(fields) {
     errors.push(validateStudentProfileEmails({ communicationEmail: f.communicationEmail, emails: f.emails }) || null);
   }
   if (has('phones')) errors.push(getPhonesListValidationError(f.phones) || null);
+  if (has('preferredLocations')) {
+    const checked = validatePreferenceList(f.preferredLocations, f._storedPreferredLocations, 'Locations');
+    if (!checked.ok) errors.push(checked.error);
+  }
+  if (has('preferredJobTitles')) {
+    const checked = validatePreferenceList(f.preferredJobTitles, f._storedPreferredJobTitles, 'Job titles');
+    if (!checked.ok) errors.push(checked.error);
+  }
+  if (has('preferredWorkModes')) {
+    const checked = validateWorkModes(f.preferredWorkModes);
+    if (!checked.ok) errors.push(checked.error);
+  }
   return rejectIfInvalid(errors);
 }
 

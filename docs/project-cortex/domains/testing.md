@@ -23,7 +23,7 @@ Do not treat one script’s pass count as the whole suite. Say which runner ran.
 | Layer | Where | Run |
 |---|---|---|
 | Unit / integration (Jest) | `src/**/__tests__/` (lib, API routes, components) | `npm run test:jest` (2,523 passing on 2026-12-18) |
-| Playwright | `qa/tests/` (19 specs: auth, blank screens per role, apply, offers, impersonation, criteria suites C2–C13) | `npm run test:smoke`, `npm run test:blank-screens`, `npx playwright test <spec>` (needs `npm run dev`; one worker) |
+| Playwright | `qa/tests/` (20 specs: auth, blank screens per role, apply, offers, impersonation, criteria suites C2–C13, certifications entry) | `npm run test:smoke`, `npm run test:blank-screens`, `npx playwright test <spec>` (needs `npm run dev`; one worker) |
 | Workbook runners | `qa/runners/run-placementhub-*.mjs` → results in `qa/data/`, written back with `qa:xlsx-update` | `npm run qa:xlsx-suite` / `-remaining` / `-blocked` / `-delta` |
 | Guided / voice | `qa/runners/guided/`, playbooks in `qa/guided/` | `npm run test:guided:help` |
 | CV review quality | `qa/resume-review-eval/` (synthetic CVs) | `node qa/resume-review-eval/run-eval.mjs` |
@@ -71,5 +71,29 @@ Vercel and local share one Supabase database, so anything a test leaves there sh
   - alias2's old placeholder CV row (label `ZZ-QA-TMP`, file `zz-qa-dummy-cv.pdf`): still active but no longer default. Its file does not exist in storage, so it cannot be opened, reviewed or used to apply.
   - The alias accounts themselves (alias1 employer, alias2 student, alias3 alumnus, alias4 Westbridge college admin). The owner sets and changes their passwords; tests do not.
 - **A test run removes only records that run created**, and only after it records its result: its own applications, drafts, uploads, notifications from its own steps. Never remove keep-list data, other people's data, or anything created before the run.
+
+## Westbridge showcase data (2026-12-23)
+
+Owner-requested showcase rows for alias1–alias5 on Westbridge Institute (Testing). Stored in the shared Vercel/local database. No mail was sent. Core accounts were not changed.
+
+- alias1 Brightpath Labs (Testing) is approved only with Westbridge. Its earlier approved IIT Madras partnership was removed so employer campus-scoped pages open on Westbridge. Brightpath had no IIT Madras listings, drives, or applications.
+- Westbridge college profile, season settings, academic year 2026-27, calendar, facilities, drives, opportunities, applications, offers, mentorship, sponsorship, guest lecture, clarifications, discussions, assessments, and feedback now have at least one example.
+- Drives: Graduate Software Engineer Drive (approved) and Associate Data Analyst Drive (requested).
+- New Brightpath opportunities: Software Engineer, Platform and Senior Backend Engineer (alumni jobs), Campus Operations Analytics Project, Westbridge Campus Innovation Hackathon, and Customer Success Intern (pending college approval).
+- Pending employer partnership request: PlacementHub Solutions.
+- Meera Iyer (alias2) has internship, project, hackathon, and drive applications, a pending internship offer, and a pending drive offer. Arjun Shah (alias3) has alumni-job applications and offers.
 - **If a test would change keep-list data** (apply to, close, edit or approve those postings; replace alias2's CV), ask the owner first.
 - InternSafar has its own rule (alias accounts saved and restored, dated plus-addresses deleted after the case): `internship-portal/docs/ai-context/domains/testing.md`.
+
+## Certifications Entry smoke (2026-12-24)
+
+Vercel production smoke used alias1–alias5. `QA_*_EMAIL` variables were unset. Core accounts were not used. A temporary certification on alias2 was deleted afterwards, and college admin re-verified alias2 because a certification save clears the Verified badge. SuperAdmin catalogue was not opened.
+
+Search UI check (2026-12-24): local first, then Vercel after `dpl_3LabRtVu3FdSgQALr2PLgcZ2Ac2S`. alias2 typed `Da` on Certifications, saw ranked catalogue matches with issuers, picked with the keyboard, and cancelled without saving. Jest: `src/lib/certificationCatalogue/__tests__/search.test.js` and `src/components/student/__tests__/StudentCertificationsSection.test.jsx`.
+
+Font inherit check (2026-12-24): local first, then Vercel after `dpl_BUYtVrfjPEbAH6ENoPq38xuYGkg8`. On alias2 Certifications edit, name, issuer, issue month, expiry month, credential ID, URL and description all computed as Outfit 14px. Cancelled without saving. Core accounts were not used.
+
+QA sign-in helper (2026-12-24): `qa/answerLoginCaptcha.js` `loginThroughUi` waits until `/login?email=` has finished its client replace and the captcha question is visible before typing. The earlier font probe also opened `/login` and then immediately opened `/login?email=`. A 2026-12-24 05:32 UTC Session Diagnostics report titled `Unhandled promise rejection` did not store the rejection reason. Replay of that font/login flow on local and Vercel captured no unhandled rejection.
+
+Job Search Preferences (2026-12-24): Jest suites `studentJobPreferences.test.js`, `studentPreferenceSuggestions.test.js`, student profile `partialSave.test.js`, and the two preference-suggestion route tests. Full Jest before this deploy: 2644 passing, 18 skipped. Targeted Jest after migration 126: 70 passing. Migration 126 applied to the shared database. Vercel deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`. Live unauthenticated checks: login 200, `/register/complete` incomplete-link page, preference-suggestions 401, certifications 401, onboarding API 503. Signed-in preference save was not run: `QA_STUDENT_EMAIL` is unset and core accounts were not used.
+

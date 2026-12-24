@@ -34,6 +34,9 @@ describe('student data export', () => {
       if (/FROM student_documents/.test(sql)) {
         return { rows: [{ id: 'd1', document_name: 'Marksheet', file_url: `${BUCKET}students/${USER}/doc.pdf` }] };
       }
+      if (/FROM student_certifications/.test(sql)) {
+        return { rows: [{ id: 'c1', name: 'AWS Certified Cloud Practitioner', issuer: 'Amazon Web Services' }] };
+      }
       return { rows: [] };
     });
 
@@ -46,5 +49,8 @@ describe('student data export', () => {
       { student_cv_id: 'cv1', summary: { ok: true }, local_findings: [] },
     ]);
     expect(payload.sections.program_applications).toEqual([]);
+    expect(payload.sections.certifications).toEqual([
+      { id: 'c1', name: 'AWS Certified Cloud Practitioner', issuer: 'Amazon Web Services' },
+    ]);
   });
 });

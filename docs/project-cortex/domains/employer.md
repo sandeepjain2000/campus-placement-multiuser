@@ -22,27 +22,31 @@ Employer portal: campus partnerships, postings, applications, assessments, inter
 | Internships | `internships/` | `/api/employer/jobs`, `/api/employer/jobs/visibility`, `/api/employer/projects` |
 | Projects | `projects/` | same as Internships |
 | Alumni Job Postings | `alumni/jobs` | `/api/employer/jobs` |
-| Applications | `applications/` | `/api/employer/applications` |
+| Applications | `applications/` | `/api/employer/applications`, `/api/employer/applications/student-profile`, `/api/employer/applications/student-certifications` |
 | Shortlisted / Unavailable (FCFS) | `fcfs-unavailable/` | `/api/employer/fcfs-unavailable` |
 | Offers | `offers/` | `/api/employer/offers` |
 | Offer Templates | `offer-templates/` | `/api/employer/offer-templates` |
 | Hiring Results Dashboard | `hiring-assessment/` | `/api/employer/hiring-assessment-view` |
 | Assessment Uploads | `assessment-uploads/` | `/api/employer/assessments` |
 | Assessment Update Online | `assessment-update-online/` | `/api/employer/assessment-update-online` |
-| Interview Scheduling | `interviews/` | `/api/employer/interviews` |
+| Interview Scheduling | `interviews/` | `/api/employer/interviews`. Separate from the college screen. TPO slots are not listed here (Known Gaps PH-FN-14 to PH-FN-16). |
 | Internship Progress Reviews / Supervisors / PPO | `internship-feedback/`, `internship-supervisors/`, `internship-ppo/` | matching employer APIs |
 | Company Profile | `profile/` | `/api/employer/profile` |
 | Marketplace | `marketplace/` | `/api/marketplace/*` |
 | Sponsorships, Startup Seed Funding | `sponsorships/`, `startup-funding/` | employer APIs |
-| Campus Guest Needs | `campus-guest-needs/` | `/api/employer/engagement-listings` |
+| Campus Guest Needs | `campus-guest-needs/` | `/api/employer/engagement-listings`. A **Location** on the college guest listing is requested and not built yet (Known Gaps PH-FN-13). |
 | Student Mentorship Requests | `mentorship-requests/` | `/api/employer/mentorship-requests` |
-| Clarifications, Discussions | `clarifications/`, `discussions/` | shared client |
+| Clarifications, Discussions | `clarifications/`, `discussions/` | shared client. When an employer has no `users.tenant_id`, `/api/clarifications` uses that employer's first approved campus (local only, 2026-12-23). An employer can answer another company's clarification (Known Gaps PH-FN-19). |
 | Email Templates | `communication-templates/` | `/api/employer/email-templates` |
 | Events Calendar | `calendar/` | `/api/employer/calendar` |
 | Campus Posting Limits | `settings/` | `/api/employer/posting-campus-constraints` |
 | Assessment Map | `assessment-summary/` | `/api/employer/assessment-round-map` |
 
 `offers-upload/` redirects to `offers/`. `jobs/` is the old alumni jobs path.
+
+The student profile modal has a read-only **Certifications** tab. It loads only when that tab is opened, and only if `canEmployerAccessStudent` allows the student. On Vercel 2026-12-24.
+
+The Overview **Contact** block shows preferred job titles, preferred locations and preferred work mode. Empty titles show as —, empty work mode as **No preference**. Location text is joined from the array, so `Washington, D.C.` stays one place. Willing to relocate is still hidden. On Vercel 2026-12-24.
 
 ## Posting gate
 

@@ -11,7 +11,9 @@ import {
   formatEmailDifferentTenantMessage,
   formatEmailInUseMessage,
 } from '@/lib/userEmail';
-import { mapCollegeStudentRow, COLLEGE_STUDENT_SELECT_SQL } from '@/lib/collegeStudentMapper';
+import { mapCollegeStudentRow, getCollegeStudentSelectSql } from '@/lib/collegeStudentMapper';
+import { hasColumn } from '@/lib/migrationReady';
+import { newPreferenceValuesRequested, validatePreferenceList } from '@/lib/studentJobPreferences';
 import { parseCollegeStudentAdminPayload } from '@/lib/collegeStudentAdminFields';
 import {
   applyCollegeStudentUserFields,
@@ -54,8 +56,9 @@ async function __platform_GET(request) {
     const semesterDisplay =
       displaySem.sequenceNumber != null ? String(displaySem.sequenceNumber) : displaySem.label;
 
+    const selectSql = await getCollegeStudentSelectSql();
     const students = await query(
-      `SELECT ${COLLEGE_STUDENT_SELECT_SQL}
+      `SELECT ${selectSql}
        FROM student_profiles sp
        JOIN users u ON u.id = sp.user_id
        JOIN tenants t ON t.id = sp.tenant_id
@@ -151,6 +154,19 @@ async function __platform_POST(req) {
     }
 
     const { identity, profile, user: userFields, auxProfile, skills: skillsArr } = parsed;
+    const locCheck = validatePreferenceList(profile.preferred_locations, [], 'Locations');
+    if (!locCheck.ok) return NextResponse.json({ error: locCheck.error }, { status: 400 });
+    const titleCheck = validatePreferenceList(profile.preferred_job_titles, [], 'Job titles');
+    if (!titleCheck.ok) return NextResponse.json({ error: titleCheck.error }, { status: 400 });
+    const preferenceColumnsReady =
+      (await hasColumn('student_profiles', 'preferred_job_titles')) &&
+      (await hasColumn('student_profiles', 'preferred_work_modes'));
+    if (!preferenceColumnsReady && newPreferenceValuesRequested(profile.preferred_job_titles, profile.preferred_work_modes)) {
+      return NextResponse.json(
+        { error: 'Job preference fields are not available on this database yet.' },
+        { status: 503 },
+      );
+    }
     const { firstName, lastName, fullName, email: normalizedEmail, rollNumber: normalizedRoll, systemId: expectedSystemId } = identity;
 
     const { studentId, systemId, tempPass, isNew } = await transaction(async (client) => {

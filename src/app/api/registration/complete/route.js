@@ -3,23 +3,22 @@ import bcrypt from 'bcryptjs';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 import { getPasswordValidationError, normalizePersonName, validatePersonName } from '@/lib/validators';
 import { getRequestClientIp } from '@/lib/auditLog';
-import { completeCollegeSetup, findSetupByToken } from '@/lib/collegeOnboarding';
+import { completeCollegeSetup, contactNameParts, findSetupByToken } from '@/lib/collegeOnboarding';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 const INVALID_LINK = 'This setup link is invalid, has expired or has already been used. Ask PlacementHub support for a new link.';
 
-function cleanPlace(value) {
-  return String(value || '').trim().replace(/\s+/g, ' ').slice(0, 100);
-}
-
 async function __platform_GET(request) {
   const setup = await findSetupByToken(request.nextUrl.searchParams.get('token'));
   if (!setup) return NextResponse.json({ error: INVALID_LINK, code: 'invalid_link' }, { status: 400 });
+  const contactName = [setup.first_name, setup.last_name].filter(Boolean).join(' ');
   return NextResponse.json({
     email: setup.email,
     collegeName: setup.college_name || '',
+    contactName,
+    phone: setup.phone || '',
     firstName: setup.first_name || '',
     lastName: setup.last_name || '',
     city: setup.city || '',
@@ -36,14 +35,22 @@ async function __platform_POST(request) {
   }
 
   const token = String(body?.token || '').trim();
-  const firstName = normalizePersonName(body?.firstName);
-  const lastName = normalizePersonName(body?.lastName);
   const password = String(body?.password ?? '');
-
-  const firstErr = validatePersonName(firstName, { label: 'First name' });
-  if (firstErr) return NextResponse.json({ error: firstErr }, { status: 400 });
-  const lastErr = validatePersonName(lastName, { required: false, label: 'Last name' });
-  if (lastErr) return NextResponse.json({ error: lastErr }, { status: 400 });
+  // contactName is the simplified form. firstName/lastName remain accepted for older callers.
+  const submitted = body?.contactName != null
+    ? contactNameParts(body.contactName)
+    : { firstName: normalizePersonName(body?.firstName), lastName: normalizePersonName(body?.lastName) };
+  const firstName = submitted.firstName;
+  const lastName = submitted.lastName;
+  if (body?.contactName != null && String(body.contactName).trim() && !firstName) {
+    return NextResponse.json({ error: 'Enter a contact name, or leave it blank and add it later.' }, { status: 400 });
+  }
+  if (firstName) {
+    const firstErr = validatePersonName(firstName, { label: 'First name' });
+    if (firstErr) return NextResponse.json({ error: firstErr }, { status: 400 });
+    const lastErr = validatePersonName(lastName, { required: false, label: 'Last name' });
+    if (lastErr) return NextResponse.json({ error: lastErr }, { status: 400 });
+  }
   const passwordErr = getPasswordValidationError(password);
   if (passwordErr) return NextResponse.json({ error: passwordErr }, { status: 400 });
   if (body?.confirmPassword != null && String(body.confirmPassword) !== password) {
@@ -56,8 +63,6 @@ async function __platform_POST(request) {
     passwordHash,
     firstName,
     lastName,
-    city: cleanPlace(body?.city),
-    state: cleanPlace(body?.state),
     ipAddress: getRequestClientIp(request),
   });
   if (!user) return NextResponse.json({ error: INVALID_LINK, code: 'invalid_link' }, { status: 400 });

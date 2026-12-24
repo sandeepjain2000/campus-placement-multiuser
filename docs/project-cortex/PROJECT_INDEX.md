@@ -2,7 +2,7 @@
 
 Compact map for AI agents. **Not** a full README of the product. The product manual is `docs/product/placementhub-functionality.md`.
 
-**Last refresh:** 2026-12-23 (restructured to the InternSafar context-pack layout: `FOLDER_STRUCTURE.md`, `RELATED_WORKSPACE.md`, `SKILLS_MAP.md`, `DECISIONS.md`, `CONTEXT_UPDATE.md`, `domains/*.md`, `workflows/`, `work/`). Today's product changes are recorded in the matching domain files.
+**Last refresh:** 2026-12-24 (migration 126 applied; Vercel working-tree deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`; college onboarding on Vercel and still 503 `integration_disabled`; AWS unchanged).
 
 After this file: open `FOLDER_STRUCTURE.md` to locate paths, then **one** `domains/*.md`, then live source.
 
@@ -71,14 +71,14 @@ flowchart LR
 | Host | Code | Database | Migrations |
 |------|------|----------|------------|
 | Local `npm run dev` → `http://localhost:3000` | Working tree | Shared Supabase from `.env.local` | Same database as Vercel |
-| Vercel `campus-placement-omega.vercel.app` | Working tree deployed with `deploy.bat` on 2026-12-23 (`campus-placement-ndri1wmhz`), including PH-FN-06 to PH-FN-10 | Shared Supabase | Through **123** applied; **124** not recorded |
-| AWS `https://app.placementhub.online` (PM2 `placementhub`, port 3001) | `6410734` (sign-in throttle, 2026-12-08) | AWS RDS, shared server with InternSafar | Through **119** |
+| Vercel `campus-placement-omega.vercel.app` | Working tree deployed with `deploy.bat` on 2026-12-24 (`dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`) after migration 126. Includes Job Search Preferences, Certifications Entry, and college onboarding with the token unset | Shared Supabase | Through **123** applied; **124** applied; **125** applied; **126** applied |
+| AWS `https://app.placementhub.online` (PM2 `placementhub`, port 3001) | `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23) | AWS RDS, shared server with InternSafar | Through **119** |
 | GitHub `main` | Split commits on top of cleaned `4b86861` (2026-12-23) | — | Owner-approved force-push replaced `b08bad6` |
 | Local `main` | Split commits on top of `4b86861` (2026-12-23, history purge of two secrets) | — | Matches GitHub `main` |
 
 Local writes hit the same database Vercel uses. AWS is separate.
 
-**AWS backlog:** migration 120; 121 → 122 → code → `post-deploy/123`; decide 124; `SANDBOX_DEFAULT_PASSWORD`; `DEEPSEEK_API_KEY`; `CRON_SECRET`; `DEVELOPER_NOTES_PASSWORD`; deactivate developer help rows. Checklist: `domains/push-checklist.md`.
+**AWS backlog:** migration 120; 121 → 122 → code → `post-deploy/123`; 124; 125; 126; `SANDBOX_DEFAULT_PASSWORD`; `DEEPSEEK_API_KEY`; `CRON_SECRET`; `DEVELOPER_NOTES_PASSWORD`; deactivate developer help rows; college onboarding Phase 2 code and `COLLEGE_ONBOARDING_API_TOKEN`. A Phase 2-only AWS pack was prepared 2026-12-24 and is not deployed. Live AWS onboarding API still 404 on 2026-12-24. Checklist: `domains/push-checklist.md`.
 
 ---
 
@@ -99,6 +99,8 @@ Local writes hit the same database Vercel uses. AWS is separate.
 | AI opportunity search | `domains/ai-opportunity-search.md` | `src/lib/aiSearch/` |
 | CV review | `domains/resume-strength-review.md` | `src/lib/resumeReview/` |
 | Suggest Skills and Skill Dictionary | `domains/skill-suggest.md` | `src/lib/skillSuggest/`, `skillDictionary/` |
+| Certifications Entry | `domains/student.md`, `work/2026-12-23-certifications-entry/` | `src/lib/studentCertifications.js`, `src/lib/certificationCatalogue/` |
+| Job Search Preferences | `domains/student.md`, `domains/college.md`, `domains/employer.md` | `src/lib/studentJobPreferences.js`, `src/lib/jobPreferenceVocabulary.js`, `src/app/dashboard/student/profile/page.js` |
 | Help Chat | `domains/help-chat.md` | `src/lib/helpRag.js`, `src/app/api/help/` |
 | API contracts | `domains/api-contracts.md` | `src/app/api/` |
 | Stack and environments | `domains/stack-and-environments.md` | `package.json` |
@@ -109,7 +111,7 @@ Local writes hit the same database Vercel uses. AWS is separate.
 
 ## Changes made 2026-12-23
 
-PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and GitHub `main` in split commits. AWS is still `6410734`.
+PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and GitHub `main` in split commits. AWS is `6410734` plus the three UI-only fixes in `20261223-ui`.
 
 | Change | Where |
 |--------|-------|

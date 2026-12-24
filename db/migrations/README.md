@@ -1,6 +1,6 @@
 # `db/migrations/` — numbered schema and data changes
 
-125 SQL files, `002_…` to `124_…` (123 lives in `post-deploy/`). There is no migration table: nothing records which files ran. Each database is tracked by hand in the cortex (`docs/project-cortex/domains/deployment.md`, `STATUS.md`, Known Gaps).
+127 SQL files, `002_…` to `126_…` (123 lives in `post-deploy/`). There is no migration table: nothing records which files ran. Each database is tracked by hand in the cortex (`docs/project-cortex/domains/deployment.md`, `STATUS.md`, Known Gaps).
 
 ## How to apply
 
@@ -28,13 +28,15 @@ The runner wraps the file in one transaction. It uses the database in the curren
 | 121 | `student_cv_reviews` | Stored CV review per CV. Expiry index only if `expires_at` exists | applied | **not applied** |
 | 122 | `cv_reviews_expiry_nullable` | Retention step 1 (expiry nullable). Skipped if `expires_at` is already gone | applied 2026-12-16 | **not applied** |
 | 123 | `post-deploy/drop_cv_reviews_expires_at` | Retention step 2 (drop column), post-deploy only | applied 2026-12-18 | **not applied** (only after 121 → 122 → code deploy) |
-| 124 | `student_gender_canonical` | One stored form for gender + CHECK constraint (preview → code deploy → apply) | **not recorded** in the cortex; check before relying on it | **not applied** |
+| 124 | `student_gender_canonical` | One stored form for gender + CHECK constraint (preview → code deploy → apply) | **applied** (CHECK present 2026-12-24) | **not applied** |
+| 125 | `student_certifications` | Student certification rows on My Profile. Additive. Normal app rollback leaves this table so saved rows stay. | **applied 2026-12-24** | **not applied** |
+| 126 | `student_job_search_preferences` | `preferred_job_titles` and `preferred_work_modes` on `student_profiles`. Additive. Rollback leaves the columns and existing `preferred_locations` arrays, including values that contain commas. | **applied 2026-12-24** | **not applied** |
 
 AWS status above is as recorded in the cortex on 2026-12-22 (AWS last deployed `6410734`, 2026-12-08). Confirm on the server before relying on it.
 
 ## Writing a new migration
 
-1. Next free number (`125_…`), lower-case snake name. Header comment: what, why, order relative to code deploy, and a read-only preview query if it changes data.
+1. Next free number (`127_…`), lower-case snake name. Header comment: what, why, order relative to code deploy, and a read-only preview query if it changes data.
 2. Prefer `IF NOT EXISTS` / guarded `DO $$` blocks so a re-run is harmless.
 3. If old code would break once the file runs (drop / rename / new constraint), make it a post-deploy step and say so in the header.
 4. Code that reads a new column or table must cope with it missing until every database has the migration (see `hasColumn` / table probes in `src/lib`).

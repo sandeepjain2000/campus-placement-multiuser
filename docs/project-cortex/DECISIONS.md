@@ -4,6 +4,8 @@ Locked decisions. Details and commands stay in `domains/deployment.md` and the s
 
 | Decision | Choice |
 |----------|--------|
+| Certifications Entry (approved 2026-12-23, implemented locally 2026-12-24) | Dedicated **Certifications** tab on My Profile. Student rows in `student_certifications` (migration 125). Catalogue follows the SuperAdmin Skill Dictionary pattern. Certificate uploads stay under Documents. **Completion Certificate (Future)** stays. Normal app rollback keeps the table and saved rows. See `work/2026-12-23-certifications-entry/`. |
+| Job Search Preferences (approved 2026-12-24, on Vercel after migration 126) | Save and display only. College admin can edit; college, committee and employer can view. Suggestions are a starter list plus authorised live titles and locations, with custom entry. Work modes are multi-select; empty means no preference. Locations are arrays; a comma inside a value is kept. Caps are 10 / 10 / 80 and never silently drop stored values. A stored location `Remote` is kept as a location. Concurrent student and college preference edits use a baseline and 409, or keep the newer stored preferences when the other side did not change them. Migration 126 is additive. Rollback leaves the new columns and comma-containing location arrays. |
 | Server, database, EC2 | The same server, the same database, and the same EC2. The only thing different is the domain |
 | Public address | `https://app.placementhub.online/` |
 | Homepage | `placementhub.online` and `www` stay on the current homepage |

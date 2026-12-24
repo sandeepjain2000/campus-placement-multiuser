@@ -49,16 +49,28 @@ export function setupEmailContext(id) {
   return `college_onboarding_setup:${id}`;
 }
 
-/** First / last name from a contact name, or empty strings when it is not a valid person name. */
+/** Designations that appear in the sheet instead of a person's name. Not stored as a contact name. */
+const GENERIC_CONTACT = /^(office|info|tpo|principal|head|dean|director|placement|coordinator|scie)(\s+(office|info|tpo|principal|head|dean|director|placement|coordinator|scie))*$/i;
+
+/** First / last name from a contact name, or empty strings when it is missing, generic or not a valid person name. */
 export function contactNameParts(contactName) {
   const full = normalizePersonName(contactName);
-  if (!full || validatePersonName(full, { label: 'Name' })) return { firstName: '', lastName: '' };
+  if (!full || full.includes('/') || GENERIC_CONTACT.test(full) || validatePersonName(full, { label: 'Name' })) {
+    return { firstName: '', lastName: '' };
+  }
   const parts = full.split(' ');
   return { firstName: parts[0].slice(0, 100), lastName: parts.slice(1).join(' ').slice(0, 100) };
 }
 
+/**
+ * Keep a phone only when it is a valid PlacementHub mobile number.
+ * Sheet values often omit the country code (`9876543210`, `919876543210`); those are stored as `+91…`.
+ * Anything else is left blank. The number itself is never invented.
+ */
 export function cleanPhone(phone) {
-  const compact = String(phone || '').replace(/[\s-]/g, '');
+  let compact = String(phone || '').replace(/[\s-]/g, '');
+  if (/^[6-9]\d{9}$/.test(compact)) compact = `+91${compact}`;
+  else if (/^91[6-9]\d{9}$/.test(compact)) compact = `+${compact}`;
   return compact && !getPhoneValidationError(compact) ? compact : '';
 }
 
@@ -419,7 +431,7 @@ export async function findSetupByToken(token) {
   const t = String(token || '').trim();
   if (t.length < 32) return null;
   const r = await query(
-    `SELECT u.first_name, u.last_name, u.email, t.name AS college_name, t.city, t.state
+    `SELECT u.first_name, u.last_name, u.email, u.phone, t.name AS college_name, t.city, t.state
      FROM users u
      LEFT JOIN tenants t ON t.id = u.tenant_id
      WHERE ${SETUP_TOKEN_MATCH}
@@ -434,15 +446,16 @@ export async function findSetupByToken(token) {
  * an expired link (database clock) or an ordinary account's token all match zero rows.
  * @returns {Promise<{ id: string, tenant_id: string, email: string } | null>}
  */
-export async function completeCollegeSetup({ token, passwordHash, firstName, lastName, city, state, ipAddress }) {
+export async function completeCollegeSetup({ token, passwordHash, firstName, lastName, ipAddress }) {
   const t = String(token || '').trim();
   if (t.length < 32) return null;
+  const keepName = !String(firstName || '').trim();
   return transaction(async (client) => {
     const r = await client.query(
       `UPDATE users u
        SET password_hash = $3,
-           first_name = $4,
-           last_name = $5,
+           first_name = CASE WHEN $6 THEN u.first_name ELSE $4 END,
+           last_name = CASE WHEN $6 THEN u.last_name ELSE $5 END,
            email_verified_at = NOW(),
            is_verified = true,
            email_verification_token = NULL,
@@ -450,17 +463,11 @@ export async function completeCollegeSetup({ token, passwordHash, firstName, las
            updated_at = NOW()
        WHERE ${SETUP_TOKEN_MATCH}
        RETURNING u.id, u.tenant_id, u.email`,
-      [t, SETUP_PENDING_HASH, passwordHash, firstName, lastName || ''],
+      [t, SETUP_PENDING_HASH, passwordHash, firstName || '', lastName || '', keepName],
     );
     const user = r.rows[0];
     if (!user) return null;
-
-    if (user.tenant_id && (city || state)) {
-      await client.query(
-        `UPDATE tenants SET city = $2, state = $3, updated_at = NOW() WHERE id = $1::uuid`,
-        [user.tenant_id, city || '', state || ''],
-      );
-    }
+    // Phone, city and state are not written here. A blank completion form cannot erase the sheet values.
     await client.query(
       `INSERT INTO audit_logs (user_id, tenant_id, action, entity_type, entity_id, new_values, ip_address)
        VALUES ($1::uuid, $2::uuid, $3, 'users', $1::uuid, $4::jsonb, $5)`,

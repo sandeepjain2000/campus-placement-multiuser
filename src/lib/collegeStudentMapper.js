@@ -1,5 +1,7 @@
 import { normalizeInternshipStatus, studentAcademicYearFromAux } from '@/lib/collegeStudentsCsv';
 import { resolveStudentPhotoDisplayUrl } from '@/lib/clientAssetUrl';
+import { hasColumn } from '@/lib/migrationReady';
+import { normalizeWorkModes, storedPreferenceList } from '@/lib/studentJobPreferences';
 import { resolveStudentBatch } from '@/lib/studentBatch';
 import { genderLabel } from '@/lib/studentGender';
 import {
@@ -166,7 +168,9 @@ export function mapCollegeStudentRow(row, { semesterDisplay = '' } = {}) {
   const volunteering = asArray(aux.volunteering);
   const extracurriculars = asArray(aux.extracurriculars);
   const profileLinks = asArray(aux.profileLinks);
-  const preferredLocations = asArray(row.preferred_locations);
+  const preferredLocations = storedPreferenceList(row.preferred_locations);
+  const preferredJobTitles = storedPreferenceList(row.preferred_job_titles);
+  const preferredWorkModes = normalizeWorkModes(row.preferred_work_modes);
   const completedSections = [
     row.email || row.phone || row.bio,
     educationRecords.length || row.cgpa || row.tenth_percentage || row.twelfth_percentage,
@@ -244,6 +248,8 @@ export function mapCollegeStudentRow(row, { semesterDisplay = '' } = {}) {
     expectedSalaryMin: row.expected_salary_min !== null ? Number(row.expected_salary_min) : null,
     expectedSalaryMax: row.expected_salary_max !== null ? Number(row.expected_salary_max) : null,
     preferredLocations,
+    preferredJobTitles,
+    preferredWorkModes,
     willingToRelocate: row.willing_to_relocate !== false,
     resumeUrl: resolvedResumeUrl,
     resumeViewUrl,
@@ -296,4 +302,16 @@ export function mapCollegeStudentRow(row, { semesterDisplay = '' } = {}) {
       },
     },
   };
+}
+
+/** College list/detail SELECT. New preference columns are named only when migration 126 is present. */
+export async function getCollegeStudentSelectSql() {
+  const ready =
+    (await hasColumn('student_profiles', 'preferred_job_titles')) &&
+    (await hasColumn('student_profiles', 'preferred_work_modes'));
+  if (!ready) return COLLEGE_STUDENT_SELECT_SQL;
+  return COLLEGE_STUDENT_SELECT_SQL.replace(
+    'sp.preferred_locations,\n  sp.willing_to_relocate,',
+    'sp.preferred_locations,\n  sp.preferred_job_titles,\n  sp.preferred_work_modes,\n  sp.willing_to_relocate,',
+  );
 }

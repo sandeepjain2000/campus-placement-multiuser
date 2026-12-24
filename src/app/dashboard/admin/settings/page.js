@@ -34,7 +34,15 @@ const SkillDictionarySettingsTab = dynamic(() => import('@/components/admin/Skil
 });
 
 /** Tabs with their own data and Save; the page's Save/Export buttons never write them. */
-const SELF_CONTAINED_TABS = new Set(['cv-review', 'skill-dictionary']);
+const CertificationCatalogueSettingsTab = dynamic(() => import('@/components/admin/CertificationCatalogueSettingsTab'), {
+  ssr: false,
+  loading: () => (
+    <Card aria-busy="true"><CardHeader><CardTitle>Certification catalogue</CardTitle><CardDescription>Loading…</CardDescription></CardHeader></Card>
+  ),
+});
+
+/** Tabs with their own data and Save; the page's Save/Export buttons never write them. */
+const SELF_CONTAINED_TABS = new Set(['cv-review', 'skill-dictionary', 'certification-catalogue']);
 
 const FALLBACK_TIMEZONES = [
   'UTC',
@@ -299,6 +307,7 @@ export default function AdminSettingsPage() {
           <TabsTrigger value="password">Password</TabsTrigger>
           <TabsTrigger value="cv-review">CV review</TabsTrigger>
           <TabsTrigger value="skill-dictionary">Skill dictionary</TabsTrigger>
+          <TabsTrigger value="certification-catalogue">Certification catalogue</TabsTrigger>
         </TabsList>
         <TabsContent value="general">
           <Card><CardHeader><CardTitle>General</CardTitle><CardDescription>Public identity, support channels, and dashboard options.</CardDescription></CardHeader>
@@ -358,6 +367,9 @@ export default function AdminSettingsPage() {
         </TabsContent>
         <TabsContent value="skill-dictionary">
           <SkillDictionarySettingsTab />
+        </TabsContent>
+        <TabsContent value="certification-catalogue">
+          <CertificationCatalogueSettingsTab />
         </TabsContent>
       </Tabs>
     </div>

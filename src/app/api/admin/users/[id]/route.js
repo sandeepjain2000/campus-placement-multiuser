@@ -101,7 +101,7 @@ async function __platform_PATCH(request, { params }) {
     }
     if (row.setup_pending && form.active) {
       return NextResponse.json(
-        { error: 'This college has not set its password yet, so it cannot be activated. Use Resend in Pending registrations.', code: 'SETUP_PENDING' },
+        { error: ADMIN_USER_ERRORS.SETUP_PENDING, code: 'SETUP_PENDING' },
         { status: 409 },
       );
     }

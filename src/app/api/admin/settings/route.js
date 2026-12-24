@@ -50,7 +50,7 @@ async function __platform_GET() {
     }
 
     // The skill dictionary has its own tab and endpoint; it is not part of this form or its JSON export.
-    const { skillDictionary: _skillDictionary, ...merged } = await loadPlatformSettingsRow();
+    const { skillDictionary: _skillDictionary, certificationCatalogue: _certificationCatalogue, ...merged } = await loadPlatformSettingsRow();
     return NextResponse.json({
       ...merged,
       timezone: canonicalizeTimezoneId(merged.timezone),

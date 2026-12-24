@@ -28,6 +28,7 @@ import {
   emptyStateFor,
   filterTrackerItems,
   tabCounts,
+  tabForNeedsAction,
   trackerSearchText,
   trackerTypeOptions,
 } from '@/lib/studentJobTrackerLabels';
@@ -191,7 +192,14 @@ export default function JobTrackerPage() {
           size="sm"
           className="w-fit shrink-0"
           aria-pressed={needsAction}
-          onClick={() => setNeedsAction((v) => !v)}
+          onClick={() => {
+            if (needsAction) {
+              setNeedsAction(false);
+              return;
+            }
+            setNeedsAction(true);
+            setTab(tabForNeedsAction(items, tab, typeFilter === 'all' ? '' : typeFilter));
+          }}
           disabled={!counts.needsAction && !needsAction}
         >
           <AlertCircle data-icon="inline-start" aria-hidden />

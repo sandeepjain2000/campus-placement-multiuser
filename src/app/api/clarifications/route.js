@@ -42,7 +42,24 @@ async function resolveClarificationsTenantId(session) {
 
   const r = await query(`SELECT tenant_id FROM users WHERE id = $1::uuid LIMIT 1`, [userId]);
   const tenantId = r.rows[0]?.tenant_id;
-  return tenantId ? String(tenantId) : null;
+  if (tenantId) return String(tenantId);
+
+  if (session?.user?.role === 'employer') {
+    const campus = await query(
+      `SELECT ea.tenant_id
+       FROM employer_approvals ea
+       JOIN employer_profiles ep ON ep.id = ea.employer_id
+       JOIN tenants t ON t.id = ea.tenant_id
+       WHERE ep.user_id = $1::uuid
+         AND ea.status = 'approved'
+       ORDER BY t.name
+       LIMIT 1`,
+      [userId],
+    );
+    const campusId = campus.rows[0]?.tenant_id;
+    return campusId ? String(campusId) : null;
+  }
+  return null;
 }
 
 function actorUserId(session) {

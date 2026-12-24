@@ -4,6 +4,13 @@
 import { SEED_DEMO_STUDENT_USER_IDS } from '@/lib/seedDemoStudentIds';
 import { resolveEffectiveStudentBatchYear, resolveStudentBatch } from '@/lib/studentBatch';
 import { genderFormValue, normalizeGender } from '@/lib/studentGender';
+import {
+  dbListOrNull,
+  normalizeWorkModes,
+  storedPreferenceList,
+  uniquePreferenceList,
+  parsePreferenceList,
+} from '@/lib/studentJobPreferences';
 
 function extractColumnUrls(profileLinks) {
   let linkedin_url = '';
@@ -189,8 +196,9 @@ export function profileFromDb({ sp, skills, projects, accountEmail, userPhone, a
     profileLinks = linksFromColumns(sp);
   }
 
-  const locs = sp.preferred_locations;
-  const preferredLocations = Array.isArray(locs) ? locs.join(', ') : '';
+  const preferredLocations = storedPreferenceList(sp.preferred_locations);
+  const preferredJobTitles = storedPreferenceList(sp.preferred_job_titles);
+  const preferredWorkModes = normalizeWorkModes(sp.preferred_work_modes);
 
   const rawExpectedMin = sp.expected_salary_min != null ? Number(sp.expected_salary_min) : null;
   const rawExpectedMax = sp.expected_salary_max != null ? Number(sp.expected_salary_max) : null;
@@ -267,7 +275,13 @@ export function profileFromDb({ sp, skills, projects, accountEmail, userPhone, a
     skills: (skills || []).map((s) => s.skill_name).filter(Boolean),
     expectedSalaryMin,
     expectedSalaryMax,
-    preferredLocations: preferredLocations || (isDemoStudent ? 'Bengaluru, Chennai, Hyderabad' : ''),
+    preferredLocations: preferredLocations.length
+      ? preferredLocations
+      : isDemoStudent
+        ? ['Bengaluru', 'Chennai', 'Hyderabad']
+        : [],
+    preferredJobTitles,
+    preferredWorkModes,
     willingToRelocate: sp.willing_to_relocate !== false,
     profileLinks,
     avatarUrl: avatarUrl || '',
@@ -366,10 +380,9 @@ export function payloadToDbParts(body) {
   // Callers reject unrecognised values first (getGenderValidationError); blank stays NULL.
   const gender = normalizeGender(body.gender).value;
 
-  const pref = String(body.preferredLocations || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const pref = uniquePreferenceList(parsePreferenceList(body.preferredLocations));
+  const titles = uniquePreferenceList(parsePreferenceList(body.preferredJobTitles));
+  const modes = normalizeWorkModes(body.preferredWorkModes);
 
   // The profile API shows a missing salary as 0; 0 (or blank) is stored as "not set", never as 0.
   const salaryOrNull = (v) => {
@@ -407,7 +420,9 @@ export function payloadToDbParts(body) {
     portfolio_url: portfolio_url || null,
     expected_salary_min: minSal,
     expected_salary_max: maxSal,
-    preferred_locations: pref.length ? pref : null,
+    preferred_locations: dbListOrNull(pref),
+    preferred_job_titles: dbListOrNull(titles),
+    preferred_work_modes: dbListOrNull(modes),
     willing_to_relocate: Boolean(body.willingToRelocate),
     aux_profile: {
       phones: aux.phones,

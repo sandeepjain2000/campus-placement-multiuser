@@ -101,6 +101,18 @@ export function filterTrackerItems(items, { view, needsAction = false, type = ''
   );
 }
 
+/**
+ * Tab to open when "Needs your action" is turned on.
+ * Stay on the current tab when it already has a matching row; otherwise open the first tab that does.
+ */
+export function tabForNeedsAction(items, currentView, type = '') {
+  const list = Array.isArray(items) ? items : [];
+  const matches = (view) => filterTrackerItems(list, { view, needsAction: true, type }).length > 0;
+  if (matches(currentView)) return currentView;
+  const found = TRACKER_TABS.find((tab) => matches(tab.value));
+  return found ? found.value : currentView;
+}
+
 /** Tab counts after the "needs your action" filter (search and type narrow within a tab only). */
 export function tabCounts(items, { needsAction = false } = {}) {
   const counts = { active: 0, incomplete: 0, outcomes: 0, withdrawn: 0 };

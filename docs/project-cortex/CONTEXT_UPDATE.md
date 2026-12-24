@@ -66,7 +66,7 @@ if (Test-Path $dest) { Remove-Item $dest -Force }
 Compress-Archive -Path $src -DestinationPath $dest -CompressionLevel Optimal
 ```
 
-Last zip rebuild: **2026-12-23**.
+Last zip rebuild: **2026-12-24** (after migration 126, Vercel deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`, college onboarding still disabled).
 
 ## Skills
 

@@ -2,7 +2,8 @@
 
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import useSWR from 'swr';
 import { formatDate } from '@/lib/utils';
 import { useToast } from '@/components/ToastProvider';
@@ -25,6 +26,13 @@ import { FIELD_IDS } from '@/lib/inputConstraints';
 import { STUDENT_RESUME_ACCEPT_ATTR, validateStudentResumeFileAsync } from '@/lib/studentDocumentUpload';
 import { uploadStudentDocumentViaServer } from '@/lib/clientStudentDocumentUpload';
 import TagPicker from '@/components/TagPicker';
+import PreferenceMultiSelect from '@/components/student/PreferenceMultiSelect';
+import {
+  snapshotPreferences,
+  storedPreferenceList,
+  WORK_MODE_LABELS,
+  WORK_MODE_VALUES,
+} from '@/lib/studentJobPreferences';
 import StudentResumeUploadCard from '@/components/student/StudentResumeUploadCard';
 import PageLoading from '@/components/PageLoading';
 import ProfilePhotoLightbox from '@/components/student/ProfilePhotoLightbox';
@@ -68,12 +76,18 @@ const PROFILE_TABS = [
   { key: 'skills', label: 'Skills' },
   { key: 'projects', label: 'Projects' },
   { key: 'internships', label: 'Internships' },
+  { key: 'certifications', label: 'Certifications' },
   { key: 'otherWork', label: 'Other work' },
   { key: 'activities', label: 'Activities' },
   { key: 'preferences', label: 'Preferences' },
   { key: 'links', label: 'Links' },
   { key: 'about', label: 'About' },
 ];
+
+const StudentCertificationsSection = dynamic(() => import('@/components/student/StudentCertificationsSection'), {
+  ssr: false,
+  loading: () => <p className="text-muted-foreground text-sm">Loading certifications…</p>,
+});
 
 const PROFILE_EDUCATION_DETAIL_SECTIONS = [
   ['graduation', 'Graduation', 'University / degree', null],
@@ -131,6 +145,9 @@ function withBlankUnsetSalary(p) {
     phones,
     expectedSalaryMin: salaryOrBlank(p.expectedSalaryMin),
     expectedSalaryMax: salaryOrBlank(p.expectedSalaryMax),
+    preferredLocations: storedPreferenceList(p.preferredLocations),
+    preferredJobTitles: storedPreferenceList(p.preferredJobTitles),
+    preferredWorkModes: Array.isArray(p.preferredWorkModes) ? p.preferredWorkModes : [],
   };
 }
 
@@ -148,7 +165,9 @@ function profilePutBody(p) {
     skills: p.skills,
     expectedSalaryMin: p.expectedSalaryMin,
     expectedSalaryMax: p.expectedSalaryMax,
-    preferredLocations: p.preferredLocations,
+    preferredLocations: storedPreferenceList(p.preferredLocations),
+    preferredJobTitles: storedPreferenceList(p.preferredJobTitles),
+    preferredWorkModes: Array.isArray(p.preferredWorkModes) ? p.preferredWorkModes : [],
     willingToRelocate: p.willingToRelocate,
     profileLinks: p.profileLinks,
     phones: p.phones,
@@ -214,6 +233,10 @@ export default function StudentProfilePage() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
   const [profile, setProfile] = useState(() => defaultStudentProfile(session?.user));
+  const [preferenceSuggestions, setPreferenceSuggestions] = useState({ titles: [], locations: [] });
+  const preferencesBaselineRef = useRef(null);
+  const certSectionRef = useRef(null);
+  const [certAvailable, setCertAvailable] = useState(true);
   const isAlumni = Boolean(profile?.isAlumni ?? session?.user?.isAlumni);
   const currentSemester = deriveCurrentSemester(profile);
   const editingHeader = editingTab === 'header';
@@ -322,9 +345,32 @@ export default function StudentProfilePage() {
 
   /** Save only the section being edited; other sections are never checked or sent. */
   const handleSave = async () => {
+    if (editingTab === 'certifications') {
+      setProfileSaving(true);
+      try {
+        const ok = await certSectionRef.current?.save?.();
+        if (ok) {
+          setEditingTab(null);
+          addToast('Certifications saved.', 'success');
+        } else {
+          addToast('Could not save certifications.', 'warning');
+        }
+      } finally {
+        setProfileSaving(false);
+      }
+      return;
+    }
     const fields = pickStudentProfileSection(profilePutBody(profile), editingTab);
+    if (editingTab === 'preferences' && preferencesBaselineRef.current) {
+      fields.preferencesBaseline = preferencesBaselineRef.current;
+    }
     const genderErr = Object.prototype.hasOwnProperty.call(fields, 'gender') ? getGenderValidationError(fields.gender) : null;
-    const validationErr = genderErr || validateStudentProfileSaveFields(fields);
+    const validationFields = { ...fields };
+    if (editingTab === 'preferences' && preferencesBaselineRef.current) {
+      validationFields._storedPreferredLocations = preferencesBaselineRef.current.preferredLocations;
+      validationFields._storedPreferredJobTitles = preferencesBaselineRef.current.preferredJobTitles;
+    }
+    const validationErr = genderErr || validateStudentProfileSaveFields(validationFields);
     if (validationErr) {
       addToast(validationErr, 'warning');
       return;
@@ -641,10 +687,9 @@ export default function StudentProfilePage() {
         { label: 'Personal', value: profile.personalEmail || '' },
       ];
 
-  const locList = (profile.preferredLocations || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const locList = storedPreferenceList(profile.preferredLocations);
+  const titleList = storedPreferenceList(profile.preferredJobTitles);
+  const workModeList = Array.isArray(profile.preferredWorkModes) ? profile.preferredWorkModes : [];
 
   const rawAvatarPhoto = profile.avatarUrl || profile.avatarDataUrl || session?.user?.avatar || '';
   const avatarLightboxSrc =
@@ -1024,7 +1069,11 @@ export default function StudentProfilePage() {
               variant="ghost"
               disabled={profileSaving}
               onClick={() => {
-                void loadProfileFromApi({ silent: true });
+                if (editingTab === 'certifications') {
+                  void certSectionRef.current?.reload?.();
+                } else {
+                  void loadProfileFromApi({ silent: true });
+                }
                 setEditingTab(null);
               }}
             >
@@ -1034,7 +1083,7 @@ export default function StudentProfilePage() {
               {profileSaving ? 'Saving…' : 'Save section'}
             </Button>
           </div>
-        ) : !editingHeader ? (
+        ) : !editingHeader && !(activeTab === 'certifications' && certAvailable === false) ? (
           <Button
             type="button"
             variant="outline"
@@ -1042,6 +1091,18 @@ export default function StudentProfilePage() {
               // A new editing session starts without old suggestions.
               setSuggestResult(null);
               setSuggestSkillsFeedback(null);
+              if (activeTab === 'preferences') {
+                preferencesBaselineRef.current = snapshotPreferences(profile);
+                fetch('/api/student/profile/preference-suggestions', { credentials: 'include', cache: 'no-store' })
+                  .then((res) => res.json().catch(() => ({})))
+                  .then((json) => {
+                    setPreferenceSuggestions({
+                      titles: Array.isArray(json.titles) ? json.titles : [],
+                      locations: Array.isArray(json.locations) ? json.locations : [],
+                    });
+                  })
+                  .catch(() => setPreferenceSuggestions({ titles: [], locations: [] }));
+              }
               setEditingTab(activeTab);
             }}
           >
@@ -1619,6 +1680,16 @@ export default function StudentProfilePage() {
         </Card>
         )}
 
+        {activeTab === 'certifications' && (
+          <StudentCertificationsSection
+            editing={editing}
+            onAvailability={setCertAvailable}
+            onApi={(api) => {
+              certSectionRef.current = api;
+            }}
+          />
+        )}
+
         {activeTab === 'otherWork' && (
         <Card>
           <CardHeader>
@@ -1712,7 +1783,7 @@ export default function StudentProfilePage() {
 
         {activeTab === 'preferences' && (
         <Card>
-          <CardHeader><CardTitle>{isAlumni ? 'Job Preferences' : 'Placement Preferences'}</CardTitle><CardDescription>Salary, location, and relocation preferences.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>{isAlumni ? 'Job Preferences' : 'Placement Preferences'}</CardTitle><CardDescription>Job titles, locations, work mode, salary, and relocation preferences.</CardDescription></CardHeader>
           <CardContent>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field className="sm:col-span-2">
@@ -1749,21 +1820,70 @@ export default function StudentProfilePage() {
               )}
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel>Preferred locations (comma-separated)</FieldLabel>
+              <FieldLabel>Preferred job titles</FieldLabel>
               {editing ? (
-                <Input
-                  aria-label="Preferred locations"
-                  value={profile.preferredLocations}
-                  onChange={(e) => persist({ ...profile, preferredLocations: e.target.value })}
-                  placeholder="Bangalore, Hyderabad, Remote…"
+                <PreferenceMultiSelect
+                  id="preferred-job-titles"
+                  label="Preferred job titles"
+                  values={titleList}
+                  suggestions={preferenceSuggestions.titles}
+                  onChange={(preferredJobTitles) => persist({ ...profile, preferredJobTitles })}
+                  placeholder="Search or type a job title"
                 />
               ) : (
                 <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
-                  {locList.map((loc, i) => (
-                    <StatusBadge key={i} tone="blue">
+                  {titleList.length ? titleList.map((title) => (
+                    <StatusBadge key={title} tone="blue">{title}</StatusBadge>
+                  )) : '—'}
+                </div>
+              )}
+            </Field>
+            <Field className="sm:col-span-2">
+              <FieldLabel>Preferred locations</FieldLabel>
+              {editing ? (
+                <PreferenceMultiSelect
+                  id="preferred-locations"
+                  label="Preferred locations"
+                  values={locList}
+                  suggestions={preferenceSuggestions.locations}
+                  onChange={(preferredLocations) => persist({ ...profile, preferredLocations })}
+                  placeholder="Search or type a city or country"
+                />
+              ) : (
+                <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                  {locList.length ? locList.map((loc) => (
+                    <StatusBadge key={loc} tone="blue">
                       {loc}
                     </StatusBadge>
+                  )) : '—'}
+                </div>
+              )}
+            </Field>
+            <Field className="sm:col-span-2">
+              <FieldLabel>Preferred work mode</FieldLabel>
+              {editing ? (
+                <div className="flex flex-col gap-2">
+                  {WORK_MODE_VALUES.map((mode) => (
+                    <label key={mode} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <Checkbox
+                        checked={workModeList.includes(mode)}
+                        onCheckedChange={(checked) => {
+                          const next = checked
+                            ? [...workModeList, mode]
+                            : workModeList.filter((item) => item !== mode);
+                          persist({ ...profile, preferredWorkModes: next });
+                        }}
+                      />
+                      {WORK_MODE_LABELS[mode]}
+                    </label>
                   ))}
+                  <p className="text-muted-foreground m-0 text-xs">Leave all unselected if you have no preference.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                  {workModeList.length ? workModeList.map((mode) => (
+                    <StatusBadge key={mode} tone="blue">{WORK_MODE_LABELS[mode] || mode}</StatusBadge>
+                  )) : 'No preference'}
                 </div>
               )}
             </Field>

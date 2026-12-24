@@ -1,11 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+
 /* ============================================
    Campus Placement SaaS — Design System
    Premium dark/light mode with glassmorphism
    ============================================ */
 
 @import '../styles/shadcn.css';
-
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
 
 /* ============================================
    CSS Custom Properties (Design Tokens)
@@ -246,6 +246,13 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Preflight is off, so native controls keep UA fonts (Arial / monospace). */
+  input,
+  textarea,
+  select {
+    font-family: inherit;
   }
 
   /* Dashboard shell: keep body fill matching AdminCN background (no grey band on scroll) */

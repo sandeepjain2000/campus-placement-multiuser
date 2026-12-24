@@ -9,7 +9,7 @@ Platform administration: onboarding, directory, support, settings, AI switches, 
 | Path | Role |
 |------|------|
 | `src/app/dashboard/admin/` | Admin pages |
-| `src/app/api/admin/` | 31 handlers |
+| `src/app/api/admin/` | 32 handlers |
 | `src/lib/adminAuth.js` | `requireSuperAdmin` |
 | `src/lib/impersonation.js` | Proxy login |
 | `src/lib/platformSettings.js` | JSON settings namespaces |
@@ -25,7 +25,7 @@ Platform administration: onboarding, directory, support, settings, AI switches, 
 | | Students | `students/` | `/api/admin/students` |
 | | Placement listings | `placement-listings/` | `/api/admin/placement-listings` |
 | | Marketplace | `marketplace/` | `/api/admin/marketplace/providers`, `/services`, `/orders` |
-| | Users | `users/` | `/api/admin/users` |
+| | Users | `users/` | `/api/admin/users`. Saving **Account active** on a college that has not set its password is refused; the form shows that refusal, including the support reference (PH-UI-35, local only). |
 | | Archived students | `archived-students/` | `/api/admin/archived-students` |
 | Communication & Support | Email templates | `email-templates/` | `/api/admin/email-templates` |
 | Operations & Risk | Onboard colleges & employers | `pending-registrations/` | `/api/admin/pending-registrations` |
@@ -34,9 +34,11 @@ Platform administration: onboarding, directory, support, settings, AI switches, 
 | | Email logs | `email-logs/` | `/api/admin/email-logs` (`mail_delivery_logs`) |
 | | Audit reports | `audit-reports/` | `/api/audit/*` |
 | | Menu highlighting | `menu-highlight/` | `/api/admin/menu-highlight` (+ `/entities`), migration 118 |
-| | Settings | `settings/` | `/api/admin/settings` (platform settings, CV Review and Skill Dictionary tabs) |
+| | Settings | `settings/` | `/api/admin/settings` (platform settings, CV Review, Skill Dictionary and Certification catalogue tabs) |
 
-Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`), `/api/admin/resume-review/usage`.
+Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`), `/api/admin/resume-review/usage`, `/api/admin/settings/certification-catalogue`.
+
+Certification catalogue (Vercel 2026-12-24): SuperAdmin can add, edit, deactivate, activate, delete, reset to the built-in list, and restore missing starter entries. Saves send `baseVersion` and return 409 on a stale version. Impersonation is refused. General settings GET omits `certificationCatalogue`. Signed-in SuperAdmin catalogue smoke was not run: no authorised SuperAdmin test account was configured.
 
 ## Approval
 

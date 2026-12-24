@@ -17,7 +17,21 @@ AWS setup and every push since, and Vercel deploy rules.
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` (2026-12-08); Vercel working-tree deploy 2026-12-23.
+Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel working-tree deploy 2026-12-24 after migration 126 (`dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`), including Job Search Preferences, Certifications Entry, and college onboarding with the token unset.
+
+## UI-only AWS release (2026-12-23) — executed on AWS only
+
+Pack: `aws deploy\push-2026-12-23-ph-ui\placementhub-20261223-ui.tar.gz` (sha256 `C67E3BCD…4EF2`). Base is live `6410734`. Only these source files differ from the previous live tree:
+
+- `src/components/DocumentationHelpWidget.jsx` — Help panel description no longer says "like Cursor on docs/help".
+- `src/app/dashboard/admin/feedback/page.js` — Title and From cells wrap so long feedback text stays in its column.
+- `src/app/component-styles.css` — `.feature-ideas-body` is a full-width column so the idea title is not clipped.
+
+App swap only. No SQL. InternSafar was not restarted. Rollback folder `~/placementhub-old-20261223-1200`. The same three UI edits are also in the local working tree. Later local work (clarifications fallback, college reports) was not shipped to AWS. Certifications Entry went to Vercel on 2026-12-24 after migration 125 on the shared database. AWS still needs 125 with its code pack. A normal app rollback leaves `student_certifications` in place. Migration 126 was applied to the shared database on 2026-12-24 and Job Search Preferences went to Vercel the same day. AWS still needs 126 with its code pack. A normal app rollback leaves the 126 columns.
+
+## College onboarding pack (2026-12-24) — prepared, not deployed
+
+Pack: `aws deploy\push-2026-12-24-college-onboarding\placementhub-20261224-college-onboarding.tar.gz` (sha256 `03A7D0D7…AC64C`). Base is live `6410734` plus `20261223-ui`. Schema through 119. No migration. Compared with live `src`, exactly 15 paths change: the college onboarding API and completion form, registration lock, setup-pending guards, simplified verification redirect, and PH-UI-35. Unrelated local work, including the later middleware alumni change and the data-entry student-file rewrite, is not in the pack. Token is added on the server only after an authorised swap. AWS deploy is not authorised. Live 2026-12-24: AWS still 404 for the onboarding API and `/register/complete`. Vercel working-tree deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF` includes the onboarding routes and still returns 503 `integration_disabled` with the token unset. Rollback is the Path B folder restore; see that pack’s `ROLLBACK.md`.
 
 Historical first-time note: **server setup finished on 2026-10-21.** The runnable steps are the Word guide. Do not change `@` or `www`.
 
@@ -212,6 +226,14 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 - **AWS rollback:** `~/placementhub-old-20261208-1050` (newest backup). Removed the two older backups `~/placementhub-old-20261203-1230` and `~/placementhub-old-20261204-1202` and the empty `~/placementhub-new` left by the 4 Dec push. Disk 64% → 56% (13 GB free). InternSafar not restarted (PID `206368`). New PH process logged only the SQLite startup warning.
 - **Unlock any time:** `pm2 restart placementhub` clears all throttle counts (sessions stay signed in).
 - **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
+
+## Certifications Entry (2026-12-24) — shared database + Vercel only
+
+- **Schema:** migration `125_student_certifications.sql` applied to the shared Supabase database with `node scripts/db_exec_sql_file.js`. Preview before apply: table missing. After apply: table, seven CHECK constraints, student FK, and `(student_id, sort_order)` index present. Row count 0 after smoke restore. AWS was not touched.
+- **Deploy:** `deploy.bat` (`deploy.ps1`), account `lawcarelegal20-6778`, production READY `dpl_8hw9Se5zKgiLUKzXWhkm8i2MXzdN`, aliased to `https://campus-placement-omega.vercel.app`. Later the same day, search combobox and CSS font `@import` fix: `dpl_3LabRtVu3FdSgQALr2PLgcZ2Ac2S`. Later again, native form controls inherit the app font: `dpl_BUYtVrfjPEbAH6ENoPq38xuYGkg8`, same alias. Working tree, uncommitted. GitHub was not pushed. No `.vercel` folder left.
+- **`.env.local` after deploy:** same 25 names; `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL` still present. Backup `.local-secrets/campus-placement-multiuser.env.local.bak-2026-12-24-pre-font-inherit-vercel`.
+- **Smoke:** `/` redirected to `/login` with the sign-in form. Five new APIs returned 401 signed out. Alias accounts alias1–alias5 covered employer, student, alumni, college admin and committee. SuperAdmin catalogue was not signed in (`QA_SUPER_ADMIN_EMAIL` unset). Core accounts were not used. A smoke save on alias2 was restored to zero certifications and the profile was re-verified.
+- **AWS: not done.** Needs the code pack and migration 125. A normal app rollback must leave `student_certifications` in place.
 
 ## Job Tracker + AI opportunity search (2026-12-14) — Vercel only
 - **Change:** working tree (uncommitted; GitHub does **not** match Vercel until the owner approves a commit and push). Job Tracker, AI opportunity search, alumni salary label fix (per year).

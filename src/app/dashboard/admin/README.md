@@ -13,7 +13,7 @@ Role `super_admin`. Operates the whole platform: onboarding, directory, support,
 | | Students | `students/` | `/api/admin/students` (server-side paging since 2026-12-02) |
 | | Placement listings | `placement-listings/` | `/api/admin/placement-listings` (+ compose email to a listing) |
 | | Marketplace | `marketplace/` | `AdminMarketplacePage` → `/api/admin/marketplace/providers`, `/services`, `/orders` |
-| | Users | `users/` | `/api/admin/users` |
+| | Users | `users/` | `/api/admin/users` (setup-pending activation refusal is shown on save) |
 | | Archived students | `archived-students/` | `/api/admin/archived-students` |
 | Communication & Support | Email templates (system templates + versions) | `email-templates/` | `/api/admin/email-templates` |
 | Operations & Risk | Onboard colleges & employers | `pending-registrations/` | `/api/admin/pending-registrations` (approve / reject; sets `registration_approved_at`, migration 119) |
@@ -22,9 +22,9 @@ Role `super_admin`. Operates the whole platform: onboarding, directory, support,
 | | Email logs | `email-logs/` | `/api/admin/email-logs` (`mail_delivery_logs`) |
 | | Audit reports | `audit-reports/` | `AuditReportsPage` → `/api/audit/*` |
 | | Menu highlighting | `menu-highlight/` | `/api/admin/menu-highlight` (+ `/entities`), migration 118 |
-| | Settings | `settings/` | `/api/admin/settings` (platform settings, CV Review and Skill Dictionary tabs), `/api/auth/change-password` |
+| | Settings | `settings/` | `/api/admin/settings` (platform settings, CV Review, Skill Dictionary and Certification catalogue tabs), `/api/auth/change-password` |
 
-Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`) for proxy login (writes an audit log entry), `/api/admin/resume-review/usage` (CV review usage, shown inside Settings by `components/admin/ResumeReviewSettingsTab.jsx`; Skill Dictionary tab is `SkillDictionarySettingsTab.jsx`).
+Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`) for proxy login (writes an audit log entry), `/api/admin/resume-review/usage` (CV review usage, shown inside Settings by `components/admin/ResumeReviewSettingsTab.jsx`; Skill Dictionary tab is `SkillDictionarySettingsTab.jsx`; Certification catalogue tab is `CertificationCatalogueSettingsTab.jsx`, API `/api/admin/settings/certification-catalogue`).
 
 ## Rules that are easy to break
 

@@ -17,7 +17,7 @@ APIs: `src/app/api/employer/*`. Shared logic: `src/lib/employer*.js`, `src/lib/a
 | | Internships | `internships/` | `/api/employer/jobs`, `/api/employer/jobs/visibility`, `/api/employer/projects` |
 | | Projects | `projects/` | same as Internships (+ hackathons as a program type) |
 | | Alumni Job Postings | `alumni/jobs` (`/dashboard/employer/jobs` redirects here in the middleware) | `/api/employer/jobs` |
-| Candidate Pipeline | Applications | `applications/` | `/api/employer/applications`, `/api/employer/applications/student-profile` |
+| Candidate Pipeline | Applications | `applications/` | `/api/employer/applications`, `/api/employer/applications/student-profile`, `/api/employer/applications/student-certifications`. The profile modal shows preferred job titles, locations and work mode, and still hides relocation |
 | | Shortlisted / Unavailable (FCFS) | `fcfs-unavailable/` | `/api/employer/fcfs-unavailable` |
 | | Offers (incl. bulk generate) | `offers/` | `/api/employer/offers`, `/api/employer/offers/options` |
 | | Offer Templates | `offer-templates/` | `/api/employer/offer-templates` |
