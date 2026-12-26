@@ -156,7 +156,7 @@ db/
 | File | Purpose |
 |------|---------|
 | `package.json` | `dev`, `build`, `test:jest`, `test:*`, `qa:*`, `db:*`, `seed:*` |
-| `next.config.mjs`, `securityHeaders.mjs` | Next config; CSP |
+| `next.config.mjs`, `securityHeaders.mjs` | Next config; CSP. Production builds force SWC even though Jest keeps `babel.config.js` |
 | `deploy.bat` / `deploy.ps1`, `push-vercel-env.ps1` | Only Vercel deploy and env push path |
 | `PlacementHub_AWS_First_Time_Setup_Guide.docx` | First-time AWS commands. Placeholders only in git |
 

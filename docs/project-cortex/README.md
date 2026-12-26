@@ -12,7 +12,7 @@ It is **not** the application source. It is a map so an AI or a person can orien
 | App to edit | `campus-placement-multiuser/` |
 | Do not edit | `campus-placement-multiuser/internship-portal/` (frozen nested InternSafar copy) |
 | Built | 2026-10-19 |
-| Last pack refresh | 2026-12-26 (migrations 128 and 129 applied on the shared database; AWS unchanged) |
+| Last pack refresh | 2026-12-26 (migrations 128 and 129 applied; GitHub `256e4c4`; Vercel OOM traced to Babel fallback; SWC force fix local; AWS unchanged) |
 
 ## Read order (every non-trivial task)
 

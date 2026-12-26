@@ -66,7 +66,7 @@ if (Test-Path $dest) { Remove-Item $dest -Force }
 Compress-Archive -Path $src -DestinationPath $dest -CompressionLevel Optimal
 ```
 
-Last zip rebuild: **2026-12-26** (after applying migrations 128 and 129 on the shared database).
+Last zip rebuild: **2026-12-26** (after the Vercel SWC OOM fix).
 
 ## Skills
 

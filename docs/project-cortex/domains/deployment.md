@@ -17,7 +17,7 @@ AWS setup and every push since, and Vercel deploy rules.
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel working-tree deploy 2026-12-26 (`dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB`), including willingness to travel code. Migration 128 is not applied. GitHub `main` is still the 2026-12-24 product commit `86467ff`.
+Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel still the travel deploy `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB` until the SWC build fix ships. Shared database has migrations 128 and 129. GitHub `main` is `256e4c4`.
 
 ## UI-only AWS release (2026-12-23) — executed on AWS only
 
@@ -226,6 +226,13 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 - **AWS rollback:** `~/placementhub-old-20261208-1050` (newest backup). Removed the two older backups `~/placementhub-old-20261203-1230` and `~/placementhub-old-20261204-1202` and the empty `~/placementhub-new` left by the 4 Dec push. Disk 64% → 56% (13 GB free). InternSafar not restarted (PID `206368`). New PH process logged only the SQLite startup warning.
 - **Unlock any time:** `pm2 restart placementhub` clears all throttle counts (sessions stay signed in).
 - **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
+
+## Vercel build OOM (2026-12-26) — SWC forced; deploy pending
+
+- **What failed:** two `deploy.bat` attempts after GitHub `256e4c4`. Vercel log: `Disabled SWC as replacement for Babel because of custom Babel configuration "babel.config.js"`, then `Next.js build worker exited` with `SIGKILL` and an Out of Memory report. Production stayed on `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB`.
+- **Cause:** `babel.config.js` exists for Jest. Next treats it as an app Babel config, turns SWC off, and compiles with Babel. That path filled the 8 GB Vercel build machine. Retrying the same tree could not change that.
+- **Fix in tree:** `next.config.mjs` sets `experimental.forceSwcTransforms`, `webpackMemoryOptimizations` and `webpackBuildWorker`. Jest still uses `babel.config.js`.
+- **Local proof:** `next build --webpack` listed those three experiments, did not print the SWC-disabled warning, compiled in 48s, and generated 188 static pages. Targeted Jest 77 passing. `.env.local` still 25 keys.
 
 ## Shared database migrations 128 and 129 (2026-12-26)
 

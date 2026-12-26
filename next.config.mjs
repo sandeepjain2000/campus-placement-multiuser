@@ -74,8 +74,13 @@ const nextConfig = {
       }
     : undefined,
   // Tree-shake lucide icon imports (reduces unused JS).
+  // babel.config.js is for Jest only. Without forceSwcTransforms, Next disables
+  // SWC and compiles with Babel, which exhausted the 8 GB Vercel build machine.
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    forceSwcTransforms: true,
+    webpackMemoryOptimizations: true,
+    webpackBuildWorker: true,
   },
   env: {
     NEXT_PUBLIC_APP_VERSION: pkg.version || '0.1.0',

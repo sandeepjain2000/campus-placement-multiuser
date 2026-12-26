@@ -2,7 +2,7 @@
 
 Compact map for AI agents. **Not** a full README of the product. The product manual is `docs/product/placementhub-functionality.md`.
 
-**Last refresh:** 2026-12-26 (migrations 128 and 129 applied to the shared database. Extended job preferences code still local until this ship. Vercel still the travel deploy `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB`. AWS unchanged).
+**Last refresh:** 2026-12-26 (migrations 128 and 129 applied. GitHub `main` is `256e4c4`. Vercel still `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB` after two Babel/SWC OOM build failures. SWC force fix is local. AWS unchanged).
 
 After this file: open `FOLDER_STRUCTURE.md` to locate paths, then **one** `domains/*.md`, then live source.
 
@@ -71,10 +71,10 @@ flowchart LR
 | Host | Code | Database | Migrations |
 |------|------|----------|------------|
 | Local `npm run dev` → `http://localhost:3000` | Working tree, including willingness to travel and extended job preferences | Shared Supabase from `.env.local` | Same database as Vercel; **128 applied**; **129 applied** |
-| Vercel `campus-placement-omega.vercel.app` | Working tree deployed with `deploy.bat` on 2026-12-26 (`dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB`). Includes willingness to travel code, Not interested, PH-FN-23 assessment eligibility, Job Search Preferences, Certifications Entry, and college onboarding with the token unset. Shared database now has 128 and 129 | Shared Supabase | Through **123** applied; **124** applied; **125** applied; **126** applied; **127** applied; **128 applied 2026-12-26**; **129 applied 2026-12-26** |
+| Vercel `campus-placement-omega.vercel.app` | Still `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB` (travel code). Later deploys OOMed because Next compiled with Babel after seeing Jest `babel.config.js`. Shared database has 128 and 129. Job-type code is on GitHub, not yet on this host | Shared Supabase | Through **123** applied; **124** applied; **125** applied; **126** applied; **127** applied; **128 applied 2026-12-26**; **129 applied 2026-12-26** |
 | AWS `https://app.placementhub.online` (PM2 `placementhub`, port 3001) | `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23) | AWS RDS, shared server with InternSafar | Through **119** |
-| GitHub `main` | Working tree pushed 2026-12-24 after the Vercel deploy. Product commit `86467ff`. Includes Job Search Preferences, Certifications Entry, and college onboarding with the token unset | — | Earlier split commits on cleaned `4b86861` remain |
-| Local `main` | Matches GitHub `main` | — | After the 2026-12-24 working-tree push |
+| GitHub `main` | Pushed 2026-12-26 as `256e4c4` after migrations 128 and 129. Includes Not interested, travel, and extended job preferences | — | Earlier product commit `86467ff` remains in history |
+| Local `main` | Matches GitHub `256e4c4`, plus local SWC build fix | — | Vercel SWC fix not committed yet at this refresh |
 
 Local writes hit the same database Vercel uses. AWS is separate.
 

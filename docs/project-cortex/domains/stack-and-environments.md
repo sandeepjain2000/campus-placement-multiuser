@@ -18,7 +18,7 @@ Confirmed from `package.json`, the code and the deploy logs (refreshed 2026-12-2
 
 | Area | Choice |
 |------|--------|
-| App | Next.js 16 App Router (`src/app`), React 19, JavaScript only (no TypeScript). Webpack for dev and build (`next dev --webpack`, `next build --webpack`). Import alias `@/` → `src/` |
+| App | Next.js 16 App Router (`src/app`), React 19, JavaScript only (no TypeScript). Webpack for dev and build (`next dev --webpack`, `next build --webpack`). Import alias `@/` → `src/`. `babel.config.js` is for Jest only. `next.config.mjs` sets `experimental.forceSwcTransforms` so Next keeps SWC, plus `webpackMemoryOptimizations` and `webpackBuildWorker` so the Vercel 8 GB build does not compile the app with Babel |
 | UI | Tailwind 4 + shadcn / AdminCN primitives on Base UI (`src/components/ui`). Tailwind Preflight is omitted (`src/styles/shadcn.css`) so legacy `globals.css` stays in charge; raw `<button>`s keep UA borders unless reset. Admin directory name controls use `.admin-entity-name-btn` in `globals.css` |
 | Auth | NextAuth 4 credentials + JWT, session-only cookie. See `auth.md` |
 | Database | PostgreSQL via `pg` (no ORM). Supabase for local + Vercel; AWS RDS for AWS. See `database.md` |
