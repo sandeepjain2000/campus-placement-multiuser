@@ -14,6 +14,12 @@ import { driveEmployerCandidateWithdrawnSql, driveHiringResultSql, studentApplic
 import { reconcileApplicationsWithOffersForStudent } from '@/lib/applicationOutcomeSync';
 import { mapStudentDriveListRow } from '@/lib/placementDriveJobFields';
 import { DRIVE_APPLICANT_COUNT_SUBQUERY } from '@/lib/employerApplicationCounts';
+import {
+  loadStudentApplicationRecordIds,
+  loadStudentExclusionState,
+  markApplicationRecords,
+  splitExcludedRows,
+} from '@/lib/studentOpportunityExclusions';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -126,7 +132,7 @@ async function __platform_GET() {
       }
     }
 
-    const driveRows = browseGate.canBrowseListings
+    const mappedDrives = browseGate.canBrowseListings
       ? res.rows.map((row) => ({
           ...mapStudentDriveListRow(row),
           canReapply: Boolean(row.can_reapply),
@@ -139,6 +145,24 @@ async function __platform_GET() {
           })?.label || null,
         }))
       : [];
+    const exclusionState = await loadStudentExclusionState(studentProfileId);
+    const applicationRecords = exclusionState.available
+      ? await loadStudentApplicationRecordIds(studentProfileId)
+      : { driveIds: new Set() };
+    const driveRowsForSplit = markApplicationRecords(mappedDrives, applicationRecords.driveIds);
+    const appliedDriveIds = new Set([
+      ...driveRowsForSplit.filter((row) => row.applicationStatus || row.applied || row.hasApplicationRecord).map((row) => String(row.id)),
+      ...applicationRecords.driveIds,
+    ]);
+    const split = exclusionState.available
+      ? splitExcludedRows(driveRowsForSplit, {
+          excludedIds: exclusionState.driveIds,
+          appliedIds: appliedDriveIds,
+          draftIds: exclusionState.draftDriveIds,
+        })
+      : { visible: mappedDrives, hidden: [] };
+    const driveRows = split.visible;
+    const notInterestedDrives = split.hidden;
 
     return NextResponse.json({
       canApply: mergedApplyGate.canApply,
@@ -167,6 +191,8 @@ async function __platform_GET() {
         eligibilityGroupName: applyProfile.eligibilityGroupName ?? null,
       },
       drives: driveRows,
+      notInterestedDrives: browseGate.canBrowseListings ? notInterestedDrives : [],
+      notInterestedAvailable: Boolean(exclusionState.available),
     });
   } catch (error) {
     console.error('GET /api/student/drives', error);

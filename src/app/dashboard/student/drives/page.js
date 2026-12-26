@@ -42,6 +42,10 @@ import { FIELD_IDS } from '@/lib/inputConstraints';
 import DriveVenueUnconfirmedWarning from '@/components/student/DriveVenueUnconfirmedWarning';
 import { formatDriveVenueForStudent } from '@/lib/driveVenueWarning';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
+import StudentNotInterestedButton from '@/components/student/StudentNotInterestedButton';
+import StudentNotInterestedUndoBar from '@/components/student/StudentNotInterestedUndoBar';
+import StudentHiddenOpportunitiesToggle from '@/components/student/StudentHiddenOpportunitiesToggle';
+import { useHiddenOpportunities } from '@/hooks/useHiddenOpportunities';
 
 const SELECT_CLASS =
   'border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 rounded-md border px-2.5 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50';
@@ -118,7 +122,7 @@ const fetcher = async (url) => {
 
 export default function StudentDrivesPage() {
   const { addToast } = useToast();
-  const { data: drivesData, error: drivesError, isLoading: drivesLoading } = useSWR('/api/student/drives', fetcher);
+  const { data: drivesData, error: drivesError, isLoading: drivesLoading, mutate } = useSWR('/api/student/drives', fetcher);
   const [filterType, setFilterType] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [datePreset, setDatePreset] = useState('');
@@ -134,9 +138,21 @@ export default function StudentDrivesPage() {
     return () => clearInterval(t);
   }, []);
 
-  const drives = useMemo(() => {
+  const visibleDrives = useMemo(() => {
     return Array.isArray(drivesData?.drives) ? drivesData.drives : [];
   }, [drivesData]);
+  const hiddenDrives = useMemo(() => {
+    return Array.isArray(drivesData?.notInterestedDrives) ? drivesData.notInterestedDrives : [];
+  }, [drivesData]);
+  const hidden = useHiddenOpportunities({
+    kind: 'drive',
+    visibleItems: visibleDrives,
+    hiddenItems: hiddenDrives,
+    available: drivesData?.notInterestedAvailable === true,
+    mutate,
+    addToast,
+  });
+  const drives = hidden.activeItems;
 
   const canApply = drivesData?.canApply !== false;
   const placementLocked = drivesData?.placementLocked === true;
@@ -337,9 +353,21 @@ export default function StudentDrivesPage() {
             />
 
             {canBrowseListings ? (
+              <>
+                <StudentNotInterestedUndoBar pending={hidden.pending} busy={Boolean(hidden.busyId)} onUndo={hidden.undo} />
+                <StudentHiddenOpportunitiesToggle
+                  available={hidden.available}
+                  showHidden={hidden.showHidden}
+                  hiddenCount={hidden.hiddenCount}
+                  onToggle={hidden.setShowHidden}
+                />
+              </>
+            ) : null}
+
+            {canBrowseListings ? (
               <Card className="gap-0 py-0">
                 <CardHeader className="border-border gap-1 border-b px-4 py-3">
-                  <CardTitle className="text-base">Filter drives</CardTitle>
+                  <CardTitle className="text-base">{hidden.showHidden ? 'Hidden opportunities' : 'Filter drives'}</CardTitle>
                   <CardDescription>Search or describe what you want, then narrow by mode, status, and date.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4 px-4 py-4">
@@ -459,9 +487,13 @@ export default function StudentDrivesPage() {
                   <div className="bg-primary/10 text-primary mb-4 flex size-16 items-center justify-center rounded-full">
                     <Target className="size-7" />
                   </div>
-                  <CardTitle className="mb-1 text-lg">No drives found</CardTitle>
+                  <CardTitle className="mb-1 text-lg">
+                    {hidden.showHidden ? 'No hidden opportunities' : 'No drives found'}
+                  </CardTitle>
                   <CardDescription className="max-w-md text-sm">
-                    No drives match your current filters. Try clearing search or date filters.
+                    {hidden.showHidden
+                      ? 'No opportunities marked Not interested.'
+                      : 'No drives match your current filters. Try clearing search or date filters.'}
                   </CardDescription>
                 </CardContent>
               </Card>
@@ -534,6 +566,7 @@ export default function StudentDrivesPage() {
                                   The employer withdrew this application. You can apply again.
                                 </p>
                               ) : null}
+                              {!hidden.showHidden ? (
                               <StudentApplyEligibilityControls
                                 opportunity={driveOpportunity(drive)}
                                 student={currentStudent}
@@ -544,8 +577,17 @@ export default function StudentDrivesPage() {
                                 size="sm"
                                 onApply={() => openApplyModalForDrive(drive)}
                               />
+                              ) : null}
                               </>
                             )}
+                            <StudentNotInterestedButton
+                              row={{ ...drive, title: drive.role, hasApplied: Boolean(drive.applied || drive.applicationStatus) }}
+                              hidden={hidden.showHidden}
+                              available={hidden.available}
+                              busy={hidden.busyId === drive.id}
+                              onHide={hidden.hide}
+                              onRestore={hidden.restore}
+                            />
                             {timeLeft ? (
                               <p
                                 className={cn(

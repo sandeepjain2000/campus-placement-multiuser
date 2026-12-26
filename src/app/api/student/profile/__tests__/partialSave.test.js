@@ -10,6 +10,15 @@ jest.mock('@/lib/auth', () => ({ authOptions: {} }));
 jest.mock('@/lib/platformErrorRoute', () => ({ withApiHandlers: (h) => h }));
 jest.mock('@/lib/studentAlumniServer', () => ({ resolveAlumniStudentFlag: async () => false }));
 jest.mock('@/lib/studentCollegeProfileVerification', () => ({ clearStudentCollegeProfileVerification: async () => ({ cleared: false }) }));
+let mockTravelColumnReady = true;
+let mockJobTypesColumnReady = true;
+jest.mock('@/lib/migrationReady', () => ({
+  hasColumn: async (_table, column) => {
+    if (column === 'willing_to_travel') return mockTravelColumnReady;
+    if (column === 'preferred_job_types') return mockJobTypesColumnReady;
+    return true;
+  },
+}));
 
 const STUDENT_ID = '00000000-0000-4000-8000-0000000000aa';
 const USER_ID = '00000000-0000-4000-8000-0000000000bb';
@@ -40,7 +49,9 @@ function freshWorld() {
       preferred_locations: ['Pune'],
       preferred_job_titles: ['Software Engineer'],
       preferred_work_modes: ['hybrid'],
+      preferred_job_types: ['internship'],
       willing_to_relocate: true,
+      willing_to_travel: true,
       aux_profile: {
         phones: [{ label: 'Primary', value: '' }],
         emails: [{ label: 'Personal', value: 'student.synthetic@example.com' }],
@@ -80,8 +91,10 @@ const mockClient = {
           expected_salary_max: mockWorld.sp.expected_salary_max,
           preferred_locations: mockWorld.sp.preferred_locations,
           willing_to_relocate: mockWorld.sp.willing_to_relocate,
+          willing_to_travel: mockWorld.sp.willing_to_travel,
           preferred_job_titles: mockWorld.sp.preferred_job_titles,
           preferred_work_modes: mockWorld.sp.preferred_work_modes,
+          preferred_job_types: mockWorld.sp.preferred_job_types,
         }],
       };
     }
@@ -93,9 +106,18 @@ const mockClient = {
         github_url: gh, portfolio_url: pf, expected_salary_min: smin, expected_salary_max: smax,
         preferred_locations: locs, willing_to_relocate: reloc, aux_profile: JSON.parse(aux),
       });
-      if (params.length >= 22) {
-        mockWorld.sp.preferred_job_titles = params[20];
-        mockWorld.sp.preferred_work_modes = params[21];
+      let extra = 20;
+      if (/preferred_job_titles/.test(s)) {
+        mockWorld.sp.preferred_job_titles = params[extra];
+        mockWorld.sp.preferred_work_modes = params[extra + 1];
+        extra += 2;
+      }
+      if (/willing_to_travel/.test(s)) {
+        mockWorld.sp.willing_to_travel = params[extra];
+        extra += 1;
+      }
+      if (/preferred_job_types/.test(s)) {
+        mockWorld.sp.preferred_job_types = params[extra];
       }
       return { rows: [] };
     }
@@ -132,6 +154,8 @@ const put = async (body) => {
 
 beforeEach(() => {
   mockWorld = freshWorld();
+  mockTravelColumnReady = true;
+  mockJobTypesColumnReady = true;
   jest.clearAllMocks();
   mockSession.mockResolvedValue({ user: { id: USER_ID, role: 'student', email: 'student@example.edu' } });
   jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -183,7 +207,7 @@ describe('a section save changes only that section', () => {
   test('Contact leaves academics, bio, salary, locations, skills and projects unchanged; skills/projects not rewritten', async () => {
     const before = JSON.parse(JSON.stringify(mockWorld));
     await put(CONTACT('+919876543210'));
-    for (const k of ['tenth_percentage', 'twelfth_percentage', 'gender', 'bio', 'preferred_locations', 'preferred_job_titles', 'preferred_work_modes', 'willing_to_relocate', 'cgpa', 'batch_year']) {
+    for (const k of ['tenth_percentage', 'twelfth_percentage', 'gender', 'bio', 'preferred_locations', 'preferred_job_titles', 'preferred_work_modes', 'preferred_job_types', 'willing_to_relocate', 'willing_to_travel', 'cgpa', 'batch_year']) {
       expect([k, mockWorld.sp[k]]).toEqual([k, before.sp[k]]);
     }
     expect(mockWorld.skills).toEqual(before.skills);
@@ -319,5 +343,239 @@ describe('a section save changes only that section', () => {
   test('unauthenticated → 401', async () => {
     mockSession.mockResolvedValue(null);
     expect((await put({ bio: 'x' })).status).toBe(401);
+  });
+});
+
+describe('willingness to travel partial saves', () => {
+  const prefs = (extra = {}) => ({
+    expectedSalaryMin: '',
+    expectedSalaryMax: '',
+    preferredLocations: ['Pune'],
+    preferredJobTitles: ['Software Engineer'],
+    preferredWorkModes: ['hybrid'],
+    willingToRelocate: true,
+    ...extra,
+  });
+
+  test('Preferences can save Yes, No and Not specified', async () => {
+    expect((await put(prefs({ willingToTravel: true }))).status).toBe(200);
+    expect(mockWorld.sp.willing_to_travel).toBe(true);
+    expect((await put(prefs({ willingToTravel: false }))).status).toBe(200);
+    expect(mockWorld.sp.willing_to_travel).toBe(false);
+    expect((await put(prefs({ willingToTravel: null }))).status).toBe(200);
+    expect(mockWorld.sp.willing_to_travel).toBeNull();
+    expect(mockWorld.sp.willing_to_relocate).toBe(true);
+  });
+
+  test('omitted travel keeps a stored Yes', async () => {
+    const r = await put(prefs());
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.willing_to_travel).toBe(true);
+    expect(r.body.profile.willingToTravel).toBe(true);
+  });
+
+  test('invalid travel is refused and stored travel stays', async () => {
+    const r = await put(prefs({ willingToTravel: 'yes' }));
+    expect(r.status).toBe(400);
+    expect(mockWorld.sp.willing_to_travel).toBe(true);
+    expect(mockWorld.writes).toEqual([]);
+  });
+
+  test('older baseline without travel does not clear stored Yes', async () => {
+    const r = await put(prefs({
+      preferredLocations: ['Pune', 'Mumbai'],
+      preferencesBaseline: {
+        expectedSalaryMin: '',
+        expectedSalaryMax: '',
+        preferredLocations: ['Pune'],
+        preferredJobTitles: ['Software Engineer'],
+        preferredWorkModes: ['hybrid'],
+        willingToRelocate: true,
+      },
+    }));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.willing_to_travel).toBe(true);
+    expect(mockWorld.sp.preferred_locations).toEqual(['Pune', 'Mumbai']);
+  });
+
+  test('stale travel baseline returns 409', async () => {
+    mockWorld.sp.willing_to_travel = false;
+    const r = await put(prefs({
+      willingToTravel: true,
+      preferencesBaseline: {
+        expectedSalaryMin: '',
+        expectedSalaryMax: '',
+        preferredLocations: ['Pune'],
+        preferredJobTitles: ['Software Engineer'],
+        preferredWorkModes: ['hybrid'],
+        willingToRelocate: true,
+        willingToTravel: true,
+      },
+    }));
+    expect(r.status).toBe(409);
+    expect(mockWorld.sp.willing_to_travel).toBe(false);
+  });
+
+  test('missing column + Yes is 503 and does not write preferences', async () => {
+    mockTravelColumnReady = false;
+    const beforeSalary = mockWorld.sp.expected_salary_min;
+    const r = await put(prefs({ expectedSalaryMin: 600000, willingToTravel: true }));
+    expect(r.status).toBe(503);
+    expect(r.body.error).toMatch(/Willingness to travel is not available/);
+    expect(mockWorld.writes).toEqual([]);
+    expect(mockWorld.sp.expected_salary_min).toBe(beforeSalary);
+    expect(mockWorld.sp.willing_to_travel).toBe(true);
+  });
+
+  test('missing column + omitted or null travel still saves Contact', async () => {
+    mockTravelColumnReady = false;
+    mockWorld.sp.willing_to_travel = undefined;
+    const r = await put(CONTACT('+919876543210'));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.user_phone).toBe('+919876543210');
+    const nullSave = await put(prefs({ willingToTravel: null }));
+    expect(nullSave.status).toBe(200);
+    expect(mockWorld.sp.willing_to_relocate).toBe(true);
+  });
+});
+
+describe('preferred job types and merged salary', () => {
+  const prefs = (extra = {}) => ({
+    expectedSalaryMin: '',
+    expectedSalaryMax: '',
+    preferredLocations: ['Pune'],
+    preferredJobTitles: ['Software Engineer'],
+    preferredWorkModes: ['hybrid'],
+    willingToRelocate: true,
+    ...extra,
+  });
+
+  test('Preferences can save job types in display order', async () => {
+    const r = await put(prefs({ preferredJobTypes: ['contract', 'Full-time', 'part time'] }));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.preferred_job_types).toEqual(['full_time', 'part_time', 'contract']);
+    expect(r.body.profile.preferredJobTypes).toEqual(['full_time', 'part_time', 'contract']);
+  });
+
+  test('empty job types store as no preference', async () => {
+    const r = await put(prefs({ preferredJobTypes: [] }));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.preferred_job_types).toBeNull();
+  });
+
+  test('omitted job types keep a stored list', async () => {
+    const r = await put(prefs());
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.preferred_job_types).toEqual(['internship']);
+  });
+
+  test('older baseline without job types does not clear a stored list', async () => {
+    const r = await put(prefs({
+      preferredLocations: ['Pune', 'Mumbai'],
+      preferencesBaseline: {
+        expectedSalaryMin: '',
+        expectedSalaryMax: '',
+        preferredLocations: ['Pune'],
+        preferredJobTitles: ['Software Engineer'],
+        preferredWorkModes: ['hybrid'],
+        willingToRelocate: true,
+        willingToTravel: true,
+      },
+    }));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.preferred_job_types).toEqual(['internship']);
+    expect(mockWorld.sp.preferred_locations).toEqual(['Pune', 'Mumbai']);
+  });
+
+  test('unknown job type is refused and stored list stays', async () => {
+    const r = await put(prefs({ preferredJobTypes: ['freelance'] }));
+    expect(r.status).toBe(400);
+    expect(mockWorld.sp.preferred_job_types).toEqual(['internship']);
+    expect(mockWorld.writes).toEqual([]);
+  });
+
+  test('max below min is refused after merge and stored salary stays', async () => {
+    mockWorld.sp.expected_salary_min = 600000;
+    mockWorld.sp.expected_salary_max = 900000;
+    const onlyMax = await put({ expectedSalaryMax: 500000 });
+    expect(onlyMax.status).toBe(400);
+    expect([mockWorld.sp.expected_salary_min, mockWorld.sp.expected_salary_max]).toEqual([600000, 900000]);
+    const both = await put(prefs({ expectedSalaryMin: 900000, expectedSalaryMax: 500000 }));
+    expect(both.status).toBe(400);
+    expect([mockWorld.sp.expected_salary_min, mockWorld.sp.expected_salary_max]).toEqual([600000, 900000]);
+  });
+
+  test('min-only salary save is allowed', async () => {
+    const r = await put(prefs({ expectedSalaryMin: 600000, expectedSalaryMax: '' }));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.expected_salary_min).toBe(600000);
+    expect(mockWorld.sp.expected_salary_max).toBeNull();
+  });
+});
+
+describe('migration 128 and 129 compatibility fixtures', () => {
+  const prefs = (extra = {}) => ({
+    expectedSalaryMin: '',
+    expectedSalaryMax: '',
+    preferredLocations: ['Pune'],
+    preferredJobTitles: ['Software Engineer'],
+    preferredWorkModes: ['hybrid'],
+    willingToRelocate: true,
+    ...extra,
+  });
+
+  test.each([
+    [false, false],
+    [true, false],
+    [false, true],
+    [true, true],
+  ])('128 ready=%s 129 ready=%s: Contact still saves', async (travelReady, jobTypesReady) => {
+    mockTravelColumnReady = travelReady;
+    mockJobTypesColumnReady = jobTypesReady;
+    const r = await put(CONTACT('+919876543210'));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.user_phone).toBe('+919876543210');
+    expect(mockWorld.sp.preferred_job_titles).toEqual(['Software Engineer']);
+  });
+
+  test('only 128 present: non-empty job types are 503 and do not write', async () => {
+    mockTravelColumnReady = true;
+    mockJobTypesColumnReady = false;
+    const r = await put(prefs({ preferredJobTypes: ['internship'], willingToTravel: true }));
+    expect(r.status).toBe(503);
+    expect(r.body.error).toMatch(/Preferred job types are not available/);
+    expect(mockWorld.writes).toEqual([]);
+    expect(mockWorld.sp.preferred_job_types).toEqual(['internship']);
+  });
+
+  test('only 129 present: Yes travel is 503; empty job types still save', async () => {
+    mockTravelColumnReady = false;
+    mockJobTypesColumnReady = true;
+    const travel = await put(prefs({ willingToTravel: true, preferredJobTypes: [] }));
+    expect(travel.status).toBe(503);
+    expect(mockWorld.writes).toEqual([]);
+    const types = await put(prefs({ preferredJobTypes: ['contract'] }));
+    expect(types.status).toBe(200);
+    expect(mockWorld.sp.preferred_job_types).toEqual(['contract']);
+  });
+
+  test('both 128 and 129 absent: omitted or empty job types still save Contact', async () => {
+    mockTravelColumnReady = false;
+    mockJobTypesColumnReady = false;
+    mockWorld.sp.willing_to_travel = undefined;
+    mockWorld.sp.preferred_job_types = undefined;
+    const contact = await put(CONTACT('+919876543210'));
+    expect(contact.status).toBe(200);
+    const empty = await put(prefs({ preferredJobTypes: [], willingToTravel: null }));
+    expect(empty.status).toBe(200);
+  });
+
+  test('both 128 and 129 present: travel and job types save together', async () => {
+    mockTravelColumnReady = true;
+    mockJobTypesColumnReady = true;
+    const r = await put(prefs({ willingToTravel: false, preferredJobTypes: ['full_time', 'internship'] }));
+    expect(r.status).toBe(200);
+    expect(mockWorld.sp.willing_to_travel).toBe(false);
+    expect(mockWorld.sp.preferred_job_types).toEqual(['full_time', 'internship']);
   });
 });

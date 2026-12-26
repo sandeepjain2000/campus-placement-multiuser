@@ -190,7 +190,9 @@ CREATE TABLE student_profiles (
     preferred_locations TEXT[],
     preferred_job_titles TEXT[],
     preferred_work_modes TEXT[],
+    preferred_job_types TEXT[],
     willing_to_relocate BOOLEAN DEFAULT true,
+    willing_to_travel BOOLEAN,
     placement_status VARCHAR(30) DEFAULT 'unplaced' CHECK (placement_status IN ('unplaced', 'placed', 'opted_out', 'higher_studies')),
     offers_count INTEGER DEFAULT 0,
     is_verified BOOLEAN DEFAULT false,
@@ -1171,3 +1173,26 @@ CREATE TABLE student_cv_reviews (
     CONSTRAINT student_cv_reviews_size CHECK (pg_column_size(local_findings) + COALESCE(pg_column_size(ai_findings), 0) < 262144)
 );
 CREATE INDEX idx_student_cv_reviews_student ON student_cv_reviews (student_id);
+
+-- Student Not interested (migration 127). One row hides one drive or posting for one student.
+CREATE TABLE IF NOT EXISTS student_opportunity_exclusions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    student_id UUID NOT NULL REFERENCES student_profiles(id) ON DELETE CASCADE,
+    opportunity_kind VARCHAR(20) NOT NULL,
+    drive_id UUID REFERENCES placement_drives(id) ON DELETE CASCADE,
+    job_id UUID REFERENCES job_postings(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT student_opportunity_exclusions_kind
+      CHECK (opportunity_kind IN ('drive', 'internship', 'job', 'project', 'hackathon')),
+    CONSTRAINT student_opportunity_exclusions_one_target
+      CHECK ((drive_id IS NOT NULL) <> (job_id IS NOT NULL)),
+    CONSTRAINT student_opportunity_exclusions_kind_matches_target
+      CHECK (
+        (opportunity_kind = 'drive' AND drive_id IS NOT NULL AND job_id IS NULL)
+        OR (opportunity_kind <> 'drive' AND job_id IS NOT NULL AND drive_id IS NULL)
+      ),
+    CONSTRAINT uq_student_opportunity_exclusion_drive UNIQUE (student_id, drive_id),
+    CONSTRAINT uq_student_opportunity_exclusion_job UNIQUE (student_id, job_id)
+);
+CREATE INDEX IF NOT EXISTS idx_student_opportunity_exclusions_student
+    ON student_opportunity_exclusions (student_id, created_at DESC);

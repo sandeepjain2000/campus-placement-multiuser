@@ -38,6 +38,10 @@ import { ExportCsvSplitButton } from '@/components/export/ExportCsvSplitButton';
 import { buildStudentOpportunityCsvPayload } from '@/lib/studentOpportunityCsvExport';
 import { formatInternshipPeriodLabel } from '@/lib/internshipPostingMeta';
 import { useProgramApplicationWithCv } from '@/components/student/StudentCvApply';
+import StudentNotInterestedButton from '@/components/student/StudentNotInterestedButton';
+import StudentNotInterestedUndoBar from '@/components/student/StudentNotInterestedUndoBar';
+import StudentHiddenOpportunitiesToggle from '@/components/student/StudentHiddenOpportunitiesToggle';
+import { useHiddenOpportunities } from '@/hooks/useHiddenOpportunities';
 
 async function fetcher(url) {
   const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
@@ -63,7 +67,17 @@ export default function StudentInternshipsPage() {
     fetchApply: debugFetch,
   });
 
-  const items = useMemo(() => data?.items ?? [], [data]);
+  const visibleItems = useMemo(() => data?.items ?? [], [data]);
+  const hiddenItems = useMemo(() => data?.notInterestedItems ?? [], [data]);
+  const hidden = useHiddenOpportunities({
+    kind: 'internship',
+    visibleItems,
+    hiddenItems,
+    available: data?.notInterestedAvailable === true,
+    mutate,
+    addToast,
+  });
+  const items = hidden.activeItems;
   const placementLocked = data?.placementLocked === true;
   const internshipLocked = data?.internshipLocked === true;
   const selectedInternship = data?.selectedInternship;
@@ -237,26 +251,41 @@ export default function StudentInternshipsPage() {
               </Card>
             ) : null}
 
+            {canBrowseListings ? (
+              <>
+                <StudentNotInterestedUndoBar pending={hidden.pending} busy={Boolean(hidden.busyId)} onUndo={hidden.undo} />
+                <StudentHiddenOpportunitiesToggle
+                  available={hidden.available}
+                  showHidden={hidden.showHidden}
+                  hiddenCount={hidden.hiddenCount}
+                  onToggle={hidden.setShowHidden}
+                />
+              </>
+            ) : null}
+
             {canBrowseListings && totalCount === 0 && (
               <Card className="gap-0 py-10">
                 <CardContent className="flex flex-col items-center px-6 text-center">
                   <div className="bg-primary/10 text-primary mb-4 flex size-16 items-center justify-center rounded-full">
                     <GraduationCap className="size-7" />
                   </div>
-                  <CardTitle className="mb-1 text-lg">No internships available</CardTitle>
+                  <CardTitle className="mb-1 text-lg">
+                    {hidden.showHidden ? 'No hidden opportunities' : 'No internships available'}
+                  </CardTitle>
                   <CardDescription className="max-w-md text-sm">
-                    No published internships for your campus right now. When an employer publishes one and selects your
-                    college, it will appear here.
+                    {hidden.showHidden
+                      ? 'No opportunities marked Not interested.'
+                      : 'No published internships for your campus right now. When an employer publishes one and selects your college, it will appear here.'}
                   </CardDescription>
                 </CardContent>
               </Card>
             )}
 
             {canBrowseListings && totalCount > 0 && (
-              <Card className="gap-0 overflow-hidden py-0">
+              <Card className="gap-0 overflow-x-auto py-0">
                 <CardHeader className="border-border gap-3 border-b px-4 py-3">
                   <div className="flex flex-col gap-1">
-                    <CardTitle className="text-base">Open listings</CardTitle>
+                    <CardTitle className="text-base">{hidden.showHidden ? 'Hidden opportunities' : 'Open listings'}</CardTitle>
                     <CardDescription>
                       Showing {filteredCount} of {totalCount}
                     </CardDescription>
@@ -276,7 +305,7 @@ export default function StudentInternshipsPage() {
                     onClear={clearFilters}
                   />
                 </CardHeader>
-                <CardContent className="p-0">
+                <CardContent className="overflow-x-auto p-0">
                   <Table className="student-opportunities-table">
                     <TableHeader>
                       <TableRow>
@@ -363,23 +392,33 @@ export default function StudentInternshipsPage() {
                                 )}
                               </TableCell>
                               <TableCell className="text-right whitespace-nowrap" data-label="Actions">
-                              <div className="inline-flex items-center justify-end gap-1.5">
-                                <StandardTableIconAction
-                                  action="view"
-                                  showLabel={false}
-                                  onClick={() => setSelectedRow(row)}
-                                />
-                                {(!row.hasApplied || row.canReapply) && (
-                                  <StudentOpportunityApplyButton
-                                    row={row}
-                                    currentStudent={currentStudent}
-                                    applyOptions={applyOptions}
-                                    globalBlockedReason={globalBlockedReason}
-                                    applyingId={applyingId}
-                                    onApply={apply}
-                                    onShowEligibility={setSelectedRow}
+                              <div className="inline-flex flex-col items-end gap-1">
+                                <div className="inline-flex items-center justify-end gap-1.5">
+                                  <StandardTableIconAction
+                                    action="view"
+                                    showLabel={false}
+                                    onClick={() => setSelectedRow(row)}
                                   />
-                                )}
+                                  {!hidden.showHidden && (!row.hasApplied || row.canReapply) && (
+                                    <StudentOpportunityApplyButton
+                                      row={row}
+                                      currentStudent={currentStudent}
+                                      applyOptions={applyOptions}
+                                      globalBlockedReason={globalBlockedReason}
+                                      applyingId={applyingId}
+                                      onApply={apply}
+                                      onShowEligibility={setSelectedRow}
+                                    />
+                                  )}
+                                </div>
+                                <StudentNotInterestedButton
+                                  row={row}
+                                  hidden={hidden.showHidden}
+                                  available={hidden.available}
+                                  busy={hidden.busyId === row.id}
+                                  onHide={hidden.hide}
+                                  onRestore={hidden.restore}
+                                />
                               </div>
                             </TableCell>
                           </TableRow>
@@ -402,6 +441,17 @@ export default function StudentInternshipsPage() {
                 applyOptions={applyOptions}
                 canApply={canApply}
                 applyBlockedReason={applyBlockedReason}
+                notInterestedAvailable={hidden.available}
+                hiddenView={hidden.showHidden}
+                notInterestedBusy={hidden.busyId === selectedRow.id}
+                onNotInterested={async (row) => {
+                  await hidden.hide(row);
+                  setSelectedRow(null);
+                }}
+                onRestore={async (row) => {
+                  await hidden.restore(row);
+                  setSelectedRow(null);
+                }}
               />
             ) : null}
           </div>

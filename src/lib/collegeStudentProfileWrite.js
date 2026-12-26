@@ -1,4 +1,5 @@
 /** Apply parsed admin student fields to users + student_profiles (+ skills). */
+import { normalizeJobTypes, normalizeWillingToTravel } from '@/lib/studentJobPreferences';
 
 async function preferenceColumnsReady(client) {
   const result = await client.query(
@@ -9,6 +10,57 @@ async function preferenceColumnsReady(client) {
        AND column_name IN ('preferred_job_titles', 'preferred_work_modes')`,
   );
   return result.rows[0]?.n === 2;
+}
+
+async function travelColumnReady(client) {
+  const result = await client.query(
+    `SELECT 1
+     FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'student_profiles'
+       AND column_name = 'willing_to_travel'
+     LIMIT 1`,
+  );
+  return result.rows.length > 0;
+}
+
+async function jobTypesColumnReady(client) {
+  const result = await client.query(
+    `SELECT 1
+     FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'student_profiles'
+       AND column_name = 'preferred_job_types'
+     LIMIT 1`,
+  );
+  return result.rows.length > 0;
+}
+
+/** College re-add of an existing roll must not wipe stored preferences. */
+export async function copyStoredPreferencesOntoProfile(client, profileId, profile) {
+  const titlesReady = await preferenceColumnsReady(client);
+  const travelReady = await travelColumnReady(client);
+  const jobTypesReady = await jobTypesColumnReady(client);
+  const cols = ['expected_salary_min', 'expected_salary_max', 'preferred_locations', 'willing_to_relocate'];
+  if (titlesReady) cols.push('preferred_job_titles', 'preferred_work_modes');
+  if (travelReady) cols.push('willing_to_travel');
+  if (jobTypesReady) cols.push('preferred_job_types');
+  const stored = await client.query(
+    `SELECT ${cols.join(', ')} FROM student_profiles WHERE id = $1::uuid`,
+    [profileId],
+  );
+  const row = stored.rows[0];
+  if (!row) return;
+  profile.expected_salary_min = row.expected_salary_min;
+  profile.expected_salary_max = row.expected_salary_max;
+  profile.preferred_locations = row.preferred_locations;
+  profile.willing_to_relocate = row.willing_to_relocate !== false;
+  if (titlesReady) {
+    profile.preferred_job_titles = row.preferred_job_titles;
+    profile.preferred_work_modes = row.preferred_work_modes;
+  }
+  if (travelReady) profile.willing_to_travel = row.willing_to_travel;
+  if (jobTypesReady) profile.preferred_job_types = row.preferred_job_types;
 }
 
 function listOrNull(list) {
@@ -40,13 +92,37 @@ export async function upsertCollegeStudentProfileRow(
     ...auxProfile,
   };
   const ready = await preferenceColumnsReady(client);
-  const extraCols = ready ? ', preferred_job_titles, preferred_work_modes' : '';
-  const extraVals = ready ? ', $33, $34' : '';
-  const extraUpdate = ready
-    ? `,
+  const travelReady = await travelColumnReady(client);
+  const jobTypesReady = await jobTypesColumnReady(client);
+  let extraCols = '';
+  let extraVals = '';
+  let extraUpdate = '';
+  const extraParams = [];
+  let nextParam = 33;
+  if (ready) {
+    extraCols += ', preferred_job_titles, preferred_work_modes';
+    extraVals += `, $${nextParam}, $${nextParam + 1}`;
+    extraUpdate += `,
        preferred_job_titles = EXCLUDED.preferred_job_titles,
-       preferred_work_modes = EXCLUDED.preferred_work_modes`
-    : '';
+       preferred_work_modes = EXCLUDED.preferred_work_modes`;
+    extraParams.push(listOrNull(profile.preferred_job_titles), listOrNull(profile.preferred_work_modes));
+    nextParam += 2;
+  }
+  if (travelReady) {
+    extraCols += ', willing_to_travel';
+    extraVals += `, $${nextParam}`;
+    extraUpdate += `,
+       willing_to_travel = EXCLUDED.willing_to_travel`;
+    extraParams.push(normalizeWillingToTravel(profile.willing_to_travel));
+    nextParam += 1;
+  }
+  if (jobTypesReady) {
+    extraCols += ', preferred_job_types';
+    extraVals += `, $${nextParam}`;
+    extraUpdate += `,
+       preferred_job_types = EXCLUDED.preferred_job_types`;
+    extraParams.push(listOrNull(normalizeJobTypes(profile.preferred_job_types)));
+  }
 
   const result = await client.query(
     `INSERT INTO student_profiles (
@@ -128,7 +204,7 @@ export async function upsertCollegeStudentProfileRow(
       listOrNull(profile.preferred_locations),
       profile.willing_to_relocate,
       JSON.stringify(mergedAux),
-      ...(ready ? [listOrNull(profile.preferred_job_titles), listOrNull(profile.preferred_work_modes)] : []),
+      ...extraParams,
     ],
   );
   return result.rows[0];
@@ -150,6 +226,25 @@ export async function updateCollegeStudentProfileRow(
     ...auxProfile,
   };
   const ready = await preferenceColumnsReady(client);
+  const travelReady = await travelColumnReady(client);
+  const jobTypesReady = await jobTypesColumnReady(client);
+  const extraParams = [];
+  let extraSql = '';
+  let nextParam = 32;
+  if (ready) {
+    extraSql += `preferred_job_titles = $${nextParam}, preferred_work_modes = $${nextParam + 1},`;
+    extraParams.push(listOrNull(profile.preferred_job_titles), listOrNull(profile.preferred_work_modes));
+    nextParam += 2;
+  }
+  if (travelReady) {
+    extraSql += `willing_to_travel = $${nextParam},`;
+    extraParams.push(normalizeWillingToTravel(profile.willing_to_travel));
+    nextParam += 1;
+  }
+  if (jobTypesReady) {
+    extraSql += `preferred_job_types = $${nextParam},`;
+    extraParams.push(listOrNull(normalizeJobTypes(profile.preferred_job_types)));
+  }
 
   await client.query(
     `UPDATE student_profiles SET
@@ -182,7 +277,7 @@ export async function updateCollegeStudentProfileRow(
        preferred_locations = $29,
        willing_to_relocate = $30,
        aux_profile = $31::jsonb,
-       ${ready ? 'preferred_job_titles = $32, preferred_work_modes = $33,' : ''}
+       ${extraSql}
        updated_at = NOW()
      WHERE id = $1::uuid AND tenant_id = $2::uuid`,
     [
@@ -217,7 +312,7 @@ export async function updateCollegeStudentProfileRow(
       listOrNull(profile.preferred_locations),
       profile.willing_to_relocate,
       JSON.stringify(mergedAux),
-      ...(ready ? [listOrNull(profile.preferred_job_titles), listOrNull(profile.preferred_work_modes)] : []),
+      ...extraParams,
     ],
   );
   return profileId;

@@ -5,13 +5,22 @@ import { query, transaction } from '@/lib/db';
 import { getCollegeStudentSelectSql, mapCollegeStudentRow } from '@/lib/collegeStudentMapper';
 import { hasColumn } from '@/lib/migrationReady';
 import {
+  JOB_TYPES_UNAVAILABLE_MESSAGE,
+  TRAVEL_UNAVAILABLE_MESSAGE,
+  jobTypesRequested,
   newPreferenceValuesRequested,
+  normalizeJobTypes,
+  normalizeWillingToTravel,
   PREFERENCE_CONFLICT_MESSAGE,
   resolveConcurrentPreferenceWrite,
+  salaryOrNull,
   storedPreferenceList,
+  travelValueRequested,
+  validateJobTypes,
   validatePreferenceList,
   validateWorkModes,
 } from '@/lib/studentJobPreferences';
+import { FIELD_IDS, validateSalaryPair } from '@/lib/inputConstraints';
 import { archiveCollegeStudentProfile, ARCHIVE_COLUMN_HINT } from '@/lib/collegeStudentArchive';
 import { parseCollegeStudentAdminPayload } from '@/lib/collegeStudentAdminFields';
 import {
@@ -117,6 +126,8 @@ async function __platform_PATCH(request, { params }) {
     const preferenceColumnsReady =
       (await hasColumn('student_profiles', 'preferred_job_titles')) &&
       (await hasColumn('student_profiles', 'preferred_work_modes'));
+    const travelColumnReady = await hasColumn('student_profiles', 'willing_to_travel');
+    const jobTypesColumnReady = await hasColumn('student_profiles', 'preferred_job_types');
     if (
       !preferenceColumnsReady &&
       newPreferenceValuesRequested(profile.preferred_job_titles, profile.preferred_work_modes)
@@ -126,17 +137,35 @@ async function __platform_PATCH(request, { params }) {
         { status: 503 },
       );
     }
+    const bodyHasJobTypes = Object.prototype.hasOwnProperty.call(body, 'preferred_job_types');
+    if (bodyHasJobTypes) {
+      const jobTypeCheck = validateJobTypes(body.preferred_job_types);
+      if (!jobTypeCheck.ok) {
+        return NextResponse.json({ error: jobTypeCheck.error }, { status: 400 });
+      }
+    }
+    if (!jobTypesColumnReady && bodyHasJobTypes && jobTypesRequested(profile.preferred_job_types)) {
+      return NextResponse.json({ error: JOB_TYPES_UNAVAILABLE_MESSAGE }, { status: 503 });
+    }
+    const bodyHasTravel = Object.prototype.hasOwnProperty.call(body, 'willing_to_travel');
+    if (!travelColumnReady && bodyHasTravel && travelValueRequested(profile.willing_to_travel)) {
+      return NextResponse.json({ error: TRAVEL_UNAVAILABLE_MESSAGE }, { status: 503 });
+    }
 
     await transaction(async (client) => {
+      const lockCols = [
+        'sp.id',
+        'sp.user_id',
+        'sp.expected_salary_min',
+        'sp.expected_salary_max',
+        'sp.preferred_locations',
+        'sp.willing_to_relocate',
+      ];
+      if (preferenceColumnsReady) lockCols.push('sp.preferred_job_titles', 'sp.preferred_work_modes');
+      if (travelColumnReady) lockCols.push('sp.willing_to_travel');
+      if (jobTypesColumnReady) lockCols.push('sp.preferred_job_types');
       const existing = await client.query(
-        preferenceColumnsReady
-          ? `SELECT sp.id, sp.user_id, sp.expected_salary_min, sp.expected_salary_max, sp.preferred_locations,
-                    sp.willing_to_relocate, sp.preferred_job_titles, sp.preferred_work_modes
-             FROM student_profiles sp
-             WHERE sp.id = $1::uuid AND sp.tenant_id = $2::uuid AND ${SP_ACTIVE_CLAUSE}
-             FOR UPDATE`
-          : `SELECT sp.id, sp.user_id, sp.expected_salary_min, sp.expected_salary_max, sp.preferred_locations,
-                    sp.willing_to_relocate
+        `SELECT ${lockCols.join(', ')}
              FROM student_profiles sp
              WHERE sp.id = $1::uuid AND sp.tenant_id = $2::uuid AND ${SP_ACTIVE_CLAUSE}
              FOR UPDATE`,
@@ -152,9 +181,15 @@ async function __platform_PATCH(request, { params }) {
       if (!bodyHas('expected_salary_min')) profile.expected_salary_min = stored.expected_salary_min;
       if (!bodyHas('expected_salary_max')) profile.expected_salary_max = stored.expected_salary_max;
       if (!bodyHas('willing_to_relocate')) profile.willing_to_relocate = stored.willing_to_relocate !== false;
+      if (!bodyHas('willing_to_travel')) {
+        profile.willing_to_travel = normalizeWillingToTravel(stored.willing_to_travel);
+      }
       if (preferenceColumnsReady) {
         if (!bodyHas('preferred_job_titles')) profile.preferred_job_titles = storedPreferenceList(stored.preferred_job_titles);
         if (!bodyHas('preferred_work_modes')) profile.preferred_work_modes = stored.preferred_work_modes || [];
+      }
+      if (jobTypesColumnReady && !bodyHas('preferred_job_types')) {
+        profile.preferred_job_types = normalizeJobTypes(stored.preferred_job_types);
       }
 
       const locCheck = validatePreferenceList(profile.preferred_locations, stored.preferred_locations, 'Locations');
@@ -168,6 +203,11 @@ async function __platform_PATCH(request, { params }) {
         if (!modeCheck.ok) throw Object.assign(new Error(modeCheck.error), { status: 400 });
         profile.preferred_work_modes = modeCheck.value;
       }
+      if (jobTypesColumnReady) {
+        const jobTypeCheck = validateJobTypes(profile.preferred_job_types);
+        if (!jobTypeCheck.ok) throw Object.assign(new Error(jobTypeCheck.error), { status: 400 });
+        profile.preferred_job_types = jobTypeCheck.value;
+      }
 
       const resolved = resolveConcurrentPreferenceWrite({
         stored: {
@@ -176,7 +216,9 @@ async function __platform_PATCH(request, { params }) {
           preferredLocations: stored.preferred_locations,
           preferredJobTitles: stored.preferred_job_titles,
           preferredWorkModes: stored.preferred_work_modes,
+          preferredJobTypes: stored.preferred_job_types,
           willingToRelocate: stored.willing_to_relocate !== false,
+          willingToTravel: normalizeWillingToTravel(stored.willing_to_travel),
         },
         baseline: body.preferencesBaseline,
         submitted: {
@@ -185,18 +227,29 @@ async function __platform_PATCH(request, { params }) {
           preferredLocations: profile.preferred_locations,
           preferredJobTitles: profile.preferred_job_titles,
           preferredWorkModes: profile.preferred_work_modes,
+          ...(bodyHas('preferred_job_types') ? { preferredJobTypes: profile.preferred_job_types } : {}),
           willingToRelocate: profile.willing_to_relocate,
+          willingToTravel: profile.willing_to_travel,
         },
       });
       if (resolved.conflict) {
         throw Object.assign(new Error(PREFERENCE_CONFLICT_MESSAGE), { status: 409 });
       }
-      profile.expected_salary_min = resolved.value.expectedSalaryMin === '' ? null : Number(resolved.value.expectedSalaryMin);
-      profile.expected_salary_max = resolved.value.expectedSalaryMax === '' ? null : Number(resolved.value.expectedSalaryMax);
+      profile.expected_salary_min = salaryOrNull(resolved.value.expectedSalaryMin);
+      profile.expected_salary_max = salaryOrNull(resolved.value.expectedSalaryMax);
+      const salaryErr = validateSalaryPair(
+        profile.expected_salary_min,
+        profile.expected_salary_max,
+        FIELD_IDS.STUDENT_SALARY_MIN,
+        FIELD_IDS.STUDENT_SALARY_MAX,
+      );
+      if (salaryErr) throw Object.assign(new Error(salaryErr), { status: 400 });
       profile.preferred_locations = resolved.value.preferredLocations;
       profile.preferred_job_titles = resolved.value.preferredJobTitles;
       profile.preferred_work_modes = resolved.value.preferredWorkModes;
+      profile.preferred_job_types = resolved.value.preferredJobTypes;
       profile.willing_to_relocate = resolved.value.willingToRelocate;
+      profile.willing_to_travel = resolved.value.willingToTravel;
 
       const userId = stored.user_id;
       await applyCollegeStudentUserFields(client, userId, userFields);

@@ -1,5 +1,7 @@
 # `dashboard/employer/` — employer portal
 
+Westbridge showcase manual checks (2026-12-26): alias1 Applications → Internships shows both campus students on `ZZ-QA-SHOWCASE FCFS Competition Intern`. After the campus/alumni correction, alias1 Unavailable (FCFS) is empty because Brightpath holds the valid claims. Cross-employer Unavailable is shown from QA Test Co. Assessment Uploads lists the showcase CSVs. Assessment CSV upload rejects ineligible rows (PH-FN-23) on the shared database and Vercel after `dpl_8iFXKnTrtM1hEDjtjkMfvhNTfcU6`. Guide: `docs/project-cortex/work/2026-12-26-westbridge-showcase/README.md`.
+
 Role `employer`. Employers are **cross-tenant**: one company account partners with many colleges. What they can see or post per college is gated by `employer_approvals` (pending → approved → rejected / revoked). The top bar shows "All campuses"; per-screen campus pickers exist where one campus is needed (assessments, interviews, some exports).
 
 Registration: `/register` → email verification link → super admin approves on Onboard colleges & employers (`/api/admin/pending-registrations`) → sign-in works. Until approval, `src/lib/auth.js` refuses sign-in for an inactive employer with "pending approval" (or the rejection note if rejected). Approval does not depend on anything the employer must upload after signing in, so there is no chicken-and-egg step today; keep it that way if documents are ever added to approval.
@@ -17,7 +19,7 @@ APIs: `src/app/api/employer/*`. Shared logic: `src/lib/employer*.js`, `src/lib/a
 | | Internships | `internships/` | `/api/employer/jobs`, `/api/employer/jobs/visibility`, `/api/employer/projects` |
 | | Projects | `projects/` | same as Internships (+ hackathons as a program type) |
 | | Alumni Job Postings | `alumni/jobs` (`/dashboard/employer/jobs` redirects here in the middleware) | `/api/employer/jobs` |
-| Candidate Pipeline | Applications | `applications/` | `/api/employer/applications`, `/api/employer/applications/student-profile`, `/api/employer/applications/student-certifications`. The profile modal shows preferred job titles, locations and work mode, and still hides relocation |
+| Candidate Pipeline | Applications | `applications/` | `/api/employer/applications`, `/api/employer/applications/student-profile`, `/api/employer/applications/student-certifications`. The profile modal shows preferred job titles, job types, locations, work mode and D3 Expected CTC labels, and still hides relocation and willingness to travel. The student-profile JSON omits `willingToTravel` |
 | | Shortlisted / Unavailable (FCFS) | `fcfs-unavailable/` | `/api/employer/fcfs-unavailable` |
 | | Offers (incl. bulk generate) | `offers/` | `/api/employer/offers`, `/api/employer/offers/options` |
 | | Offer Templates | `offer-templates/` | `/api/employer/offer-templates` |
@@ -48,6 +50,6 @@ APIs: `src/app/api/employer/*`. Shared logic: `src/lib/employer*.js`, `src/lib/a
 - **Hiring outcomes.** Decline stays status `rejected` and is labelled **Declined by the employer**. Withdraw marks the application so the student can apply again. Revoking an offer asks for confirmation and closes a linked selected application.
 - **Tie-up check on every write.** A posting, interview or offer for a campus needs an approved, non-revoked tie-up with that tenant (`employerTieUp.js`, `employerAcademicYear.js`). Revocation is in migration 073.
 - **Visibility is per campus.** Publishing creates `job_posting_visibility` rows; each college approves its own row before students see the listing (`jobPostingCollegeApproval.js`, `jobPostingVisibility.js`, `jobPostingPublishState.js`).
-- **Assessment upload** is a staged import: parse → validate → stage (`employer_assessment_import_staging_rows`) → commit. Hiring results then sync application status (`syncApplicationFromHiringResult.js`). Allowed values: `hiringResult.js`.
+- **Assessment upload** is a staged import: parse → validate → stage (`employer_assessment_import_staging_rows`) → commit. Hiring results then sync application status (`syncApplicationFromHiringResult.js`). Allowed values: `hiringResult.js`. Validate/commit reject alumni on campus programs and drives, campus students on alumni jobs, and graduation-batch mismatches (`assessmentUploadEligibility.js`).
 - **FCFS.** When a college enables first-come-first-served, a student selected by one employer becomes unavailable to others (`campusFcfsSelection.js`, `internshipPlacementRules.js`).
 - **Offer status** strings are normalised in one place (`offerStatusNormalize.js`); `offers.is_latest` marks the current offer per student and company (migrations 019–022).

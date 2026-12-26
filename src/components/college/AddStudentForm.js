@@ -6,10 +6,16 @@ import { Plus, Loader2, Save, Upload } from 'lucide-react';
 import TagPicker from '@/components/TagPicker';
 import PreferenceMultiSelect from '@/components/student/PreferenceMultiSelect';
 import {
+  JOB_TYPE_PREFERENCE_LABELS,
+  JOB_TYPE_PREFERENCE_VALUES,
   snapshotPreferences,
+  TRAVEL_HELPER_TEXT,
+  travelFromRadioValue,
+  travelRadioValue,
   WORK_MODE_LABELS,
   WORK_MODE_VALUES,
 } from '@/lib/studentJobPreferences';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { resolveStudentRollNumber } from '@/lib/validators';
 import {
   ADD_STUDENT_DEPARTMENTS,
@@ -96,6 +102,8 @@ const STUDENT_FIELD_TO_TAB = {
   preferred_locations: 'preferences',
   preferred_job_titles: 'preferences',
   preferred_work_modes: 'preferences',
+  preferred_job_types: 'preferences',
+  willing_to_travel: 'preferences',
 };
 
 function firstTabWithErrors(errors) {
@@ -196,7 +204,9 @@ export default function AddStudentForm({
         preferredLocations: next.preferred_locations,
         preferredJobTitles: next.preferred_job_titles,
         preferredWorkModes: next.preferred_work_modes,
+        preferredJobTypes: next.preferred_job_types,
         willingToRelocate: next.willing_to_relocate,
+        willingToTravel: next.willing_to_travel,
       });
     } else {
       setForm(initialCollegeStudentForm());
@@ -848,6 +858,26 @@ export default function AddStudentForm({
                 placeholder="Search or type a job title"
               />
             </Field>
+            <Field label="Preferred job type" fullWidth error={errors.preferred_job_types}>
+              <div className="flex flex-col gap-2">
+                {JOB_TYPE_PREFERENCE_VALUES.map((jobType) => (
+                  <label key={jobType} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.9rem' }}>
+                    <Checkbox
+                      checked={(form.preferred_job_types || []).includes(jobType)}
+                      onCheckedChange={(checked) => {
+                        const current = Array.isArray(form.preferred_job_types) ? form.preferred_job_types : [];
+                        set(
+                          'preferred_job_types',
+                          checked ? [...current, jobType] : current.filter((item) => item !== jobType),
+                        );
+                      }}
+                    />
+                    {JOB_TYPE_PREFERENCE_LABELS[jobType]}
+                  </label>
+                ))}
+                <p className="text-muted-foreground m-0 text-xs">Leave all unselected if the student has no preference.</p>
+              </div>
+            </Field>
             <Field label="Preferred Locations" fullWidth>
               <PreferenceMultiSelect
                 id="college-preferred-locations"
@@ -886,6 +916,30 @@ export default function AddStudentForm({
                 />
                 Willing to relocate
               </label>
+            </Field>
+            <Field label="Willing to travel" fullWidth error={errors.willing_to_travel}>
+              <RadioGroup
+                value={travelRadioValue(form.willing_to_travel)}
+                onValueChange={(next) => set('willing_to_travel', travelFromRadioValue(next))}
+                className="flex flex-col gap-2"
+                aria-label="Willing to travel"
+              >
+                {[
+                  ['yes', 'Yes'],
+                  ['no', 'No'],
+                  ['unspecified', 'Not specified'],
+                ].map(([itemValue, label]) => (
+                  <label
+                    key={itemValue}
+                    htmlFor={`college-willing-to-travel-${itemValue}`}
+                    className="flex cursor-pointer items-center gap-2 text-sm"
+                  >
+                    <RadioGroupItem id={`college-willing-to-travel-${itemValue}`} value={itemValue} />
+                    {label}
+                  </label>
+                ))}
+              </RadioGroup>
+              <p className="text-muted-foreground m-0 text-xs">{TRAVEL_HELPER_TEXT}</p>
             </Field>
           </div>
         </FormSection>

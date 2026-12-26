@@ -46,6 +46,7 @@ describe('collegeStudentsCsv strict import', () => {
     expect(check.ok).toBe(true);
     expect(STUDENT_CSV_HEADERS).toContain('Photo URL');
     expect(STUDENT_CSV_HEADERS).not.toContain('Sections');
+    expect(STUDENT_CSV_HEADERS.join(' ')).not.toMatch(/salary|preference|job type|relocat|travel/i);
   });
 
   it('accepts a file that only has Name, Roll and Email', () => {

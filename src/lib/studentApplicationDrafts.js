@@ -12,6 +12,7 @@
  */
 
 import { query } from '@/lib/db';
+import { clearExclusionAfterSuccess } from '@/lib/studentOpportunityExclusions';
 import { WITHDRAWAL_IS_FINAL_STUDENT_MESSAGE, isWithdrawnApplicationStatus } from '@/lib/applicationWithdrawal';
 import { driveEmployerCandidateWithdrawnSql, programEmployerCandidateWithdrawnSql } from '@/lib/applicationOutcome';
 import { assertActiveEmployerTieUp } from '@/lib/employerTieUp';
@@ -242,6 +243,7 @@ export async function saveApplicationDraft({ userId, sessionTenantId = null, isA
           [studentId, jobId, cvGate.studentCvId || null],
         );
     const row = res.rows[0];
+    await clearExclusionAfterSuccess({ studentId, driveId, jobId });
     return { ok: true, id: String(row.id), savedAt: new Date(row.updated_at).toISOString() };
   } catch (err) {
     if (isMissingDraftTable(err)) return fail(503, DRAFT_ERR_UNAVAILABLE);

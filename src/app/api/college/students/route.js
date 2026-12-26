@@ -13,11 +13,20 @@ import {
 } from '@/lib/userEmail';
 import { mapCollegeStudentRow, getCollegeStudentSelectSql } from '@/lib/collegeStudentMapper';
 import { hasColumn } from '@/lib/migrationReady';
-import { newPreferenceValuesRequested, validatePreferenceList } from '@/lib/studentJobPreferences';
+import {
+  JOB_TYPES_UNAVAILABLE_MESSAGE,
+  TRAVEL_UNAVAILABLE_MESSAGE,
+  jobTypesRequested,
+  newPreferenceValuesRequested,
+  travelValueRequested,
+  validateJobTypes,
+  validatePreferenceList,
+} from '@/lib/studentJobPreferences';
 import { parseCollegeStudentAdminPayload } from '@/lib/collegeStudentAdminFields';
 import {
   applyCollegeStudentUserFields,
   replaceStudentSkills,
+  copyStoredPreferencesOntoProfile,
   upsertCollegeStudentProfileRow,
 } from '@/lib/collegeStudentProfileWrite';
 import { resolveTenantAcademicYear } from '@/lib/resolveAcademicYearFromRequest';
@@ -167,6 +176,19 @@ async function __platform_POST(req) {
         { status: 503 },
       );
     }
+    const jobTypeCheck = validateJobTypes(profile.preferred_job_types);
+    if (!jobTypeCheck.ok) {
+      return NextResponse.json({ error: jobTypeCheck.error }, { status: 400 });
+    }
+    profile.preferred_job_types = jobTypeCheck.value;
+    const jobTypesColumnReady = await hasColumn('student_profiles', 'preferred_job_types');
+    if (!jobTypesColumnReady && jobTypesRequested(profile.preferred_job_types)) {
+      return NextResponse.json({ error: JOB_TYPES_UNAVAILABLE_MESSAGE }, { status: 503 });
+    }
+    const travelColumnReady = await hasColumn('student_profiles', 'willing_to_travel');
+    if (!travelColumnReady && travelValueRequested(profile.willing_to_travel)) {
+      return NextResponse.json({ error: TRAVEL_UNAVAILABLE_MESSAGE }, { status: 503 });
+    }
     const { firstName, lastName, fullName, email: normalizedEmail, rollNumber: normalizedRoll, systemId: expectedSystemId } = identity;
 
     const { studentId, systemId, tempPass, isNew } = await transaction(async (client) => {
@@ -202,6 +224,7 @@ async function __platform_POST(req) {
         }
         userId = ex.id;
         profileId = ex.profile_id;
+        await copyStoredPreferencesOntoProfile(client, profileId, profile);
       } else {
         try {
           await assertEmailAvailable(client, normalizedEmail, { tenantId });

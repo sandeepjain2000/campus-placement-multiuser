@@ -17,10 +17,18 @@ import { clearStudentCollegeProfileVerification } from '@/lib/studentCollegeProf
 import { getGenderValidationError } from '@/lib/studentGender';
 import { hasColumn } from '@/lib/migrationReady';
 import {
+  JOB_TYPES_UNAVAILABLE_MESSAGE,
   PREFERENCE_CONFLICT_MESSAGE,
+  TRAVEL_UNAVAILABLE_MESSAGE,
+  baselineWithOmittedPreferenceKeys,
+  jobTypesRequested,
+  normalizeWillingToTravel,
   preferencesEqual,
   snapshotPreferences,
   storedPreferenceList,
+  travelValueRequested,
+  validateJobTypes,
+  validateWillingToTravel,
 } from '@/lib/studentJobPreferences';
 
 export const dynamic = 'force-dynamic';
@@ -202,6 +210,8 @@ async function __platform_PUT(request) {
     const preferenceColumnsReady =
       (await hasColumn('student_profiles', 'preferred_job_titles')) &&
       (await hasColumn('student_profiles', 'preferred_work_modes'));
+    const travelColumnReady = await hasColumn('student_profiles', 'willing_to_travel');
+    const jobTypesColumnReady = await hasColumn('student_profiles', 'preferred_job_types');
     if (
       !preferenceColumnsReady &&
       ((sent('preferredJobTitles') && storedPreferenceList(incoming.preferredJobTitles).length) ||
@@ -212,12 +222,38 @@ async function __platform_PUT(request) {
         { status: 503 },
       );
     }
+    if (sent('preferredJobTypes')) {
+      const jobTypeCheck = validateJobTypes(incoming.preferredJobTypes);
+      if (!jobTypeCheck.ok) {
+        return NextResponse.json({ error: jobTypeCheck.error }, { status: 400 });
+      }
+      if (!jobTypesColumnReady && jobTypesRequested(incoming.preferredJobTypes)) {
+        return NextResponse.json({ error: JOB_TYPES_UNAVAILABLE_MESSAGE }, { status: 503 });
+      }
+    }
+    if (sent('willingToTravel')) {
+      const travelCheck = validateWillingToTravel(incoming.willingToTravel);
+      if (!travelCheck.ok) {
+        return NextResponse.json({ error: travelCheck.error }, { status: 400 });
+      }
+      if (!travelColumnReady && travelValueRequested(incoming.willingToTravel)) {
+        return NextResponse.json({ error: TRAVEL_UNAVAILABLE_MESSAGE }, { status: 503 });
+      }
+    }
 
     const incomingForValidation = {
       ...incoming,
       _storedPreferredLocations: storedPreferenceList(existing.preferred_locations),
       _storedPreferredJobTitles: storedPreferenceList(existing.preferred_job_titles),
     };
+    if (sent('expectedSalaryMin') || sent('expectedSalaryMax')) {
+      incomingForValidation.expectedSalaryMin = sent('expectedSalaryMin')
+        ? incoming.expectedSalaryMin
+        : existing.expected_salary_min;
+      incomingForValidation.expectedSalaryMax = sent('expectedSalaryMax')
+        ? incoming.expectedSalaryMax
+        : existing.expected_salary_max;
+    }
 
     // Every other rule, for the sent fields only (salary, backlogs, education, emails, phones).
     const fieldErr = validateStudentProfileSaveFields(incomingForValidation);
@@ -254,10 +290,12 @@ async function __platform_PUT(request) {
     );
     if (!sent('preferredLocations')) parts.preferred_locations = existing.preferred_locations ?? null;
     if (!sent('willingToRelocate')) parts.willing_to_relocate = existing.willing_to_relocate !== false;
+    if (!sent('willingToTravel')) parts.willing_to_travel = normalizeWillingToTravel(existing.willing_to_travel);
     if (!sent('expectedSalaryMin')) parts.expected_salary_min = existing.expected_salary_min;
     if (!sent('expectedSalaryMax')) parts.expected_salary_max = existing.expected_salary_max;
     if (!sent('preferredJobTitles')) parts.preferred_job_titles = existing.preferred_job_titles ?? null;
     if (!sent('preferredWorkModes')) parts.preferred_work_modes = existing.preferred_work_modes ?? null;
+    if (!sent('preferredJobTypes')) parts.preferred_job_types = existing.preferred_job_types ?? null;
 
     const isAlumni = await resolveAlumniStudentFlag(session.user.id, session.user);
 
@@ -272,13 +310,17 @@ async function __platform_PUT(request) {
       }
       const studentProfileId = idRes.rows[0].id;
 
+      const lockCols = [
+        'expected_salary_min',
+        'expected_salary_max',
+        'preferred_locations',
+        'willing_to_relocate',
+      ];
+      if (preferenceColumnsReady) lockCols.push('preferred_job_titles', 'preferred_work_modes');
+      if (travelColumnReady) lockCols.push('willing_to_travel');
+      if (jobTypesColumnReady) lockCols.push('preferred_job_types');
       const locked = await client.query(
-        preferenceColumnsReady
-          ? `SELECT expected_salary_min, expected_salary_max, preferred_locations, willing_to_relocate,
-                    preferred_job_titles, preferred_work_modes
-             FROM student_profiles WHERE id = $1::uuid FOR UPDATE`
-          : `SELECT expected_salary_min, expected_salary_max, preferred_locations, willing_to_relocate
-             FROM student_profiles WHERE id = $1::uuid FOR UPDATE`,
+        `SELECT ${lockCols.join(', ')} FROM student_profiles WHERE id = $1::uuid FOR UPDATE`,
         [studentProfileId],
       );
       const currentPrefs = locked.rows[0] || existing;
@@ -288,31 +330,41 @@ async function __platform_PUT(request) {
         sent('preferredLocations') ||
         sent('preferredJobTitles') ||
         sent('preferredWorkModes') ||
-        sent('willingToRelocate');
+        sent('preferredJobTypes') ||
+        sent('willingToRelocate') ||
+        sent('willingToTravel');
       if (!preferenceKeysSent) {
         parts.expected_salary_min = currentPrefs.expected_salary_min;
         parts.expected_salary_max = currentPrefs.expected_salary_max;
         parts.preferred_locations = currentPrefs.preferred_locations ?? null;
         parts.willing_to_relocate = currentPrefs.willing_to_relocate !== false;
+        parts.willing_to_travel = normalizeWillingToTravel(currentPrefs.willing_to_travel);
         parts.preferred_job_titles = currentPrefs.preferred_job_titles ?? null;
         parts.preferred_work_modes = currentPrefs.preferred_work_modes ?? null;
+        parts.preferred_job_types = currentPrefs.preferred_job_types ?? null;
       } else if (body.preferencesBaseline) {
-        const baseline = snapshotPreferences(body.preferencesBaseline);
         const current = snapshotPreferences({
           expectedSalaryMin: currentPrefs.expected_salary_min ?? '',
           expectedSalaryMax: currentPrefs.expected_salary_max ?? '',
           preferredLocations: currentPrefs.preferred_locations,
           preferredJobTitles: currentPrefs.preferred_job_titles,
           preferredWorkModes: currentPrefs.preferred_work_modes,
+          preferredJobTypes: currentPrefs.preferred_job_types,
           willingToRelocate: currentPrefs.willing_to_relocate !== false,
+          willingToTravel: normalizeWillingToTravel(currentPrefs.willing_to_travel),
         });
+        const baseline = snapshotPreferences(
+          baselineWithOmittedPreferenceKeys(body.preferencesBaseline, current),
+        );
         const incomingPrefs = snapshotPreferences({
           expectedSalaryMin: sent('expectedSalaryMin') ? incoming.expectedSalaryMin : current.expectedSalaryMin,
           expectedSalaryMax: sent('expectedSalaryMax') ? incoming.expectedSalaryMax : current.expectedSalaryMax,
           preferredLocations: sent('preferredLocations') ? incoming.preferredLocations : current.preferredLocations,
           preferredJobTitles: sent('preferredJobTitles') ? incoming.preferredJobTitles : current.preferredJobTitles,
           preferredWorkModes: sent('preferredWorkModes') ? incoming.preferredWorkModes : current.preferredWorkModes,
+          preferredJobTypes: sent('preferredJobTypes') ? incoming.preferredJobTypes : current.preferredJobTypes,
           willingToRelocate: sent('willingToRelocate') ? incoming.willingToRelocate : current.willingToRelocate,
+          willingToTravel: sent('willingToTravel') ? incoming.willingToTravel : current.willingToTravel,
         });
         if (!preferencesEqual(current, baseline) && !preferencesEqual(incomingPrefs, current)) {
           const conflict = new Error(PREFERENCE_CONFLICT_MESSAGE);
@@ -320,6 +372,23 @@ async function __platform_PUT(request) {
           throw conflict;
         }
       }
+
+      const extraSets = [];
+      const extraParams = [];
+      let nextParam = auxProfileAvailable ? 21 : 20;
+      if (preferenceColumnsReady) {
+        extraSets.push(`preferred_job_titles = $${nextParam++}`, `preferred_work_modes = $${nextParam++}`);
+        extraParams.push(parts.preferred_job_titles, parts.preferred_work_modes);
+      }
+      if (travelColumnReady) {
+        extraSets.push(`willing_to_travel = $${nextParam++}`);
+        extraParams.push(parts.willing_to_travel);
+      }
+      if (jobTypesColumnReady) {
+        extraSets.push(`preferred_job_types = $${nextParam++}`);
+        extraParams.push(parts.preferred_job_types);
+      }
+      const extraSql = extraSets.length ? `${extraSets.join(', ')},` : '';
 
       if (auxProfileAvailable) {
         await client.query(
@@ -343,7 +412,7 @@ async function __platform_PUT(request) {
              preferred_locations = $17,
              willing_to_relocate = $18,
              aux_profile = $19::jsonb,
-             ${preferenceColumnsReady ? 'preferred_job_titles = $21, preferred_work_modes = $22,' : ''}
+             ${extraSql}
              updated_at = NOW()
            WHERE user_id = $20::uuid`,
           [
@@ -367,7 +436,7 @@ async function __platform_PUT(request) {
             parts.willing_to_relocate,
             JSON.stringify(parts.aux_profile),
             session.user.id,
-            ...(preferenceColumnsReady ? [parts.preferred_job_titles, parts.preferred_work_modes] : []),
+            ...extraParams,
           ]
         );
       } else {
@@ -391,7 +460,7 @@ async function __platform_PUT(request) {
              expected_salary_max = $16,
              preferred_locations = $17,
              willing_to_relocate = $18,
-             ${preferenceColumnsReady ? 'preferred_job_titles = $20, preferred_work_modes = $21,' : ''}
+             ${extraSql}
              updated_at = NOW()
            WHERE user_id = $19::uuid`,
           [
@@ -414,7 +483,7 @@ async function __platform_PUT(request) {
             parts.preferred_locations,
             parts.willing_to_relocate,
             session.user.id,
-            ...(preferenceColumnsReady ? [parts.preferred_job_titles, parts.preferred_work_modes] : []),
+            ...extraParams,
           ]
         );
       }

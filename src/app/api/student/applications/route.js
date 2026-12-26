@@ -27,6 +27,7 @@ import { notifyStudentApplicationSubmitted } from '@/lib/studentApplicationSubmi
 import { hasColumn } from '@/lib/migrationReady';
 import { resolveCvForApplication, assertStudentCvVerifiedForCampusApply } from '@/lib/studentCv';
 import { deleteDraftAfterSubmit } from '@/lib/studentApplicationDrafts';
+import { clearExclusionAfterSuccess } from '@/lib/studentOpportunityExclusions';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -378,6 +379,7 @@ async function __platform_POST(req) {
 
       // Job Tracker: the submit succeeded, so drop any saved draft for this drive (never throws).
       await deleteDraftAfterSubmit({ studentId, driveId: drive_id });
+      await clearExclusionAfterSuccess({ studentId, driveId: drive_id });
 
       try {
         const driveInfo = await query(

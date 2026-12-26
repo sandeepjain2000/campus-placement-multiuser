@@ -1,7 +1,7 @@
 import { normalizeInternshipStatus, studentAcademicYearFromAux } from '@/lib/collegeStudentsCsv';
 import { resolveStudentPhotoDisplayUrl } from '@/lib/clientAssetUrl';
 import { hasColumn } from '@/lib/migrationReady';
-import { normalizeWorkModes, storedPreferenceList } from '@/lib/studentJobPreferences';
+import { normalizeJobTypes, normalizeWorkModes, normalizeWillingToTravel, storedPreferenceList } from '@/lib/studentJobPreferences';
 import { resolveStudentBatch } from '@/lib/studentBatch';
 import { genderLabel } from '@/lib/studentGender';
 import {
@@ -171,6 +171,7 @@ export function mapCollegeStudentRow(row, { semesterDisplay = '' } = {}) {
   const preferredLocations = storedPreferenceList(row.preferred_locations);
   const preferredJobTitles = storedPreferenceList(row.preferred_job_titles);
   const preferredWorkModes = normalizeWorkModes(row.preferred_work_modes);
+  const preferredJobTypes = normalizeJobTypes(row.preferred_job_types);
   const completedSections = [
     row.email || row.phone || row.bio,
     educationRecords.length || row.cgpa || row.tenth_percentage || row.twelfth_percentage,
@@ -250,7 +251,9 @@ export function mapCollegeStudentRow(row, { semesterDisplay = '' } = {}) {
     preferredLocations,
     preferredJobTitles,
     preferredWorkModes,
+    preferredJobTypes,
     willingToRelocate: row.willing_to_relocate !== false,
+    willingToTravel: normalizeWillingToTravel(row.willing_to_travel),
     resumeUrl: resolvedResumeUrl,
     resumeViewUrl,
     resumeFileName: resolveStudentResumeFileName({
@@ -304,14 +307,33 @@ export function mapCollegeStudentRow(row, { semesterDisplay = '' } = {}) {
   };
 }
 
-/** College list/detail SELECT. New preference columns are named only when migration 126 is present. */
+/** College list/detail SELECT. New preference columns are named only when the matching migration is present. */
 export async function getCollegeStudentSelectSql() {
   const ready =
     (await hasColumn('student_profiles', 'preferred_job_titles')) &&
     (await hasColumn('student_profiles', 'preferred_work_modes'));
-  if (!ready) return COLLEGE_STUDENT_SELECT_SQL;
-  return COLLEGE_STUDENT_SELECT_SQL.replace(
-    'sp.preferred_locations,\n  sp.willing_to_relocate,',
-    'sp.preferred_locations,\n  sp.preferred_job_titles,\n  sp.preferred_work_modes,\n  sp.willing_to_relocate,',
-  );
+  let sql = COLLEGE_STUDENT_SELECT_SQL;
+  if (ready) {
+    sql = sql.replace(
+      'sp.preferred_locations,\n  sp.willing_to_relocate,',
+      'sp.preferred_locations,\n  sp.preferred_job_titles,\n  sp.preferred_work_modes,\n  sp.willing_to_relocate,',
+    );
+  }
+  const travelReady = await hasColumn('student_profiles', 'willing_to_travel');
+  if (travelReady) {
+    sql = sql.replace(
+      'sp.willing_to_relocate,',
+      'sp.willing_to_relocate,\n  sp.willing_to_travel,',
+    );
+  }
+  const jobTypesReady = await hasColumn('student_profiles', 'preferred_job_types');
+  if (jobTypesReady) {
+    sql = sql.replace(
+      travelReady ? 'sp.willing_to_travel,' : 'sp.willing_to_relocate,',
+      travelReady
+        ? 'sp.willing_to_travel,\n  sp.preferred_job_types,'
+        : 'sp.willing_to_relocate,\n  sp.preferred_job_types,',
+    );
+  }
+  return sql;
 }

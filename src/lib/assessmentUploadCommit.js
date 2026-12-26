@@ -20,6 +20,7 @@ import {
   sanitizeUuidInput,
   targetGroupKey,
 } from '@/lib/assessmentUploadProcessCore';
+import { getAssessmentStudentTargetBlock, loadAssessmentTargetEligibility } from '@/lib/assessmentUploadEligibility';
 
 async function insertUploadBatch(client, {
   employerId,
@@ -64,6 +65,11 @@ async function insertUploadBatch(client, {
 
   let accepted = 0;
   const errors = [];
+  const targetEligibility = await loadAssessmentTargetEligibility(client, {
+    employerId,
+    driveId: targetDriveId,
+    jobId: targetJobId,
+  });
 
   for (const row of preparedRows) {
     const studentRes = await client.query(
@@ -81,6 +87,19 @@ async function insertUploadBatch(client, {
       continue;
     }
     const studentId = studentRes.rows[0].id;
+    const eligibilityBlock = await getAssessmentStudentTargetBlock(client, {
+      studentProfileId: studentId,
+      employerId,
+      driveId: targetDriveId,
+      jobId: targetJobId,
+      target: targetEligibility,
+    });
+    if (eligibilityBlock) {
+      const errMsg = `Student ${row.roll}: ${eligibilityBlock}`;
+      errors.push(errMsg);
+      t.log('insertUploadBatch', 'student_ineligible', { roll: row.roll, studentId, error: errMsg });
+      continue;
+    }
     const withdrawn = await isStudentWithdrawnFromTarget(client, studentId, {
       driveId: targetDriveId,
       jobId: targetJobId,

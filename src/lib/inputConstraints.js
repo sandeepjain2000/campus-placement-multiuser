@@ -322,8 +322,16 @@ export function validateField(fieldId, value, ctx = {}) {
     case FIELD_IDS.STUDENT_SALARY_MIN:
       return checkSalary(value, { allowEmpty: true, label: 'Minimum expected salary' });
 
-    case FIELD_IDS.STUDENT_SALARY_MAX:
-      return checkSalary(value, { allowEmpty: true, label: 'Maximum expected salary' });
+    case FIELD_IDS.STUDENT_SALARY_MAX: {
+      const r = checkSalary(value, { allowEmpty: true, label: 'Maximum expected salary' });
+      if (!r.ok) return r;
+      const { empty, n } = parseNum(value);
+      const minN = parseNum(ctx.salaryMin).n;
+      if (!empty && Number.isFinite(n) && Number.isFinite(minN) && minN > 0 && n < minN) {
+        return err('Maximum expected salary cannot be less than minimum expected salary.');
+      }
+      return r;
+    }
 
     case FIELD_IDS.STUDENT_DOB:
       return checkDob(value, { allowEmpty: !ctx.required });

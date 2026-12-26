@@ -48,6 +48,10 @@ The student profile modal has a read-only **Certifications** tab. It loads only 
 
 The Overview **Contact** block shows preferred job titles, preferred locations and preferred work mode. Empty titles show as —, empty work mode as **No preference**. Location text is joined from the array, so `Washington, D.C.` stays one place. Willing to relocate is still hidden. On Vercel 2026-12-24.
 
+Willingness to travel (2026-12-26, shared database; migration 128 applied) is also hidden in the employer modal. `GET /api/employer/applications/student-profile` deletes `willingToTravel` from the mapped profile after `profileFromDb`. `willingToRelocate` stays on that JSON, matching current employer behaviour.
+
+Extended job preferences (2026-12-26, shared database; migration 129 applied): authorised employers see **Preferred job type** on the applicant modal. Empty shows **No preference**. Expected CTC uses the same D3 labels as the student read view, so a missing end is never ₹0. Access still requires `canEmployerAccessStudent`. Travel stays omitted from JSON.
+
 ## Posting gate
 
 ```mermaid
@@ -78,7 +82,7 @@ Hiring results: Applied, Not Applied, Shortlist, Reject, Select, Decline, Withdr
 
 ## FCFS
 
-When a college enables first-come-first-served, a student selected by one employer becomes unavailable to others (`campusFcfsSelection.js`, `internshipPlacementRules.js`).
+When a college enables first-come-first-served, a student selected by one employer becomes unavailable to others (`campusFcfsSelection.js`, `internshipPlacementRules.js`). Westbridge showcase (2026-12-26): alias1 Applications → Internships lists both campus students on `ZZ-QA-SHOWCASE FCFS Competition Intern`. QA Test Co is the second approved Westbridge employer. After the campus/alumni correction, alias1 Unavailable (FCFS) is empty on all three tabs because Brightpath holds the valid claims. Cross-employer Unavailable is demonstrated from QA Test Co, without moving Brightpath claims: Internships Karthik (Brightpath Data Analyst Intern); Placement Meera (Graduate Software Engineer Drive) and Karthik (Plus4 Accepted Offer Drive); Alumni Jobs Arjun (Brightpath Senior Backend Engineer). QA Test Co sign-in still needs the owner password; the password was not changed. Assessment CSV upload now rejects alumni on internships and campus students on alumni jobs on Vercel after `dpl_8iFXKnTrtM1hEDjtjkMfvhNTfcU6` (Known Gaps PH-FN-23). Assessment CSVs: `work/2026-12-26-westbridge-showcase/csv/`. Guide: `work/2026-12-26-westbridge-showcase/README.md`.
 
 ## Offers
 

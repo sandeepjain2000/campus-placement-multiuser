@@ -4,6 +4,7 @@ Each piece of work gets a folder here once it starts. Project health is the catc
 
 | Folder | What it is |
 |--------|------------|
+| `2026-12-26-westbridge-showcase/` | Permanent Westbridge showcase data on the shared Vercel/local database. Corrective layout 2026-12-26: alias2 unrestricted, `placementhubsupport+4` locked/placed, alias6 removed. QA Test Co approved as the second Westbridge employer and is the cross-employer FCFS viewer; assessment CSVs in `csv/`. Campus/alumni FCFS examples corrected the same day. plus4 joining year aligned to 2022 so profile Batch matches the 2026 cohort. Manual guide: `README.md`. Rollback IDs: `rollback-manifest.json`. AWS unchanged. |
 | `2026-12-23-certifications-entry/` | Certifications Entry. Migration 125 applied to the shared database and deployed to Vercel 2026-12-24. AWS not deployed. See `Implementation Plan.md` and `Implementation Log.md`. |
 | `project-health/` | `Known Gaps.md` and `Implementation Log.md` (UI audit from 2026-10-10, updated as items are fixed) |
 | `2026-11-02-env-sync-push/` | AWS executed 2026-11-02 (`4ed6263…` + migration `117`, no account backfill). Vercel still pending. See `Implementation Plan.md` + `Implementation Log.md` |

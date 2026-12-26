@@ -22,14 +22,14 @@ Do not treat one script’s pass count as the whole suite. Say which runner ran.
 
 | Layer | Where | Run |
 |---|---|---|
-| Unit / integration (Jest) | `src/**/__tests__/` (lib, API routes, components) | `npm run test:jest` (2,523 passing on 2026-12-18) |
+| Unit / integration (Jest) | `src/**/__tests__/` (lib, API routes, components) | `npm run test:jest` (2,732 passing, 18 skipped on 2026-12-26 after extended job preferences). In this folder name, run Jest with `node .\node_modules\jest\bin\jest.js` |
 | Playwright | `qa/tests/` (20 specs: auth, blank screens per role, apply, offers, impersonation, criteria suites C2–C13, certifications entry) | `npm run test:smoke`, `npm run test:blank-screens`, `npx playwright test <spec>` (needs `npm run dev`; one worker) |
 | Workbook runners | `qa/runners/run-placementhub-*.mjs` → results in `qa/data/`, written back with `qa:xlsx-update` | `npm run qa:xlsx-suite` / `-remaining` / `-blocked` / `-delta` |
 | Guided / voice | `qa/runners/guided/`, playbooks in `qa/guided/` | `npm run test:guided:help` |
 | CV review quality | `qa/resume-review-eval/` (synthetic CVs) | `node qa/resume-review-eval/run-eval.mjs` |
 | Manual only | Listed in `qa/data/placementhub_manual_only_ids.json`; runners report them as Not Run | A person runs them |
 
-Workbooks and their state: `docs/test-cases/README.md` (main suite 313 cases; delta sheets 06–09 hold manual Job Tracker, AI search, pass-out year and CV review cases). Never regenerate the main or delta workbook. Folder details: `qa/README.md`.
+Workbooks and their state: `docs/test-cases/README.md` (main suite 313 cases; delta sheets 06–10 hold manual Job Tracker, AI search, pass-out year, CV review and Not interested cases). Never regenerate the main or delta workbook. Folder details: `qa/README.md`.
 
 ## Core accounts are not for testing (2026-10-21)
 
@@ -69,7 +69,9 @@ Vercel and local share one Supabase database, so anything a test leaves there sh
   - alias2's default CV **`Meera Iyer CV`** (synthetic text PDF, added 2026-12-16 at the owner's request; opens and can be reviewed). It keeps the browse lists open for alias2.
   - alias2's synthetic CV review test CVs (added 2026-12-16, owner request, not default): `ZZ-QA-ERRORS` (planted spelling, grammar, tense, vague-text, missing-phone/years/skills, mixed-date and repeated-line errors) and `ZZ-QA-S4-DATA` (eval fixture S4, planted spelling and grammar errors). Synthetic names inside the files (Ravi Kumar Synthetic, Rahul Synthetic) do not match the account name, so the AI step will see those names.
   - alias2's old placeholder CV row (label `ZZ-QA-TMP`, file `zz-qa-dummy-cv.pdf`): still active but no longer default. Its file does not exist in storage, so it cannot be opened, reviewed or used to apply.
-  - The alias accounts themselves (alias1 employer, alias2 student, alias3 alumnus, alias4 Westbridge college admin). The owner sets and changes their passwords; tests do not.
+  - The alias accounts themselves (alias1 employer, alias2 student, alias3 alumnus, alias4 Westbridge college admin, alias5 placement committee). The owner sets and changes their passwords; tests do not.
+  - Westbridge campus student `placementhubsupport+4@gmail.com` (Karthik Iyer). Owner-authorised showcase account from 2026-12-26. Graduation year 2026. On 2026-12-26 the stored password was aligned to the owner Downloads password file so the account can sign in. The password value is not stored in Cortex.
+  - Westbridge showcase listings and records titled `ZZ-QA-SHOWCASE …` (added 2026-12-26). Leave them in place for later feature demos.
 - **A test run removes only records that run created**, and only after it records its result: its own applications, drafts, uploads, notifications from its own steps. Never remove keep-list data, other people's data, or anything created before the run.
 
 ## Westbridge showcase data (2026-12-23)
@@ -81,8 +83,36 @@ Owner-requested showcase rows for alias1–alias5 on Westbridge Institute (Testi
 - Drives: Graduate Software Engineer Drive (approved) and Associate Data Analyst Drive (requested).
 - New Brightpath opportunities: Software Engineer, Platform and Senior Backend Engineer (alumni jobs), Campus Operations Analytics Project, Westbridge Campus Innovation Hackathon, and Customer Success Intern (pending college approval).
 - Pending employer partnership request: PlacementHub Solutions.
-- Meera Iyer (alias2) has internship, project, hackathon, and drive applications, a pending internship offer, and a pending drive offer. Arjun Shah (alias3) has alumni-job applications and offers.
+- Second approved Westbridge employer: QA Test Co (`cleandesk399@mail.bu.app`), requested and approved on 2026-12-26 so cross-employer FCFS Unavailable has rows.
+- After the 2026-12-26 corrective layout, Meera Iyer (alias2) is the unrestricted campus student. Karthik Iyer (`placementhubsupport+4`) holds the selected Data Analyst Intern, PPO, accepted offers, and placement lock. Arjun Shah (alias3) has alumni-job applications and offers.
 - **If a test would change keep-list data** (apply to, close, edit or approve those postings; replace alias2's CV), ask the owner first.
+
+## Westbridge showcase expansion (2026-12-26)
+
+Owner-approved permanent showcase on the shared Vercel/local database. Seed `scripts/seed_westbridge_showcase_2026.js` is idempotent. Rollback IDs and previous values: `work/2026-12-26-westbridge-showcase/rollback-manifest.json`. No mail. AWS and core accounts were not changed.
+
+Corrective layout later the same day: no new accounts; alias6 removed; alias2 unlocked; `placementhubsupport+4` moved to graduation year 2026 and given the lock / FCFS / PPO / accepted-offer / placement-restriction examples.
+
+| Account | Purpose |
+|---|---|
+| alias1 | Employer listings and applications for Westbridge |
+| alias2 | Unrestricted campus student: unused listings, apply, drafts, Not interested, pending offers, unverified profile |
+| plus4 | Locked campus student: selected internship, FCFS, PPO, accepted offers, placement restriction |
+| alias3 | Alumni jobs, including unused full-time and contract roles |
+| alias4 | College approval queues, including pending showcase internships |
+| alias5 | Read-only college staff view |
+
+Manual testing guide, with the screens and statuses each account can show: `work/2026-12-26-westbridge-showcase/README.md`.
+
+Vercel check 2026-12-26 after correction: alias2 internships listed 16 roles, Hidden opportunities (1), search, Not interested and Undo; plus4 internships stayed locked to Data Analyst Intern with Not processed (15); plus4 drives showed placement complete; alias3 Alumni Jobs showed 10 jobs available; alias4 and alias5 students listed three Westbridge students and no alias6; alias1 internship applications showed both campus students on the FCFS competition intern; alias1 Unavailable (FCFS) on Westbridge listed Internships (0).
+
+Vercel check 2026-12-26 after the second-employer / assessment pass: alias4 Employers listed Brightpath Approved, QA Test Co Approved, PlacementHub Solutions Pending; alias4 Hiring Assessments showed 11 upload batches and QA Test Co Select / Shortlist rows; alias1 Unavailable (FCFS) on Westbridge listed Internships (1) Arjun Shah confirmed by QA Test Co, Alumni Jobs (1) Karthik Iyer, Placement (1) Arjun Shah; alias1 Assessment Uploads listed the Brightpath showcase CSVs; alias1 Hiring Results Dashboard Drive tab showed Meera Select; alias2 internships listed 17 roles and stayed unlocked. QA Test Co was not signed in.
+
+Vercel check 2026-12-26 after the campus/alumni FCFS correction: plus4 signed in with the owner Downloads password file; profile showed Karthik Iyer and Batch 2024; internships locked to Data Analyst Intern with Not processed (16); drives showed Placement Complete; alumni jobs redirected a campus student away. plus4 apply to Backend Intern returned 403 placement lock. alias2 internships listed 17 roles with Apply and no FCFS lock; drives listed 20 with Apply now. alias2 apply to an alumni job returned 403. alias3 apply to Backend Intern returned 403. alias1 Unavailable (FCFS) showed Internships (0), Alumni Jobs (0), Placement (0). alias1 internship applications listed Meera and Karthik on FCFS Competition Intern. Live Brightpath CSV upload accepted Arjun Shortlist on Backend Intern and Meera Shortlist on Alumni Full Stack Engineer; those probe uploads were deleted afterwards. QA Test Co was not signed in, so a live competing Select was not uploaded.
+
+Vercel check 2026-12-26 after the plus4 Batch correction: profile **Batch** is the joining year. plus4 `joining_academic_year` was leftover `2024` while `batch_year` was 2022, `graduation_year` 2026, and education ran 2022–2026. Shared database now stores joining year 2022. plus4 profile showed Batch 2022 and Graduation year 2026. alias2 profile already showed Batch 2022 and Graduation year 2026. alias1 Unavailable (FCFS) stayed Internships (0), Alumni Jobs (0), Placement (0) because Brightpath still holds every valid Westbridge Select. Cross-employer Unavailable is demonstrated from QA Test Co: Internships Karthik, Placement Meera and Karthik, Alumni Jobs Arjun. QA Test Co was not signed in because the live password is not the alias password and was not changed.
+
+Local check 2026-12-26 after the PH-FN-23 fix: Brightpath Shortlist CSV for Arjun on Backend Intern returned 422, and Meera Shortlist on Alumni Full Stack Engineer returned 422. Probe review sessions were deleted afterwards. After Vercel deploy `dpl_8iFXKnTrtM1hEDjtjkMfvhNTfcU6` the same two probes returned 422 with the campus/alumni messages, and the review sessions were deleted. Read-only Hidden opportunities smoke after that deploy: alias2 internships and drives Hidden opportunities (1); plus4 projects Hidden opportunities (1) with Alumni Directory Project still visible; alias3 alumni jobs Hidden opportunities (1). Applied internship and alumni-job rows had no Not interested.
 - InternSafar has its own rule (alias accounts saved and restored, dated plus-addresses deleted after the case): `internship-portal/docs/ai-context/domains/testing.md`.
 
 ## Certifications Entry smoke (2026-12-24)
@@ -95,5 +125,9 @@ Font inherit check (2026-12-24): local first, then Vercel after `dpl_BUYtVrfjPEb
 
 QA sign-in helper (2026-12-24): `qa/answerLoginCaptcha.js` `loginThroughUi` waits until `/login?email=` has finished its client replace and the captcha question is visible before typing. The earlier font probe also opened `/login` and then immediately opened `/login?email=`. A 2026-12-24 05:32 UTC Session Diagnostics report titled `Unhandled promise rejection` did not store the rejection reason. Replay of that font/login flow on local and Vercel captured no unhandled rejection.
 
+Not interested (2026-12-26): Jest suites for exclusion rules, write API, listing isolation, drive isolation, dashboard fill-after-hide, cleanup, export, and browse page controls. Targeted Jest after the final review: 32 passing. Migration 127 applied to the shared database. Isolated synthetic campus hide/Undo/Restore, persistence, student isolation, application and draft 409, Home fill-after-hide, and 375 px checks passed; QA rows were deleted afterwards. First Vercel deploy `dpl_3fSeemNz6T4GCV6wYV7Txh7U1QXw`. Later the same day redeploy `dpl_8iFXKnTrtM1hEDjtjkMfvhNTfcU6`. Production smoke after the later deploy was read-only on alias2 internships and drives, plus4 projects, and alias3 alumni jobs: Hidden opportunities present, applied rows had no Not interested. Core accounts were not used. Owner manual Vercel check the same day: Browse Internships Hidden opportunities (1) showed Content Intern with Restore; unused ECE Only Intern and Analytics Intern showed Not interested; Applied / Shortlisted internship rows did not. Recorded as Pass on delta TC-NI-001 to 003 with Executed At 2026-12-26. TC-NI-004 to 011 were not evidenced in those screenshots and stay Not Run.
+
 Job Search Preferences (2026-12-24): Jest suites `studentJobPreferences.test.js`, `studentPreferenceSuggestions.test.js`, student profile `partialSave.test.js`, and the two preference-suggestion route tests. Full Jest before this deploy: 2644 passing, 18 skipped. Targeted Jest after migration 126: 70 passing. Migration 126 applied to the shared database. Vercel deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`. Live unauthenticated checks: login 200, `/register/complete` incomplete-link page, preference-suggestions 401, certifications 401, onboarding API 503. Signed-in preference save was not run: `QA_STUDENT_EMAIL` is unset and core accounts were not used.
+
+Extended job preferences (2026-12-26, local): targeted Jest 127 passing across job-type helpers, salary labels, partial save, travel compatibility, save sections, CSV headers, employer student-profile and data export. Full Jest: 2732 passing, 18 skipped, 1 suite skipped. Migration 128/129 combinations used mocked `hasColumn` fixtures because no isolated Postgres was available. Migrations 128 and 129 were applied to the shared database later the same day. After a `next dev` restart, alias2 PUT of job types and travel Yes returned 200; Preferences Save section showed Profile saved; values were restored. Local browser checks used alias2–alias5 and alias1. alias2 Preferences showed `₹6–9 LPA`, four job types and an in-flow picker at 1280 and 390 px. A non-empty job-type save returned the unavailable message before 129. alias4 edit showed the repaired picker and salary inputs. alias5 saw job types, no salary, and PATCH 403. alias1 Meera modal showed Preferred job type No preference and Expected CTC `₹6–9 LPA`; JSON omitted travel. alias2 internship browse was gated because `branch` is currently null; that gap is recorded separately. A Contact save during checks cleared alias2 Verified; the badge was restored. Preferences, salary and verification matched the pre-check snapshot afterwards.
 

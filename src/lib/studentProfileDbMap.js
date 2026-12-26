@@ -6,7 +6,9 @@ import { resolveEffectiveStudentBatchYear, resolveStudentBatch } from '@/lib/stu
 import { genderFormValue, normalizeGender } from '@/lib/studentGender';
 import {
   dbListOrNull,
+  normalizeJobTypes,
   normalizeWorkModes,
+  normalizeWillingToTravel,
   storedPreferenceList,
   uniquePreferenceList,
   parsePreferenceList,
@@ -199,6 +201,7 @@ export function profileFromDb({ sp, skills, projects, accountEmail, userPhone, a
   const preferredLocations = storedPreferenceList(sp.preferred_locations);
   const preferredJobTitles = storedPreferenceList(sp.preferred_job_titles);
   const preferredWorkModes = normalizeWorkModes(sp.preferred_work_modes);
+  const preferredJobTypes = normalizeJobTypes(sp.preferred_job_types);
 
   const rawExpectedMin = sp.expected_salary_min != null ? Number(sp.expected_salary_min) : null;
   const rawExpectedMax = sp.expected_salary_max != null ? Number(sp.expected_salary_max) : null;
@@ -282,7 +285,9 @@ export function profileFromDb({ sp, skills, projects, accountEmail, userPhone, a
         : [],
     preferredJobTitles,
     preferredWorkModes,
+    preferredJobTypes,
     willingToRelocate: sp.willing_to_relocate !== false,
+    willingToTravel: normalizeWillingToTravel(sp.willing_to_travel),
     profileLinks,
     avatarUrl: avatarUrl || '',
     avatarDataUrl: '',
@@ -383,6 +388,7 @@ export function payloadToDbParts(body) {
   const pref = uniquePreferenceList(parsePreferenceList(body.preferredLocations));
   const titles = uniquePreferenceList(parsePreferenceList(body.preferredJobTitles));
   const modes = normalizeWorkModes(body.preferredWorkModes);
+  const jobTypes = normalizeJobTypes(body.preferredJobTypes);
 
   // The profile API shows a missing salary as 0; 0 (or blank) is stored as "not set", never as 0.
   const salaryOrNull = (v) => {
@@ -423,7 +429,9 @@ export function payloadToDbParts(body) {
     preferred_locations: dbListOrNull(pref),
     preferred_job_titles: dbListOrNull(titles),
     preferred_work_modes: dbListOrNull(modes),
+    preferred_job_types: dbListOrNull(jobTypes),
     willing_to_relocate: Boolean(body.willingToRelocate),
+    willing_to_travel: normalizeWillingToTravel(body.willingToTravel),
     aux_profile: {
       phones: aux.phones,
       emails: aux.emails,

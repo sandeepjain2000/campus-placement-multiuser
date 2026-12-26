@@ -22,7 +22,9 @@ export const STUDENT_PROFILE_SAVE_KEYS = Object.freeze([
   'preferredLocations',
   'preferredJobTitles',
   'preferredWorkModes',
+  'preferredJobTypes',
   'willingToRelocate',
+  'willingToTravel',
   'profileLinks',
   'phones',
   'emails',
@@ -56,7 +58,7 @@ export const STUDENT_PROFILE_SECTION_KEYS = Object.freeze({
   internships: Object.freeze(['internships', 'workExperience']),
   otherWork: Object.freeze(['otherWork']),
   activities: Object.freeze(['responsibilities', 'accomplishments', 'volunteering', 'extracurriculars']),
-  preferences: Object.freeze(['expectedSalaryMin', 'expectedSalaryMax', 'preferredLocations', 'preferredJobTitles', 'preferredWorkModes', 'willingToRelocate']),
+  preferences: Object.freeze(['expectedSalaryMin', 'expectedSalaryMax', 'preferredLocations', 'preferredJobTitles', 'preferredWorkModes', 'preferredJobTypes', 'willingToRelocate', 'willingToTravel']),
   links: Object.freeze(['profileLinks']),
   about: Object.freeze(['bio']),
 });

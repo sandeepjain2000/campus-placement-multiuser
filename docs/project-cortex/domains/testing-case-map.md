@@ -2,7 +2,7 @@
 
 Generated 2026-12-23 from `qa/data/placementhub_test_cases.json` and `qa/data/placementhub_test_results.json`. Status is what those files hold now. Runners and commands: `domains/testing.md`.
 
-The main suite JSON holds **271** cases. Delta sheets 06–09 are separate (`qa/data/placementhub_delta_cases.json`). `docs/test-cases/README.md` describes the main workbook as 313 cases; this map follows the JSON.
+The main suite JSON holds **271** cases. Delta sheets 06–10 are separate (`qa/data/placementhub_delta_cases.json` still lists only the original `TC-D*` rows). `docs/test-cases/README.md` describes the main workbook as 313 cases; this map follows the JSON.
 
 Since 2026-12-23, `qa/runners/manualOnlyGuard.mjs` turns a **Pass** whose only evidence is a page load into **Not Run** (PH-QA-02).
 

@@ -18,7 +18,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { formatDate, formatStatus } from '@/lib/utils';
-import { formatPreferenceList, workModeLabels } from '@/lib/studentJobPreferences';
+import { formatExpectedSalaryPreference, formatPreferenceList, jobTypeLabels, workModeLabels } from '@/lib/studentJobPreferences';
 import { getDegreeTimelineWarning } from '@/lib/degreeTimeline';
 import CvViewDownloadButtons from '@/components/student/CvViewDownloadButtons';
 import StudentListAvatar from '@/components/student/StudentListAvatar';
@@ -76,13 +76,6 @@ function formatPlacementStatus(status) {
   const s = String(status || '').trim();
   if (!s) return '';
   return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function formatSalaryRange(min, max) {
-  const lo = min != null && min !== '' && Number(min) > 0 ? `₹${Number(min).toLocaleString('en-IN')}` : '';
-  const hi = max != null && max !== '' && Number(max) > 0 ? `₹${Number(max).toLocaleString('en-IN')}` : '';
-  if (!lo && !hi) return '';
-  return `${lo || '—'} – ${hi || '—'}`;
 }
 
 function jobTypeLabel(t) {
@@ -434,7 +427,7 @@ export default function EmployerStudentProfileModal({
                 <InfoBlock label="Placement" value={formatPlacementStatus(student.placementStatus)} />
                 <InfoBlock
                   label="Expected CTC"
-                  value={formatSalaryRange(
+                  value={formatExpectedSalaryPreference(
                     profile.expectedSalaryMin ?? student.expectedSalaryMin,
                     profile.expectedSalaryMax ?? student.expectedSalaryMax,
                   )}
@@ -450,6 +443,7 @@ export default function EmployerStudentProfileModal({
                   <InfoBlock label="Phone" value={phones[0]?.value || student.phone} />
                   <InfoBlock label="Roll number" value={student.rollNumber} mono />
                   <InfoBlock label="Preferred job titles" value={formatPreferenceList(profile.preferredJobTitles) || '—'} />
+                  <InfoBlock label="Preferred job type" value={jobTypeLabels(profile.preferredJobTypes).join(', ') || 'No preference'} />
                   <InfoBlock label="Preferred locations" value={formatPreferenceList(profile.preferredLocations) || '—'} />
                   <InfoBlock label="Preferred work mode" value={workModeLabels(profile.preferredWorkModes).join(', ') || 'No preference'} />
                 </InfoGrid>

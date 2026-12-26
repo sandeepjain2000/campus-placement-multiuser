@@ -13,7 +13,7 @@ Connection strings live in env files only. Never copy them into docs or code.
 |---|---|
 | `schema.sql` | Base schema (users, tenants, student/employer profiles, employer approvals, job postings + per-campus visibility, drives, applications, program applications, offers, notifications, student CVs, taxonomy, platform error logs, mail delivery logs, …). **Not the full current schema**: many tables exist only in migrations (assessments, platform settings, marketplace, menu highlights, project attachments, academic years, help chunks, feature ideas, data exports, login support, CV reviews, application drafts) |
 | `seed.sql` | Base demo data (the 20 core demo accounts and their colleges/employers) |
-| `migrations/` | Numbered changes `002`–`124`. See [`migrations/README.md`](migrations/README.md) |
+| `migrations/` | Numbered changes `002`–`129`. See [`migrations/README.md`](migrations/README.md). 128 (`willing_to_travel`) and 129 (`preferred_job_types`) applied on the shared database 2026-12-26 |
 | `seeds/` | Optional demo / scenario data. See [`seeds/README.md`](seeds/README.md) |
 | `scripts/` | One-off SQL: `clear_all_placement_data.sql` (destructive, wipes placement data), `diagnose_offers_multiple_latest.sql` (read-only check for more than one `is_latest` offer) |
 | `patch-demo-employer-approvals.sql` | Small one-off patch for demo employer tie-ups |

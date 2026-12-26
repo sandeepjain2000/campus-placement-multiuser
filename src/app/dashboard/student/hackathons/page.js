@@ -22,6 +22,10 @@ import {
 } from '@/lib/getApplyBlockReason';
 import { buildStudentApplyContext, programOpportunityFromRow } from '@/lib/studentApplyContext';
 import { useProgramApplicationWithCv } from '@/components/student/StudentCvApply';
+import StudentNotInterestedButton from '@/components/student/StudentNotInterestedButton';
+import StudentNotInterestedUndoBar from '@/components/student/StudentNotInterestedUndoBar';
+import StudentHiddenOpportunitiesToggle from '@/components/student/StudentHiddenOpportunitiesToggle';
+import { useHiddenOpportunities } from '@/hooks/useHiddenOpportunities';
 
 function formatFileSize(bytes) {
   if (!bytes) return '';
@@ -78,7 +82,17 @@ export default function StudentHackathonsPage() {
     dedupingInterval: 0,
   });
 
-  const items = useMemo(() => data?.items ?? [], [data]);
+  const visibleItems = useMemo(() => data?.items ?? [], [data]);
+  const hiddenItems = useMemo(() => data?.notInterestedItems ?? [], [data]);
+  const hidden = useHiddenOpportunities({
+    kind: 'hackathon',
+    visibleItems,
+    hiddenItems,
+    available: data?.notInterestedAvailable === true,
+    mutate,
+    addToast,
+  });
+  const items = hidden.activeItems;
   const totalCount = items.length;
   const placementLocked = data?.placementLocked === true;
   const applyBlockedReason = data?.applyBlockedReason || '';
@@ -165,16 +179,31 @@ export default function StudentHackathonsPage() {
               applyBlockedReason={applyBlockedReason}
             />
 
+            {canBrowseListings ? (
+              <>
+                <StudentNotInterestedUndoBar pending={hidden.pending} busy={Boolean(hidden.busyId)} onUndo={hidden.undo} />
+                <StudentHiddenOpportunitiesToggle
+                  available={hidden.available}
+                  showHidden={hidden.showHidden}
+                  hiddenCount={hidden.hiddenCount}
+                  onToggle={hidden.setShowHidden}
+                />
+              </>
+            ) : null}
+
             {canBrowseListings && totalCount === 0 ? (
               <Card className="gap-0 py-10">
                 <CardContent className="flex flex-col items-center px-6 text-center">
                   <div className="bg-primary/10 text-primary mb-4 flex size-16 items-center justify-center rounded-full">
                     <Trophy className="size-7" />
                   </div>
-                  <CardTitle className="mb-1 text-lg">No hackathons available</CardTitle>
+                  <CardTitle className="mb-1 text-lg">
+                    {hidden.showHidden ? 'No hidden opportunities' : 'No hackathons available'}
+                  </CardTitle>
                   <CardDescription className="max-w-md text-sm">
-                    No published hackathons for your campus yet. Employers post these from Projects (hackathon type) and
-                    select your college.
+                    {hidden.showHidden
+                      ? 'No opportunities marked Not interested.'
+                      : 'No published hackathons for your campus yet. Employers post these from Projects (hackathon type) and select your college.'}
                   </CardDescription>
                 </CardContent>
               </Card>
@@ -273,12 +302,20 @@ export default function StudentHackathonsPage() {
                     audience="student"
                   />
                 ) : null}
-                <div className="flex justify-end border-t pt-3">
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+                  <StudentNotInterestedButton
+                    row={row}
+                    hidden={hidden.showHidden}
+                    available={hidden.available}
+                    busy={hidden.busyId === row.id}
+                    onHide={hidden.hide}
+                    onRestore={hidden.restore}
+                  />
                   {row.hasApplied && !row.canReapply ? (
                     <StatusBadge status={row.applicationStatus || 'applied'} showDot>
                       {row.outcomeLabel || formatStatus(row.applicationStatus) || 'Applied'}
                     </StatusBadge>
-                  ) : (
+                  ) : hidden.showHidden ? null : (
                     <StudentApplyEligibilityControls
                       opportunity={programOpportunityFromRow(row)}
                       student={currentStudent}

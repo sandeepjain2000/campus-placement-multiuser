@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { formatStatus } from '@/lib/utils';
-import { formatPreferenceList, workModeLabels } from '@/lib/studentJobPreferences';
+import { formatPreferenceList, jobTypeLabels, travelLabel, workModeLabels } from '@/lib/studentJobPreferences';
 import CollegeStudentCvsPanel from '@/components/college/CollegeStudentCvsPanel';
 import CollegeStudentCertificationsPanel from '@/components/college/CollegeStudentCertificationsPanel';
 import CvViewDownloadButtons from '@/components/student/CvViewDownloadButtons';
@@ -332,9 +332,11 @@ export default function StudentProfileView({ student, onVerify, readOnly = false
               <InfoItem label="Gender" value={student.gender} />
               <InfoItem label="Category" value={student.diversityCategory} />
               <InfoItem label="Preferred job titles" value={formatPreferenceList(student.preferredJobTitles)} />
+              <InfoItem label="Preferred job type" value={jobTypeLabels(student.preferredJobTypes).join(', ') || 'No preference'} />
               <InfoItem label="Preferred Locations" value={formatPreferenceList(student.preferredLocations)} />
               <InfoItem label="Preferred work mode" value={workModeLabels(student.preferredWorkModes).join(', ') || 'No preference'} />
               <InfoItem label="Relocation" value={student.willingToRelocate ? 'Open to relocate' : 'Not open to relocate'} />
+              <InfoItem label="Travel" value={travelLabel(student.willingToTravel)} />
             </div>
             {student.bio && <p className="student-bio">{student.bio}</p>}
             <div className="student-link-row">

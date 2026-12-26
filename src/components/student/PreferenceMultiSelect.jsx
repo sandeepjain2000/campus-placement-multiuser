@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { filterSuggestions, PREFERENCE_LIST_CAP } from '@/lib/studentJobPreferences';
 
 export default function PreferenceMultiSelect({
@@ -54,30 +56,35 @@ export default function PreferenceMultiSelect({
   };
 
   return (
-    <div ref={rootRef} className="relative">
-      <div className="mb-2 flex flex-wrap gap-1.5">
+    <div ref={rootRef} className="flex w-full flex-col gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {selected.map((item) => (
-          <span key={item} className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-0.5 text-sm">
+          <StatusBadge key={item} tone="blue" className="gap-1 pr-0.5">
             {item}
             {!disabled && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 aria-label={`Remove ${item}`}
                 onClick={() => onChange(selected.filter((value) => value !== item))}
               >
-                <X size={12} />
-              </button>
+                <X />
+              </Button>
             )}
-          </span>
+          </StatusBadge>
         ))}
       </div>
       {!disabled && (
         <>
           <Input
             id={id}
+            role="combobox"
             aria-label={label}
+            aria-autocomplete="list"
             aria-controls={listId}
             aria-expanded={open}
+            aria-activedescendant={open && options[activeIndex] ? `${listId}-${activeIndex}` : undefined}
             value={query}
             placeholder={overCap ? `Remove one to add another (max ${PREFERENCE_LIST_CAP})` : placeholder}
             disabled={overCap}
@@ -94,6 +101,7 @@ export default function PreferenceMultiSelect({
                 setActiveIndex((i) => Math.min(i + 1, Math.max(options.length - 1, 0)));
               } else if (event.key === 'ArrowUp') {
                 event.preventDefault();
+                setOpen(true);
                 setActiveIndex((i) => Math.max(i - 1, 0));
               } else if (event.key === 'Enter') {
                 event.preventDefault();
@@ -108,27 +116,30 @@ export default function PreferenceMultiSelect({
             <ul
               id={listId}
               role="listbox"
-              className="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-md border bg-background shadow-md"
+              aria-label={`${label} suggestions`}
+              className="border-input bg-background max-h-48 w-full overflow-auto rounded-md border shadow-xs"
             >
               {options.map((item, index) => (
-                <li key={item}>
-                  <button
+                <li key={item} role="presentation">
+                  <Button
+                    id={`${listId}-${index}`}
                     type="button"
                     role="option"
+                    variant="ghost"
                     aria-selected={index === activeIndex}
-                    className={`block w-full px-3 py-1.5 text-left text-sm ${index === activeIndex ? 'bg-muted' : ''}`}
+                    className={`h-auto w-full justify-start rounded-none px-3 py-1.5 text-left text-sm font-normal ${index === activeIndex ? 'bg-muted' : ''}`}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => addValue(item)}
                   >
                     {item}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
         </>
       )}
-      <p className="text-muted-foreground mt-1 text-xs">
+      <p className="text-muted-foreground m-0 text-xs">
         {selected.length} of {PREFERENCE_LIST_CAP}
         {selected.length > PREFERENCE_LIST_CAP ? ' — remove items to get back to the limit' : ''}
       </p>

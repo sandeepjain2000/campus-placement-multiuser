@@ -9,6 +9,7 @@ import EntityLogo from '@/components/EntityLogo';
 import CompanyNameLink from '@/components/CompanyNameLink';
 import PostingEligibilitySection from '@/components/student/PostingEligibilitySection';
 import StudentApplyEligibilityControls from '@/components/student/StudentApplyEligibilityControls';
+import StudentNotInterestedButton from '@/components/student/StudentNotInterestedButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -54,6 +55,11 @@ export default function StudentOpportunityDetailModal({
   applyOptions = {},
   canApply = true,
   applyBlockedReason = '',
+  notInterestedAvailable = false,
+  hiddenView = false,
+  notInterestedBusy = false,
+  onNotInterested,
+  onRestore,
 }) {
   if (!row) return null;
 
@@ -148,16 +154,37 @@ export default function StudentOpportunityDetailModal({
         </div>
 
         <DialogFooter className="flex-col items-stretch gap-3 sm:flex-col">
-          {!row.hasApplied || row.canReapply ? (
+          {hiddenView ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <StudentNotInterestedButton
+                row={row}
+                hidden
+                available={notInterestedAvailable}
+                busy={notInterestedBusy}
+                onRestore={onRestore}
+              />
+              <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+                Close
+              </Button>
+            </div>
+          ) : !row.hasApplied || row.canReapply ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {onDownload ? (
                     <Button type="button" variant="secondary" size="sm" onClick={onDownload}>
                       <Download data-icon="inline-start" />
                       Download job
                     </Button>
                   ) : null}
+                  <StudentNotInterestedButton
+                    row={row}
+                    hidden={hiddenView}
+                    available={notInterestedAvailable}
+                    busy={notInterestedBusy}
+                    onHide={onNotInterested}
+                    onRestore={onRestore}
+                  />
                 </div>
                 <Button type="button" variant="secondary" size="sm" onClick={onClose}>
                   Close

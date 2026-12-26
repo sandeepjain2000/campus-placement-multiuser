@@ -17,7 +17,7 @@ AWS setup and every push since, and Vercel deploy rules.
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel working-tree deploy 2026-12-24 after migration 126 (`dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`), including Job Search Preferences, Certifications Entry, and college onboarding with the token unset. GitHub `main` has the same working tree (product commit `86467ff`).
+Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel working-tree deploy 2026-12-26 (`dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB`), including willingness to travel code. Migration 128 is not applied. GitHub `main` is still the 2026-12-24 product commit `86467ff`.
 
 ## UI-only AWS release (2026-12-23) — executed on AWS only
 
@@ -27,7 +27,7 @@ Pack: `aws deploy\push-2026-12-23-ph-ui\placementhub-20261223-ui.tar.gz` (sha256
 - `src/app/dashboard/admin/feedback/page.js` — Title and From cells wrap so long feedback text stays in its column.
 - `src/app/component-styles.css` — `.feature-ideas-body` is a full-width column so the idea title is not clipped.
 
-App swap only. No SQL. InternSafar was not restarted. Rollback folder `~/placementhub-old-20261223-1200`. The same three UI edits are also in the local working tree. Later local work (clarifications fallback, college reports) was not shipped to AWS. Certifications Entry went to Vercel on 2026-12-24 after migration 125 on the shared database. AWS still needs 125 with its code pack. A normal app rollback leaves `student_certifications` in place. Migration 126 was applied to the shared database on 2026-12-24 and Job Search Preferences went to Vercel the same day. AWS still needs 126 with its code pack. A normal app rollback leaves the 126 columns.
+App swap only. No SQL. InternSafar was not restarted. Rollback folder `~/placementhub-old-20261223-1200`. The same three UI edits are also in the local working tree. Later local work (clarifications fallback, college reports) was not shipped to AWS. Certifications Entry went to Vercel on 2026-12-24 after migration 125 on the shared database. AWS still needs 125 with its code pack. A normal app rollback leaves `student_certifications` in place. Migration 126 was applied to the shared database on 2026-12-24 and Job Search Preferences went to Vercel the same day. AWS still needs 126 with its code pack. A normal app rollback leaves the 126 columns. Not interested went to Vercel on 2026-12-26 after migration 127 on the shared database (`dpl_3fSeemNz6T4GCV6wYV7Txh7U1QXw`). Later the same day the working tree, including PH-FN-23, was redeployed as `dpl_8iFXKnTrtM1hEDjtjkMfvhNTfcU6`. AWS still needs 127 with its code pack. A normal app rollback leaves `student_opportunity_exclusions`.
 
 ## College onboarding pack (2026-12-24) — prepared, not deployed
 
@@ -226,6 +226,42 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 - **AWS rollback:** `~/placementhub-old-20261208-1050` (newest backup). Removed the two older backups `~/placementhub-old-20261203-1230` and `~/placementhub-old-20261204-1202` and the empty `~/placementhub-new` left by the 4 Dec push. Disk 64% → 56% (13 GB free). InternSafar not restarted (PID `206368`). New PH process logged only the SQLite startup warning.
 - **Unlock any time:** `pm2 restart placementhub` clears all throttle counts (sessions stay signed in).
 - **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
+
+## Shared database migrations 128 and 129 (2026-12-26)
+
+- **Rule:** do not deploy code that writes a new column until that column exists on the database the host uses. Travel code had already been on Vercel without 128; job-type saves on local returned 503 without 129.
+- **Schema:** applied `128_student_willing_to_travel.sql` then `129_student_preferred_job_types.sql` to the shared Supabase database with `node scripts/db_exec_sql_file.js`. Preview before apply: both columns absent; 127 table present; 14 profiles. After apply: `willing_to_travel` boolean nullable, no default; `preferred_job_types` `TEXT[]` nullable, no default; all 14 rows `NULL`. No blank-fill. AWS was not touched.
+- **Local check after apply:** restarted `next dev` so `hasColumn` was not cached as missing. alias2 PUT of job types Full-time / Internship / Contract and travel Yes returned 200 and GET persisted both. Preferences UI Save section showed Profile saved and Full-time, with no 503 and no unhandled-rejection toast. alias2 job types were restored to empty afterwards. Verified stayed false; Branch stayed null.
+- **AWS:** still needs 128 and 129 with the matching code pack. A normal app rollback leaves both columns.
+
+## Extended job preferences (2026-12-26) — local code; 129 applied on shared database
+
+- **Schema:** `129_student_preferred_job_types.sql` applied 2026-12-26. See the 128/129 section above.
+- **Missing 129 (other hosts):** GET maps job types to `[]`; a non-empty save returns 503 and does not write other preference fields; omitted or empty job types still allow other profile saves.
+- **Migration fixtures:** both 128 and 129 absent; only 128; only 129; both present. Isolated Postgres was unavailable (`PH_ISOLATED_TEST_DATABASE_URL` unset, local 5432 closed), so the four combinations used mocked `hasColumn` fixtures.
+
+## Willingness to travel (2026-12-26) — Vercel code; 128 applied afterwards
+
+- **Schema:** `128_student_willing_to_travel.sql` applied 2026-12-26, after the earlier Vercel deploy that shipped the travel UI without the column.
+- **Deploy:** first `deploy.bat` attempt failed because the Vercel build worker was killed (`SIGKILL`). The retry succeeded: account `lawcarelegal20-6778`, production READY `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB`, aliased to `https://campus-placement-omega.vercel.app`. GitHub was not pushed. No `.vercel` folder left.
+- **`.env.local` after deploy:** same 25 names; `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL` still present.
+- **Smoke at that deploy:** `/` redirected to `/login`. alias2 GET profile returned travel `null` and relocate `true`. Preferences showed Willing to travel, Not specified, helper text and Willing to relocate. Internships loaded. No Yes/No save, apply, or mail.
+- **Missing 128 (while it was absent):** GET still works; Yes/No save returns 503; omitted or Not specified travel still allows other profile saves.
+
+## PH-FN-23 and Not interested redeploy (2026-12-26) — Vercel only
+
+- **Deploy:** `deploy.bat` (`deploy.ps1`), account `lawcarelegal20-6778`, production READY `dpl_8iFXKnTrtM1hEDjtjkMfvhNTfcU6`, aliased to `https://campus-placement-omega.vercel.app`. No new migration. GitHub was not pushed. No `.vercel` folder left.
+- **`.env.local` after deploy:** same 25 names; `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL` still present.
+- **Smoke:** `/` redirected to `/login`. Signed-out POST `/api/student/opportunity-exclusions` returned 401. alias2 internships and drives, plus4 projects, and alias3 alumni jobs showed Hidden opportunities (1). Applied internship and alumni-job rows had no Not interested. PH-FN-23 CSV probes returned 422 and the review sessions were deleted. No hide, apply, or mail on those accounts.
+- **AWS: not done.** Needs the code pack. PH-FN-23 has no schema change. Not interested still needs migration 127 on AWS.
+
+## Not interested (2026-12-26) — shared database + Vercel only
+
+- **Schema:** migration `127_student_opportunity_exclusions.sql` applied to the shared Supabase database with `node scripts/db_exec_sql_file.js`. Preview before apply: table missing. After apply: table, kind/target checks, unique student+drive and student+job, and student index present. Re-run was safe. Row count 0 after isolated QA cleanup. AWS was not touched.
+- **Deploy:** first `deploy.bat` attempt failed because the Vercel build worker was killed (`SIGKILL`). The retry succeeded: account `lawcarelegal20-6778`, production READY `dpl_3fSeemNz6T4GCV6wYV7Txh7U1QXw`, aliased to `https://campus-placement-omega.vercel.app`. The production build includes `/api/student/opportunity-exclusions`. GitHub was not pushed. No `.vercel` folder left.
+- **`.env.local` after deploy:** same 25 names; `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL` still present.
+- **Smoke:** `/` redirected to `/login`. Signed-out POST `/api/student/opportunity-exclusions` returned 401. alias2 internships and alias3 alumni jobs loaded with Hidden opportunities; applied rows had no Not interested. No hide, apply, or mail on those accounts.
+- **AWS: not done.** Needs the code pack and migration 127. A normal app rollback must leave `student_opportunity_exclusions` in place.
 
 ## Certifications Entry (2026-12-24) — shared database + Vercel only
 

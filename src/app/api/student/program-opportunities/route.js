@@ -32,6 +32,12 @@ import {
   setStudentOpportunityListCache,
 } from '@/lib/jobPostingPublishState';
 import {
+  loadStudentApplicationRecordIds,
+  loadStudentExclusionState,
+  markApplicationRecords,
+  splitExcludedRows,
+} from '@/lib/studentOpportunityExclusions';
+import {
   ALUMNI_JOB_TYPES,
   alumniJobsForbiddenResponse,
   campusProgramsForbiddenForAlumniResponse,
@@ -391,6 +397,27 @@ async function __platform_GET(request) {
     }
 
     const internshipLocked = kind === 'internship' && internshipLock.locked;
+    const exclusionState = studentProfileId
+      ? await loadStudentExclusionState(studentProfileId)
+      : { available: false, jobIds: new Set(), draftJobIds: new Set() };
+    const applicationRecords = exclusionState.available && studentProfileId
+      ? await loadStudentApplicationRecordIds(studentProfileId)
+      : { jobIds: new Set() };
+    items = markApplicationRecords(items, applicationRecords.jobIds);
+    const appliedIds = new Set([
+      ...ownRows.filter((row) => row?.application_id).map((row) => String(row.id)),
+      ...items.filter((row) => row.hasApplied || row.applicationStatus || row.hasApplicationRecord).map((row) => String(row.id)),
+      ...applicationRecords.jobIds,
+    ]);
+    const split = exclusionState.available
+      ? splitExcludedRows(items, {
+          excludedIds: exclusionState.jobIds,
+          appliedIds,
+          draftIds: exclusionState.draftJobIds,
+        })
+      : { visible: items.map((row) => ({ ...row, hasDraft: false })), hidden: [] };
+    items = split.visible;
+    const notInterestedItems = split.hidden;
     const canApplyInternship = mergedApplyGate.canApply && !internshipLocked;
     let applyBlockedReason = mergedApplyGate.applyBlockedReason;
     if (internshipLocked && canApplyInternship === false) {
@@ -443,6 +470,8 @@ async function __platform_GET(request) {
             eligibilityGroupName: null,
           },
       items: browseGate.canBrowseListings ? items : [],
+      notInterestedItems: browseGate.canBrowseListings ? notInterestedItems : [],
+      notInterestedAvailable: Boolean(exclusionState.available),
     };
 
     return NextResponse.json(responsePayload);

@@ -23,7 +23,7 @@ describe('student data export', () => {
   it('includes CVs, documents and CV reviews', async () => {
     query.mockImplementation(async (sql) => {
       if (/FROM student_profiles sp\s+JOIN users/.test(sql)) {
-        return { rows: [{ id: 'p1', user_id: USER }] };
+        return { rows: [{ id: 'p1', user_id: USER, willing_to_travel: true, willing_to_relocate: false, preferred_job_types: ['contract'] }] };
       }
       if (/FROM student_cv_reviews/.test(sql)) {
         return { rows: [{ student_cv_id: 'cv1', summary: { ok: true }, local_findings: [] }] };
@@ -36,6 +36,9 @@ describe('student data export', () => {
       }
       if (/FROM student_certifications/.test(sql)) {
         return { rows: [{ id: 'c1', name: 'AWS Certified Cloud Practitioner', issuer: 'Amazon Web Services' }] };
+      }
+      if (/FROM student_opportunity_exclusions/.test(sql)) {
+        return { rows: [{ opportunity_kind: 'internship', drive_id: null, job_id: 'job-1' }] };
       }
       return { rows: [] };
     });
@@ -52,5 +55,11 @@ describe('student data export', () => {
     expect(payload.sections.certifications).toEqual([
       { id: 'c1', name: 'AWS Certified Cloud Practitioner', issuer: 'Amazon Web Services' },
     ]);
+    expect(payload.sections.opportunity_exclusions).toEqual([
+      { opportunity_kind: 'internship', drive_id: null, job_id: 'job-1' },
+    ]);
+    expect(payload.sections.student_profile.willing_to_travel).toBe(true);
+    expect(payload.sections.student_profile.willing_to_relocate).toBe(false);
+    expect(payload.sections.student_profile.preferred_job_types).toEqual(['contract']);
   });
 });

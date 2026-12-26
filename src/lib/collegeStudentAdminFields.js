@@ -10,7 +10,9 @@ import { defaultAdmissionBatchYear } from '@/lib/admissionBatchYear';
 import {
   uniquePreferenceList,
   parsePreferenceList,
+  validateJobTypes,
   validateWorkModes,
+  validateWillingToTravel,
 } from '@/lib/studentJobPreferences';
 import {
   validateStudentCgpa,
@@ -98,7 +100,9 @@ export function initialCollegeStudentForm() {
     preferred_locations: [],
     preferred_job_titles: [],
     preferred_work_modes: [],
+    preferred_job_types: [],
     willing_to_relocate: true,
+    willing_to_travel: null,
   };
 }
 
@@ -116,11 +120,18 @@ function parseOptionalInt(raw, label, { min = 0, max = 999, fieldId = 'student.p
   return { value: n };
 }
 
+function salaryBlankOrZero(raw) {
+  if (raw === '' || raw == null) return '';
+  const n = Number(raw);
+  return Number.isFinite(n) && n === 0 ? '' : raw;
+}
+
 function parseOptionalSalary(raw, label, fieldId = FIELD_IDS.STUDENT_SALARY_MIN) {
   const s = String(raw ?? '').trim();
   if (!s) return { value: null };
   const n = Number(s);
   if (Number.isNaN(n) || n < 0) return { error: val(fieldId, `${label} must be a positive number.`) };
+  if (n === 0) return { value: null };
   return { value: n };
 }
 
@@ -258,14 +269,20 @@ export function validateCollegeStudentForm(form, { isEdit = false, collegeShortC
     );
   }
 
-  const salMinErr = validateFieldOrError(FIELD_IDS.STUDENT_SALARY_MIN, form.expected_salary_min);
+  const salaryMin = salaryBlankOrZero(form.expected_salary_min);
+  const salaryMax = salaryBlankOrZero(form.expected_salary_max);
+  const salMinErr = validateFieldOrError(FIELD_IDS.STUDENT_SALARY_MIN, salaryMin);
   if (salMinErr) errors.expected_salary_min = salMinErr;
-  const salMaxErr = validateFieldOrError(FIELD_IDS.STUDENT_SALARY_MAX, form.expected_salary_max, {
-    salaryMin: form.expected_salary_min,
+  const salMaxErr = validateFieldOrError(FIELD_IDS.STUDENT_SALARY_MAX, salaryMax, {
+    salaryMin,
   });
   if (salMaxErr) errors.expected_salary_max = salMaxErr;
   const workModeErr = validateWorkModes(form.preferred_work_modes);
   if (!workModeErr.ok) errors.preferred_work_modes = workModeErr.error;
+  const jobTypeErr = validateJobTypes(form.preferred_job_types);
+  if (!jobTypeErr.ok) errors.preferred_job_types = jobTypeErr.error;
+  const travelErr = validateWillingToTravel(form.willing_to_travel);
+  if (!travelErr.ok) errors.willing_to_travel = travelErr.error;
 
   for (const [key, label, fieldId] of [
     ['linkedin_url', 'LinkedIn', 'student.linkedin'],
@@ -363,7 +380,11 @@ export function parseCollegeStudentAdminPayload(body, { isEdit = false, collegeS
       preferred_work_modes: validateWorkModes(form.preferred_work_modes).ok
         ? validateWorkModes(form.preferred_work_modes).value
         : [],
+      preferred_job_types: validateJobTypes(form.preferred_job_types).ok
+        ? validateJobTypes(form.preferred_job_types).value
+        : [],
       willing_to_relocate: Boolean(form.willing_to_relocate),
+      willing_to_travel: validateWillingToTravel(form.willing_to_travel).value,
     },
     user: {
       phone: form.phone?.trim() || null,

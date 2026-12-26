@@ -10,7 +10,7 @@ Student portal: profile, CVs, browse and apply, applications, Job Tracker, offer
 |------|------|
 | `src/app/dashboard/student/` | Student pages |
 | `src/app/dashboard/alumni/` | Alumni job surfaces |
-| `src/app/api/student/` | 47 handlers |
+| `src/app/api/student/` | 48 handlers |
 | `src/lib/getApplyBlockReason.js` | Server apply gate |
 | `src/lib/applicationOutcome.js`, `applicationOutcomeSync.js` | Student-facing outcomes |
 | `src/lib/studentAlumni.js`, `studentAlumniServer.js`, `alumniRoutes.js` | Alumni flag and routes |
@@ -58,6 +58,10 @@ flowchart TD
   AG -->|ok| OK[Application created]
 ```
 
+### Not interested
+
+On the shared database and Vercel 2026-12-26. Students and alumni can mark one visible drive or posting **Not interested** when they have no application and no saved draft for it. The row is stored in `student_opportunity_exclusions` (migration 127, **applied** on the shared database; **not applied** on AWS). Browse, search, counts and Home discovery skip an active exclusion for that student only. **Undo** and the **Hidden opportunities** filter restore it. A later application or draft keeps the record reachable and makes the old exclusion inactive. Hide checks the application row itself, including rejected, withdrawn and soft-deleted withdrawn rows. Apply eligibility is unchanged. Shared program listing cache never stores exclusions. If 127 is missing, listings stay as today and POST/DELETE `/api/student/opportunity-exclusions` return 503. Data export includes `opportunity_exclusions`. Reminders, calendar, Job Tracker and notifications are unchanged. Code: `src/lib/studentOpportunityExclusions.js`.
+
 ### Apply gate
 
 Server order in `getApplyBlockReason`: resume → CV verification (when required) → placement lock → internship lock → CGPA → backlogs → branch (with eligibility group) → batch → deadline → status.
@@ -83,7 +87,21 @@ College-controlled fields (roll number, department, CGPA, batch year, graduation
 
 ### Job search preferences (2026-12-24, Vercel + shared database)
 
-My Profile **Preferences** (alumni card title **Job Preferences**) stores expected salary, preferred job titles, preferred locations, preferred work modes, and willing to relocate. These values are saved and shown only. They do not change browse, search, ranking, visibility, eligibility, or apply.
+My Profile **Preferences** (alumni card title **Job Preferences**) stores expected salary, preferred job titles, preferred job types, preferred locations, preferred work modes, and willing to relocate. These values are saved and shown only. They do not change browse, search, ranking, visibility, eligibility, or apply.
+
+### Extended job preferences (2026-12-26, shared database; migration 129 applied)
+
+The same Preferences card keeps **Min** and **Max** expected salary. The read view uses `From ₹6 LPA` / `Up to ₹10 LPA` / `₹6–9 LPA` / `Not specified`. Blank and `0` are unspecified. A positive salary is never rounded to `₹0`. Max below min is refused on a save that sends either salary end; a Contact or other unrelated save still succeeds if stored salary is a legacy invalid pair.
+
+**Preferred job type** is Full-time, Part-time, Internship and Contract. Multiple selections are allowed. None selected means no preference. Stored keys are `full_time`, `part_time`, `internship`, `contract`. Display order is that list. Part-time is informational only and is not a posting type.
+
+Title and location pickers use AdminCN chips and an in-flow suggestion list so relocation and travel stay reachable. Keyboard select, custom `Add "…"`, remove, and the 10-item cap stay.
+
+An omitted `preferredJobTypes` key, a Contact save, and an older `preferencesBaseline` that does not include job types keep the stored list. Saving a non-empty list while migration 129 is missing returns 503 and does not write other preference fields.
+
+College admin can edit job types. Committee can view them. Employers who can already open the applicant profile see them. Migration 129 was applied to the shared database on 2026-12-26. Existing rows stayed `NULL`. AWS still needs 129 with its code pack.
+
+Relocation stays a Yes/No checkbox. Default remains Yes (`willing_to_relocate` default `true`; GET still treats anything other than `false` as Yes).
 
 - Titles and locations are arrays. Array values that contain commas, such as `Washington, D.C.`, stay one item. A legacy comma string on PUT is still split.
 - Caps: 10 titles, 10 locations, 80 characters per new or changed string. An unchanged stored list that is already over the cap can be re-saved. Removing items one at a time is allowed. Adding while still over the cap is refused. Stored values are never silently truncated.
@@ -91,6 +109,14 @@ My Profile **Preferences** (alumni card title **Job Preferences**) stores expect
 - Suggestions come from a starter list plus titles and locations on listings the student is allowed to see (`GET /api/student/profile/preference-suggestions`). The request runs only when Preferences editing starts. Starter titles include technical and non-technical roles such as Software Engineer, Finance Analyst, Human Resources Executive and Marketing Executive. `Remote` is not offered as a location.
 - GET returns preference arrays. Preferences save sends `preferencesBaseline`. A stale save returns 409. A save of another section re-reads the locked preference columns and does not rewrite them from an earlier copy.
 - Migration 126 adds `preferred_job_titles` and `preferred_work_modes`. It is **applied** to the shared database and on Vercel as of 2026-12-24. AWS does not have those columns yet.
+
+### Willingness to travel (2026-12-26, shared database; migration 128 applied)
+
+The same Preferences card also stores **Willing to travel** as Yes / No / Not specified. Helper text: `Business travel for work, not relocation or daily commuting.` The stored value is nullable `student_profiles.willing_to_travel`: `true` Yes, `false` No, `NULL` Not specified. There is no default and no backfill. GET maps a missing column or `NULL` to `null`. PUT must not use `Boolean()` or `!== false` on travel.
+
+An omitted `willingToTravel` key, a Contact or other unrelated save, and an older `preferencesBaseline` that does not include travel keep the stored travel value. An omitted baseline field is not treated as explicit Not specified. Saving Yes or No while migration 128 is missing returns 503 and does not write other preference fields. Saving Not specified or omitting travel still allows other profile saves.
+
+Travel is informational only. College admin can edit it; placement committee can view it; employers do not receive `willingToTravel` on `GET /api/employer/applications/student-profile`. Migration 128 was applied to the shared database on 2026-12-26. Existing rows stayed `NULL`. AWS still needs 128 with its code pack.
 
 ### Certifications (2026-12-24, Vercel + shared database)
 
@@ -102,7 +128,8 @@ Multi-CV list, upload, replace, archive. CV review lives on My CVs. The first ac
 
 ### Data export and deletion (2026-12-23)
 
-- `/api/user/data-export` includes `cvs`, `documents`, `cv_reviews` and `certifications`. Each CV and document includes a download link that expires after 7 days (`userDataExport/buildPayload.js`).
+- `/api/user/data-export` includes `cvs`, `documents`, `cv_reviews` and `certifications`. Each CV and document includes a download link that expires after 7 days (`userDataExport/buildPayload.js`). The student profile dump uses `sp.*`, so `willing_to_travel` will appear there after migration 128 and `preferred_job_types` after migration 129.
+- Westbridge showcase accounts for manual testing (2026-12-26 corrective layout): alias2 unrestricted campus student, `placementhubsupport+4` locked/placed campus student, alias3 alumni. alias6 was removed. After the second-employer pass, alias2 internships list 17 roles and stay unlocked. After the campus/alumni FCFS correction, plus4 signed in on Vercel with the owner Downloads password file; internships locked to Data Analyst Intern. Campus students cannot open Alumni Jobs. Profile **Batch** is joining year: after the 2026-12-26 correction plus4 shows Batch 2022 and Graduation year 2026. Guide: `work/2026-12-26-westbridge-showcase/README.md`.
 - Permanent deletion removes objects under `students/<user id>/` (`studentStorageCleanup.js`). Callers: data-entry student-profile delete (photo kept because the user remains), data-entry user delete, and `scripts/clear_all_placement_data.js`. Files orphaned before this change were not swept.
 
 ## Alumni (2026-12-23, PH-FN-08)

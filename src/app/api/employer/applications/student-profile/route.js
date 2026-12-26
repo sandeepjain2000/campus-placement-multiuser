@@ -128,7 +128,7 @@ async function __platform_GET(request) {
         viewUrl: `/api/employer/applications/documents/view?studentId=${encodeURIComponent(studentId)}&documentId=${encodeURIComponent(doc.id)}`,
       }));
 
-    const profile = profileFromDb({
+    const mappedProfile = profileFromDb({
       sp,
       skills: skillsRes.rows,
       projects: projectsRes.rows,
@@ -137,6 +137,8 @@ async function __platform_GET(request) {
       userPhone: sp.user_phone,
       avatarUrl: sp.avatar_url,
     });
+    const profile = { ...mappedProfile };
+    delete profile.willingToTravel;
 
     const resolvedResume = await resolveEmployerApplicationResume({ studentId, applicationId, sourceKind });
     const hasResume = Boolean(resolvedResume?.fileUrl);

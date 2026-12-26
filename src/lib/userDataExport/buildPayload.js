@@ -146,7 +146,7 @@ export async function buildUserDataExportPayload(sessionUser) {
     }
     const sid = student.id;
 
-    const [apps, programApps, cvs, documents, cvReviews, certifications] = await Promise.all([
+    const [apps, programApps, cvs, documents, cvReviews, certifications, exclusions] = await Promise.all([
       query(
         `SELECT a.id, a.status, a.notes, a.applied_at, a.drive_id, a.job_id, d.title AS drive_title
          FROM applications a
@@ -205,6 +205,14 @@ export async function buildUserDataExportPayload(sessionUser) {
          LIMIT 20`,
         [sid],
       ),
+      queryOptional(
+        `SELECT opportunity_kind, drive_id, job_id, created_at
+         FROM student_opportunity_exclusions
+         WHERE student_id = $1::uuid
+         ORDER BY created_at DESC
+         LIMIT 500`,
+        [sid],
+      ),
     ]);
 
     base.sections.student_profile = student;
@@ -218,6 +226,7 @@ export async function buildUserDataExportPayload(sessionUser) {
     );
     base.sections.cv_reviews = cvReviews.rows || [];
     base.sections.certifications = certifications.rows || [];
+    base.sections.opportunity_exclusions = exclusions.rows || [];
     return base;
   }
 

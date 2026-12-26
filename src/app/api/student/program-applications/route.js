@@ -37,6 +37,7 @@ import { createServerDebugTracer } from '@/lib/serverDebugTracer';
 import { notifyStudentApplicationSubmitted } from '@/lib/studentApplicationSubmittedNotify';
 import { resolveCvForApplication, assertStudentCvVerifiedForCampusApply } from '@/lib/studentCv';
 import { deleteDraftAfterSubmit } from '@/lib/studentApplicationDrafts';
+import { clearExclusionAfterSuccess } from '@/lib/studentOpportunityExclusions';
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -473,6 +474,7 @@ async function __platform_POST(req) {
 
     // Job Tracker: the submit succeeded, so drop any saved draft for this opening (never throws).
     await deleteDraftAfterSubmit({ studentId, jobId });
+    await clearExclusionAfterSuccess({ studentId, jobId });
 
     try {
       const firstName = String(session.user.name || '').trim().split(/\s+/)[0] || '';

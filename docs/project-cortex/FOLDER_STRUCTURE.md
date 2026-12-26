@@ -1,7 +1,7 @@
 # Placement Hub — folder structure map
 
 **App root:** `campus-placement-multiuser/`  
-**Inspected from live tree:** 2026-12-23  
+**Inspected from live tree:** 2026-12-26  
 **Omits:** `node_modules/`, `.next/`, `.git/`, `test-results/`, `playwright-report/`, `backups/`
 
 Use this to **locate** files. Then open the real path and that folder's `README.md`.
@@ -73,7 +73,7 @@ src/
 │   │   ├── college/             # domains/college.md
 │   │   ├── admin/               # domains/superadmin.md
 │   │   └── alerts/, feedback/, help/, my-exports/
-│   └── api/                     # 274 route.js handlers
+│   └── api/                     # 275 route.js handlers
 ├── components/
 ├── lib/
 ├── config/
@@ -92,13 +92,13 @@ src/
 | college | `overview`, `getting-started`, `students`, `applications`, `offers`, `employers`, `marketplace`, `sponsorships`, `startup-funding`, `drives`, `internships`, `internship-results`, `hiring-assessment`, `interviews`, `internship-feedback`, `internship-guides`, `internship-ppo`, `clarifications`, `discussions`, `communication-templates`, `message-templates`, `bulk-notifications`, `feature-ideas`, `calendar`, `events`, `guest-engagements`, `mentorship-requests`, `jobs`, `reports`, `audit-reports`, `enrollment-key`, `rules`, `academic-years`, `infrastructure`, `settings`, `assessments` (legacy), `offers-upload` (redirect) |
 | admin | `overview`, `getting-started`, `colleges`, `employers`, `students`, `placement-listings`, `marketplace`, `users`, `archived-students`, `email-templates`, `pending-registrations`, `feedback`, `error-logs`, `email-logs`, `audit-reports`, `menu-highlight`, `settings` |
 
-### `src/app/api/` groups (274 handlers, counted 2026-12-24)
+### `src/app/api/` groups (275 handlers, counted 2026-12-26)
 
 | Group | Handlers | Domain |
 |-------|----------|--------|
 | `college/` | 72 | `domains/college.md` |
 | `employer/` | 58 | `domains/employer.md` |
-| `student/` | 47 | `domains/student.md` |
+| `student/` | 48 | `domains/student.md` |
 | `admin/` | 31 | `domains/superadmin.md` |
 | `demo/` | 12 | Demo data only |
 | `auth/` | 9 | `domains/auth.md` |
@@ -127,7 +127,7 @@ Full map: `src/lib/README.md`.
 db/
 ├── schema.sql
 ├── seed.sql
-├── migrations/002_… … 124_…      # 062 retired no-op; 087 and 088 duplicated
+├── migrations/002_… … 129_…      # 062 retired no-op; 087 and 088 duplicated; 128 and 129 applied on shared DB 2026-12-26
 │   └── post-deploy/123_drop_cv_reviews_expires_at.sql
 ├── seeds/
 ├── scripts/

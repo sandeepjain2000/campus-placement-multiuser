@@ -16,4 +16,6 @@ Path constants live in `src/lib/alumniRoutes.js`. The middleware redirects:
 
 Alumni offers and interviews are limited to alumni jobs. See `docs/project-cortex/domains/student.md`.
 
+Alumni use the same My Profile **Job Preferences** card as campus students, including willingness to travel (shared database 2026-12-26; migration 128 applied) and preferred job types (shared database 2026-12-26; migration 129 applied).
+
 Alumni jobs are published by employers (`/dashboard/employer/alumni/jobs`) and need college approval for each campus (migrations 074–078). Lateral job types and salary label rules: `src/lib/studentAlumni.js`, `src/lib/alumniJobPosting.js`.

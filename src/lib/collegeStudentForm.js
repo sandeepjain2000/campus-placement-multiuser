@@ -1,6 +1,7 @@
 import { initialCollegeStudentForm } from '@/lib/collegeStudentAdminFields';
 import { resolveStudentBatch } from '@/lib/studentBatch';
 import { genderFormValue } from '@/lib/studentGender';
+import { normalizeJobTypes, normalizeWillingToTravel } from '@/lib/studentJobPreferences';
 
 /** Map API student row to add/edit form values. */
 export function collegeStudentToFormValues(student) {
@@ -77,6 +78,8 @@ export function collegeStudentToFormValues(student) {
     preferred_work_modes: Array.isArray(student.preferredWorkModes)
       ? [...student.preferredWorkModes]
       : [],
+    preferred_job_types: normalizeJobTypes(student.preferredJobTypes),
     willing_to_relocate: student.willingToRelocate !== false,
+    willing_to_travel: normalizeWillingToTravel(student.willingToTravel),
   };
 }

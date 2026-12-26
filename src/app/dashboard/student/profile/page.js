@@ -27,7 +27,12 @@ import { STUDENT_RESUME_ACCEPT_ATTR, validateStudentResumeFileAsync } from '@/li
 import { uploadStudentDocumentViaServer } from '@/lib/clientStudentDocumentUpload';
 import TagPicker from '@/components/TagPicker';
 import PreferenceMultiSelect from '@/components/student/PreferenceMultiSelect';
+import WillingToTravelField from '@/components/student/WillingToTravelField';
 import {
+  formatExpectedSalaryPreference,
+  jobTypeLabels,
+  JOB_TYPE_PREFERENCE_LABELS,
+  JOB_TYPE_PREFERENCE_VALUES,
   snapshotPreferences,
   storedPreferenceList,
   WORK_MODE_LABELS,
@@ -148,6 +153,7 @@ function withBlankUnsetSalary(p) {
     preferredLocations: storedPreferenceList(p.preferredLocations),
     preferredJobTitles: storedPreferenceList(p.preferredJobTitles),
     preferredWorkModes: Array.isArray(p.preferredWorkModes) ? p.preferredWorkModes : [],
+    preferredJobTypes: Array.isArray(p.preferredJobTypes) ? p.preferredJobTypes : [],
   };
 }
 
@@ -168,7 +174,9 @@ function profilePutBody(p) {
     preferredLocations: storedPreferenceList(p.preferredLocations),
     preferredJobTitles: storedPreferenceList(p.preferredJobTitles),
     preferredWorkModes: Array.isArray(p.preferredWorkModes) ? p.preferredWorkModes : [],
+    preferredJobTypes: Array.isArray(p.preferredJobTypes) ? p.preferredJobTypes : [],
     willingToRelocate: p.willingToRelocate,
+    willingToTravel: p.willingToTravel ?? null,
     profileLinks: p.profileLinks,
     phones: p.phones,
     emails: p.emails,
@@ -690,6 +698,7 @@ export default function StudentProfilePage() {
   const locList = storedPreferenceList(profile.preferredLocations);
   const titleList = storedPreferenceList(profile.preferredJobTitles);
   const workModeList = Array.isArray(profile.preferredWorkModes) ? profile.preferredWorkModes : [];
+  const jobTypeList = Array.isArray(profile.preferredJobTypes) ? profile.preferredJobTypes : [];
 
   const rawAvatarPhoto = profile.avatarUrl || profile.avatarDataUrl || session?.user?.avatar || '';
   const avatarLightboxSrc =
@@ -780,9 +789,7 @@ export default function StudentProfilePage() {
   const cgpaNum = profile.cgpa === '' || profile.cgpa == null ? NaN : Number(profile.cgpa);
   const degreeLabel = resolveStudentDegreeLabel(profile);
   const batchLabel = resolveStudentBatchLabel(profile);
-  const hasSalary =
-    (profile.expectedSalaryMin != null && Number(profile.expectedSalaryMin) > 0) ||
-    (profile.expectedSalaryMax != null && Number(profile.expectedSalaryMax) > 0);
+  const salaryLabel = formatExpectedSalaryPreference(profile.expectedSalaryMin, profile.expectedSalaryMax);
 
   if (profileLoading) {
     return <PageLoading message="Loading profile…" />;
@@ -1783,7 +1790,7 @@ export default function StudentProfilePage() {
 
         {activeTab === 'preferences' && (
         <Card>
-          <CardHeader><CardTitle>{isAlumni ? 'Job Preferences' : 'Placement Preferences'}</CardTitle><CardDescription>Job titles, locations, work mode, salary, and relocation preferences.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>{isAlumni ? 'Job Preferences' : 'Placement Preferences'}</CardTitle><CardDescription>Job titles, job type, locations, work mode, salary, relocation, and travel preferences.</CardDescription></CardHeader>
           <CardContent>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field className="sm:col-span-2">
@@ -1808,14 +1815,7 @@ export default function StudentProfilePage() {
                 </div>
               ) : (
                 <div className="text-sm font-medium">
-                  {hasSalary ? (
-                    <>
-                      ₹{(Number(profile.expectedSalaryMin) / 100000).toFixed(1)}L – ₹
-                      {(Number(profile.expectedSalaryMax) / 100000).toFixed(1)}L PA
-                    </>
-                  ) : (
-                    '—'
-                  )}
+                  {salaryLabel}
                 </div>
               )}
             </Field>
@@ -1835,6 +1835,36 @@ export default function StudentProfilePage() {
                   {titleList.length ? titleList.map((title) => (
                     <StatusBadge key={title} tone="blue">{title}</StatusBadge>
                   )) : '—'}
+                </div>
+              )}
+            </Field>
+            <Field className="sm:col-span-2">
+              <FieldLabel>Preferred job type</FieldLabel>
+              {editing ? (
+                <div className="flex flex-col gap-2">
+                  {JOB_TYPE_PREFERENCE_VALUES.map((jobType) => (
+                    <label key={jobType} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <Checkbox
+                        checked={jobTypeList.includes(jobType)}
+                        onCheckedChange={(checked) => {
+                          const next = checked
+                            ? [...jobTypeList, jobType]
+                            : jobTypeList.filter((item) => item !== jobType);
+                          persist({ ...profile, preferredJobTypes: next });
+                        }}
+                      />
+                      {JOB_TYPE_PREFERENCE_LABELS[jobType]}
+                    </label>
+                  ))}
+                  <p className="text-muted-foreground m-0 text-xs">Leave all unselected if you have no preference.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                  {jobTypeLabels(jobTypeList).length
+                    ? jobTypeLabels(jobTypeList).map((label) => (
+                      <StatusBadge key={label} tone="blue">{label}</StatusBadge>
+                    ))
+                    : 'No preference'}
                 </div>
               )}
             </Field>
@@ -1903,6 +1933,11 @@ export default function StudentProfilePage() {
                 </StatusBadge>
               )}
             </Field>
+            <WillingToTravelField
+              value={profile.willingToTravel}
+              editing={editing}
+              onChange={(willingToTravel) => persist({ ...profile, willingToTravel })}
+            />
           </div>
           </CardContent>
         </Card>

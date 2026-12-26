@@ -50,7 +50,9 @@ export function defaultStudentProfile(sessionUser) {
     preferredLocations: [],
     preferredJobTitles: [],
     preferredWorkModes: [],
+    preferredJobTypes: [],
     willingToRelocate: true,
+    willingToTravel: null,
     /** @type {{ id: string, kind: string, url: string, title: string, description: string }[]} */
     profileLinks: [],
     /** URL from server after upload (also on users.avatar_url) */

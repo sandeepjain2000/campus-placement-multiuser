@@ -13,6 +13,7 @@ import {
   fcfsTrackFromAssessmentTarget,
   isFcfsHiringSelect,
 } from '@/lib/campusFcfsSelection';
+import { getAssessmentStudentTargetBlock } from '@/lib/assessmentUploadEligibility';
 
 /** Map internal validation text to a column label for employer-facing errors. */
 function columnizeValidationError(message) {
@@ -32,6 +33,9 @@ function columnizeValidationError(message) {
     return `Columns system_id / college_roll_no: ${m}`;
   }
   if (m.includes('Student') && m.includes('not found')) {
+    return `Columns system_id / college_roll_no: ${m}`;
+  }
+  if (m.includes('alumni') || m.includes('graduating') || m.includes('graduation year')) {
     return `Columns system_id / college_roll_no: ${m}`;
   }
   if (m.includes('employer_id')) {
@@ -141,31 +145,41 @@ export async function validateAssessmentCsvUpload(client, params) {
             errors.push(`Student ${resolvedRoll}: not found in master student list`);
           } else {
             const studentProfileId = studentRes.rows[0].id;
-            const withdrawn = await isStudentWithdrawnFromTarget(client, studentProfileId, {
+            const eligibilityBlock = await getAssessmentStudentTargetBlock(client, {
+              studentProfileId,
+              employerId,
               driveId: driveId || null,
               jobId: jobId || null,
             });
-            if (withdrawn) {
-              errors.push(`Student ${resolvedRoll}: ${WITHDRAWAL_ASSESSMENT_REJECT_MESSAGE}`);
-            } else if (isFcfsHiringSelect(hiringRaw)) {
-              const track =
-                fcfsTrackFromAssessmentTarget({
-                  opportunityKind,
-                  targetDriveId: driveId || null,
-                  targetJobId: jobId || null,
-                }) || fcfsTrackFromAssessmentKind(opportunityKind);
-              if (track) {
-                const fcfs = await assertEmployerMayConfirmStudent(
-                  {
-                    tenantId,
-                    studentProfileId,
-                    track,
-                    employerId,
-                  },
-                  client,
-                );
-                if (!fcfs.ok) {
-                  errors.push(`Student ${resolvedRoll}: ${EMPLOYER_FCFS_CSV_REJECT_MESSAGE}`);
+            if (eligibilityBlock) {
+              errors.push(`Student ${resolvedRoll}: ${eligibilityBlock}`);
+            } else {
+              const withdrawn = await isStudentWithdrawnFromTarget(client, studentProfileId, {
+                driveId: driveId || null,
+                jobId: jobId || null,
+              });
+              if (withdrawn) {
+                errors.push(`Student ${resolvedRoll}: ${WITHDRAWAL_ASSESSMENT_REJECT_MESSAGE}`);
+              } else if (isFcfsHiringSelect(hiringRaw)) {
+                const track =
+                  fcfsTrackFromAssessmentTarget({
+                    opportunityKind,
+                    targetDriveId: driveId || null,
+                    targetJobId: jobId || null,
+                  }) || fcfsTrackFromAssessmentKind(opportunityKind);
+                if (track) {
+                  const fcfs = await assertEmployerMayConfirmStudent(
+                    {
+                      tenantId,
+                      studentProfileId,
+                      track,
+                      employerId,
+                    },
+                    client,
+                  );
+                  if (!fcfs.ok) {
+                    errors.push(`Student ${resolvedRoll}: ${EMPLOYER_FCFS_CSV_REJECT_MESSAGE}`);
+                  }
                 }
               }
             }

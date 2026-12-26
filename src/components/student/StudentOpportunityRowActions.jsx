@@ -32,19 +32,21 @@ export default function StudentOpportunityRowActions({
       }}
     >
       <StandardTableIconAction action="view" showLabel={false} onClick={() => onView?.(row)} />
-      <StandardTableIconAction
-        action="email"
-        showLabel={false}
-        onClick={() => onEmail?.(row)}
-        tooltip={kind === 'job' ? 'Email this job' : 'Email this internship'}
-      />
+      {onEmail ? (
+        <StandardTableIconAction
+          action="email"
+          showLabel={false}
+          onClick={() => onEmail(row)}
+          tooltip={kind === 'job' ? 'Email this job' : 'Email this internship'}
+        />
+      ) : null}
       <StandardTableIconAction
         action="download"
         showLabel={false}
         onClick={() => onDownload?.(row)}
         tooltip={kind === 'job' ? 'Download job details as CSV' : 'Download internship details as CSV'}
       />
-      {!row.hasApplied || row.canReapply ? (
+      {onApply && (!row.hasApplied || row.canReapply) ? (
         <StudentOpportunityApplyButton
           row={row}
           currentStudent={currentStudent}

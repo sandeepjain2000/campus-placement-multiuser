@@ -41,6 +41,10 @@ import TableBulkActionBar from '@/components/table/TableBulkActionBar';
 import OpportunityEmailComposeModal from '@/components/student/OpportunityEmailComposeModal';
 import { useProgramApplicationWithCv } from '@/components/student/StudentCvApply';
 import { isAlumniStudent } from '@/lib/studentAlumni';
+import StudentNotInterestedButton from '@/components/student/StudentNotInterestedButton';
+import StudentNotInterestedUndoBar from '@/components/student/StudentNotInterestedUndoBar';
+import StudentHiddenOpportunitiesToggle from '@/components/student/StudentHiddenOpportunitiesToggle';
+import { useHiddenOpportunities } from '@/hooks/useHiddenOpportunities';
 
 async function fetcher(url) {
   const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
@@ -81,7 +85,17 @@ export default function StudentJobsPage() {
     fetchApply: debugFetch,
   });
 
-  const items = useMemo(() => data?.items ?? [], [data]);
+  const visibleItems = useMemo(() => data?.items ?? [], [data]);
+  const hiddenItems = useMemo(() => data?.notInterestedItems ?? [], [data]);
+  const hidden = useHiddenOpportunities({
+    kind: 'job',
+    visibleItems,
+    hiddenItems,
+    available: data?.notInterestedAvailable === true,
+    mutate,
+    addToast,
+  });
+  const items = hidden.activeItems;
   const placementLocked = data?.placementLocked === true;
   const applyBlockedReason = data?.applyBlockedReason || '';
   const currentStudent = useMemo(() => buildStudentApplyContext(data), [data]);
@@ -188,7 +202,7 @@ export default function StudentJobsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {canBrowseListings && totalCount > 0 ? (
+          {canBrowseListings && totalCount > 0 && !hidden.showHidden ? (
             <>
               <Button
                 type="button"
@@ -266,26 +280,41 @@ export default function StudentJobsPage() {
               applyBlockedReason={applyBlockedReason}
             />
 
+            {canBrowseListings ? (
+              <>
+                <StudentNotInterestedUndoBar pending={hidden.pending} busy={Boolean(hidden.busyId)} onUndo={hidden.undo} />
+                <StudentHiddenOpportunitiesToggle
+                  available={hidden.available}
+                  showHidden={hidden.showHidden}
+                  hiddenCount={hidden.hiddenCount}
+                  onToggle={hidden.setShowHidden}
+                />
+              </>
+            ) : null}
+
             {canBrowseListings && totalCount === 0 && (
               <Card className="gap-0 py-10">
                 <CardContent className="flex flex-col items-center px-6 text-center">
                   <div className="bg-primary/10 text-primary mb-4 flex size-16 items-center justify-center rounded-full">
                     <Briefcase className="size-7" />
                   </div>
-                  <CardTitle className="mb-1 text-lg">No jobs available</CardTitle>
+                  <CardTitle className="mb-1 text-lg">
+                    {hidden.showHidden ? 'No hidden opportunities' : 'No jobs available'}
+                  </CardTitle>
                   <CardDescription className="max-w-md text-sm">
-                    No alumni job postings for your campus right now. When an employer publishes a lateral role and your
-                    college approves it, it will appear here.
+                    {hidden.showHidden
+                      ? 'No opportunities marked Not interested.'
+                      : 'No alumni job postings for your campus right now. When an employer publishes a lateral role and your college approves it, it will appear here.'}
                   </CardDescription>
                 </CardContent>
               </Card>
             )}
 
             {canBrowseListings && totalCount > 0 && (
-              <Card className="gap-0 overflow-hidden py-0">
+              <Card className="gap-0 overflow-x-auto py-0">
                 <CardHeader className="border-border gap-3 border-b px-4 py-3">
                   <div className="flex flex-col gap-1">
-                    <CardTitle className="text-base">Open listings</CardTitle>
+                    <CardTitle className="text-base">{hidden.showHidden ? 'Hidden opportunities' : 'Open listings'}</CardTitle>
                     <CardDescription>
                       Showing {filteredCount} of {totalCount}
                     </CardDescription>
@@ -304,25 +333,29 @@ export default function StudentJobsPage() {
                     hasActiveFilters={hasActiveFilters}
                     onClear={clearFilters}
                   />
-                  <TableBulkActionBar
-                    count={selection.count}
-                    onEmail={emailSelectedJobs}
-                    onClear={selection.clear}
-                    emailLabel="Email selected jobs"
-                  />
+                  {!hidden.showHidden ? (
+                    <TableBulkActionBar
+                      count={selection.count}
+                      onEmail={emailSelectedJobs}
+                      onClear={selection.clear}
+                      emailLabel="Email selected jobs"
+                    />
+                  ) : null}
                 </CardHeader>
-                <CardContent className="p-0">
+                <CardContent className="overflow-x-auto p-0">
                   <Table className="student-opportunities-table">
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-10 pl-3">
-                          <Checkbox
-                            aria-label="Select all jobs on this page"
-                            checked={pageAllSelected}
-                            indeterminate={pageSomeSelected}
-                            onCheckedChange={() => selection.toggleAll(displayItems)}
-                          />
-                        </TableHead>
+                        {!hidden.showHidden ? (
+                          <TableHead className="w-10 pl-3">
+                            <Checkbox
+                              aria-label="Select all jobs on this page"
+                              checked={pageAllSelected}
+                              indeterminate={pageSomeSelected}
+                              onCheckedChange={() => selection.toggleAll(displayItems)}
+                            />
+                          </TableHead>
+                        ) : null}
                         <TableHead className="pl-4">Company</TableHead>
                         <TableHead>Role</TableHead>
                         <TableHead>Salary</TableHead>
@@ -336,7 +369,7 @@ export default function StudentJobsPage() {
                     <TableBody>
                       {displayItems.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={9} className="text-muted-foreground h-24 text-center">
+                          <TableCell colSpan={hidden.showHidden ? 8 : 9} className="text-muted-foreground h-24 text-center">
                             No jobs match your search or filters.
                           </TableCell>
                         </TableRow>
@@ -357,13 +390,15 @@ export default function StudentJobsPage() {
                             key={row.id}
                             data-state={selection.isSelected(row) ? 'selected' : undefined}
                           >
-                            <TableCell data-label="" className="pl-3">
-                              <Checkbox
-                                aria-label={`Select ${row.title || 'job'} at ${row.companyName || 'company'}`}
-                                checked={selection.isSelected(row)}
-                                onCheckedChange={() => selection.toggle(row)}
-                              />
-                            </TableCell>
+                            {!hidden.showHidden ? (
+                              <TableCell data-label="" className="pl-3">
+                                <Checkbox
+                                  aria-label={`Select ${row.title || 'job'} at ${row.companyName || 'company'}`}
+                                  checked={selection.isSelected(row)}
+                                  onCheckedChange={() => selection.toggle(row)}
+                                />
+                              </TableCell>
+                            ) : null}
                             <TableCell data-label="Company" className="pl-4">
                               <div className="flex min-w-0 items-center gap-2">
                                 <EntityLogo name={row.companyName} size="sm" shape="rounded" />
@@ -423,18 +458,28 @@ export default function StudentJobsPage() {
                               )}
                             </TableCell>
                             <TableCell data-label="Actions" className="pr-4 text-right whitespace-nowrap">
-                              <StudentOpportunityRowActions
-                                row={row}
-                                kind="job"
-                                currentStudent={currentStudent}
-                                globalBlockedReason={globalBlockedReason}
-                                applyingId={applyingId}
-                                onView={setSelectedRow}
-                                onDownload={downloadJob}
-                                onEmail={(r) => emailJobs([r])}
-                                onApply={apply}
-                                onShowEligibility={setSelectedRow}
-                              />
+                              <div className="inline-flex flex-col items-end gap-1">
+                                <StudentOpportunityRowActions
+                                  row={row}
+                                  kind="job"
+                                  currentStudent={currentStudent}
+                                  globalBlockedReason={globalBlockedReason}
+                                  applyingId={applyingId}
+                                  onView={setSelectedRow}
+                                  onDownload={downloadJob}
+                                  onEmail={hidden.showHidden ? undefined : (r) => emailJobs([r])}
+                                  onApply={hidden.showHidden ? undefined : apply}
+                                  onShowEligibility={setSelectedRow}
+                                />
+                                <StudentNotInterestedButton
+                                  row={row}
+                                  hidden={hidden.showHidden}
+                                  available={hidden.available}
+                                  busy={hidden.busyId === row.id}
+                                  onHide={hidden.hide}
+                                  onRestore={hidden.restore}
+                                />
+                              </div>
                             </TableCell>
                           </TableRow>
                         );
@@ -455,6 +500,17 @@ export default function StudentJobsPage() {
                 currentStudent={currentStudent}
                 canApply={canApply}
                 applyBlockedReason={applyBlockedReason}
+                notInterestedAvailable={hidden.available}
+                hiddenView={hidden.showHidden}
+                notInterestedBusy={hidden.busyId === selectedRow.id}
+                onNotInterested={async (row) => {
+                  await hidden.hide(row);
+                  setSelectedRow(null);
+                }}
+                onRestore={async (row) => {
+                  await hidden.restore(row);
+                  setSelectedRow(null);
+                }}
               />
             ) : null}
 

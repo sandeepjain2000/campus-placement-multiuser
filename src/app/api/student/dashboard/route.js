@@ -19,6 +19,7 @@ import { driveHiringResultSql, programHiringResultSql, studentApplicationOutcome
 import { formatSalaryRangeParts } from '@/lib/utils';
 import { respondPlatformError, withApiHandlers } from '@/lib/platformErrorRoute';
 import { PLATFORM_ERROR_CONTEXT } from '@/lib/platformErrorContext';
+import { loadActiveHiddenDiscoveryIds } from '@/lib/studentOpportunityExclusions';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -45,6 +46,11 @@ async function __platform_GET(request) {
     const appNotDeletedSql = await applicationNotDeletedSql('a');
     const driveNotDeletedSql = await placementDriveNotDeletedSql('d');
     const driveSalarySql = await placementDriveSalarySelectSql('d');
+    const hiddenDiscoveryIds = profileIdRes.rows[0]?.id
+      ? await loadActiveHiddenDiscoveryIds(profileIdRes.rows[0].id, isAlumni ? 'alumni' : 'campus')
+      : [];
+    const hiddenSql = (alias, paramIndex) =>
+      hiddenDiscoveryIds.length ? `AND NOT (${alias}.id = ANY($${paramIndex}::uuid[]))` : '';
 
     let statsQuery;
     let drivesQuery;
@@ -80,9 +86,12 @@ async function __platform_GET(request) {
           AND jp.status = 'published'
           AND jpv.college_status = 'approved'
           ${jpNotDeletedSql}
+          ${hiddenSql('jp', 3)}
         ORDER BY jp.created_at DESC
         LIMIT 3`,
-        [session.user.tenantId, ALUMNI_JOB_TYPES],
+        hiddenDiscoveryIds.length
+          ? [session.user.tenantId, ALUMNI_JOB_TYPES, hiddenDiscoveryIds]
+          : [session.user.tenantId, ALUMNI_JOB_TYPES],
       ).catch(async (e) => {
         if (e?.code !== '42703') throw e;
         return query(
@@ -101,9 +110,12 @@ async function __platform_GET(request) {
           WHERE jp.job_type = ANY($2::text[])
             AND jp.status = 'published'
             ${jpNotDeletedSql}
+            ${hiddenSql('jp', 3)}
           ORDER BY jp.created_at DESC
           LIMIT 3`,
-          [session.user.tenantId, ALUMNI_JOB_TYPES],
+          hiddenDiscoveryIds.length
+            ? [session.user.tenantId, ALUMNI_JOB_TYPES, hiddenDiscoveryIds]
+            : [session.user.tenantId, ALUMNI_JOB_TYPES],
         );
       });
 
@@ -159,9 +171,10 @@ async function __platform_GET(request) {
         FROM placement_drives d
         JOIN employer_profiles ep ON d.employer_id = ep.id
         WHERE d.tenant_id = $1 AND d.status IN ('approved', 'scheduled') ${driveNotDeletedSql}
+          ${hiddenSql('d', 2)}
         ORDER BY d.drive_date ASC
         LIMIT 3`,
-        [session.user.tenantId],
+        hiddenDiscoveryIds.length ? [session.user.tenantId, hiddenDiscoveryIds] : [session.user.tenantId],
       );
 
       const campusAppsSql = (hiringSql) => `SELECT

@@ -35,8 +35,30 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 
 **PH-FN-22 — FIXED ON SHARED DB AND VERCEL 2026-12-24 — Student — preferred job titles and work modes**
 - Migration 126 added `preferred_job_titles` and `preferred_work_modes` on the shared database. Vercel deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF` includes the profile and college editors. Existing 14 profiles were left blank. AWS still lacks the columns.
+- Migration 127 (`student_opportunity_exclusions`) applied on the shared database 2026-12-26 and shipped to Vercel. AWS still lacks the table and the Not interested code.
 - A normal app rollback must leave the new columns and existing location arrays, including values that contain commas.
 - *Where in code:* `src/app/api/student/profile/route.js`, `src/app/api/college/students/[id]/route.js`.
+
+### 2026-12-26 — Extended job preferences
+
+**PH-FN-24 — FIXED ON SHARED DB 2026-12-26 — Student — preferred job types cannot persist until migration 129**
+- Migration 129 added nullable `preferred_job_types` on the shared database 2026-12-26. Existing 14 profiles stayed `NULL`. Migration 128 added nullable `willing_to_travel` the same day; existing rows stayed `NULL`. Local alias2 save of Full-time / Internship / Contract and travel Yes returned 200 and persisted; values were restored afterwards.
+- Isolated real Postgres was not available (`PH_ISOLATED_TEST_DATABASE_URL` unset; local 5432 closed). The four 128/129 combinations used mocked `hasColumn` fixtures.
+- AWS still lacks 128 and 129.
+- *Where in code:* `db/migrations/128_student_willing_to_travel.sql`, `db/migrations/129_student_preferred_job_types.sql`, `src/app/api/student/profile/route.js`.
+
+**PH-FN-25 — OPEN — Student — alias2 internships gated because Branch is blank**
+- On 2026-12-26 alias2 `student_profiles.branch` was `NULL` while `department` stayed `Computer Science`. Internships API reported `canBrowseListings: false` and `profileMissingLabels: ["Branch"]`. Not restored: no evidence this feature wiped Branch. Showcase README still describes CSE browse.
+- *Where in code:* student browse gate on `sp.branch`.
+
+### 2026-12-26 — Assessment CSV upload eligibility
+
+**PH-FN-23 — FIXED ON VERCEL 2026-12-26 — Employer — Assessment CSV upload accepts students the portal would not let apply**
+- Student apply already blocks alumni from internships, projects, hackathons and drives, and blocks campus students from alumni full-time / contract jobs.
+- CSV validate and commit, online save, starter/export lists now reject or hide those account-type mismatches, and they also reject a posting graduation-batch mismatch. Export lists now load `is_alumni`.
+- Confirmed earlier on Vercel 2026-12-26 while signed in as Brightpath: a Shortlist CSV for alumni Arjun Shah on `ZZ-QA-SHOWCASE Backend Intern` returned 201, and a Shortlist CSV for campus student Meera Iyer on `ZZ-QA-SHOWCASE Alumni Full Stack Engineer` returned 201. Both probe uploads were deleted afterwards.
+- Local 2026-12-26 after the fix: the same two Shortlist probes returned 422 and created review sessions only; those sessions were deleted afterwards. Jest: `src/lib/__tests__/assessmentUploadEligibility.test.js`. Vercel deploy `dpl_8iFXKnTrtM1hEDjtjkMfvhNTfcU6` the same day: Arjun Shortlist on Backend Intern and Meera Shortlist on Alumni Full Stack Engineer both returned 422. Probe review sessions were deleted afterwards. AWS unchanged.
+- *Where in code:* `src/lib/assessmentUploadEligibility.js`, `src/lib/assessmentUploadValidate.js`, `src/lib/assessmentUploadCommit.js`, `src/lib/assessmentExportEligibility.js`, `src/lib/assessmentUpdateOnline.js`, `src/app/api/student/program-applications/route.js`, `src/app/api/student/applications/route.js`.
 
 ### 2026-12-24 — College onboarding Super Admin message
 

@@ -16,6 +16,10 @@ import {
 import { upsertAssessmentRowInContext } from '@/lib/assessmentRowUpsert';
 import { recalculateAssessmentUploadSummary } from '@/lib/assessmentUploadSummary';
 import { findApplicationForStudent } from '@/lib/assessmentUploadProcessCore';
+import {
+  getAssessmentStudentTargetBlock,
+  loadAssessmentTargetEligibility,
+} from '@/lib/assessmentUploadEligibility';
 import { writeEmployerAssessmentAudit } from '@/lib/employerAssessmentAudit';
 import {
   loadAppliedStudentProfileIds,
@@ -236,6 +240,12 @@ export async function saveAssessmentUpdateOnlineRows(employerId, userId, kind, c
       const uploadId = await ensureUpload(client, employerId, userId, { tenantId, driveId, jobId });
       t.log('saveAssessmentUpdateOnlineRows', 'upload_ensured', { uploadId });
 
+      const targetEligibility = await loadAssessmentTargetEligibility(client, {
+        employerId,
+        driveId,
+        jobId,
+      });
+
       for (const input of rowsIn) {
         const profileId = String(input?.student_profile_id || '').trim();
         const student = studentById.get(profileId);
@@ -243,6 +253,20 @@ export async function saveAssessmentUpdateOnlineRows(employerId, userId, kind, c
           const errMsg = `Student ${profileId}: not found for this campus`;
           errors.push(errMsg);
           t.log('saveAssessmentUpdateOnlineRows', 'student_not_found', { profileId, error: errMsg });
+          continue;
+        }
+
+        const eligibilityBlock = await getAssessmentStudentTargetBlock(client, {
+          studentProfileId: profileId,
+          employerId,
+          driveId,
+          jobId,
+          target: targetEligibility,
+        });
+        if (eligibilityBlock) {
+          const errMsg = `Roll ${student.college_roll_no}: ${eligibilityBlock}`;
+          errors.push(errMsg);
+          t.log('saveAssessmentUpdateOnlineRows', 'student_ineligible', { profileId, rollNumber: student.college_roll_no, error: errMsg });
           continue;
         }
 

@@ -15,6 +15,7 @@ import { getCollegeOfferRules } from '@/lib/offerPlacementRules';
 import { isAuthoritativeResumeUrl } from '@/lib/studentResumeUrl';
 import { AND_DRIVE_NOT_DELETED, AND_JP_NOT_DELETED } from '@/lib/softDeleteSql';
 import { normalizeGraduationYear, resolveEffectiveStudentBatchYear } from '@/lib/studentBatch';
+import { getAssessmentAccountTypeBlock } from '@/lib/assessmentUploadEligibility';
 
 const PLACEMENT_STATUS_LOCK = new Set(['placed', 'opted_out', 'higher_studies']);
 
@@ -27,6 +28,13 @@ const PLACEMENT_STATUS_LOCK = new Set(['placed', 'opted_out', 'higher_studies'])
  * @returns {string | null}
  */
 export function getAssessmentExportBlockReason(opportunity, student, options = {}) {
+  const typeBlock = getAssessmentAccountTypeBlock({
+    isAlumni: student?.isAlumni === true,
+    isDrive: Boolean(opportunity?.isDrive),
+    jobType: opportunity?.jobType,
+  });
+  if (typeBlock) return typeBlock;
+
   if (student?.hasResume === false) {
     return STUDENT_RESUME_REQUIRED_APPLY_MESSAGE;
   }
@@ -70,6 +78,8 @@ function opportunityFromJobRow(row) {
     maxBacklogs: row.max_backlogs != null ? Number(row.max_backlogs) : null,
     eligibleBranches: Array.isArray(row.eligible_branches) ? row.eligible_branches : null,
     batchYear: row.batch_year != null ? Number(row.batch_year) : null,
+    jobType: row.job_type || null,
+    isDrive: false,
   };
 }
 
@@ -87,19 +97,23 @@ export async function loadAssessmentPostingOpportunity(employerId, kind, context
 
   if (kind === 'drive' && driveId) {
     const res = await query(
-      `SELECT d.id
+      `SELECT d.id, d.batch_year
        FROM placement_drives d
        WHERE d.id = $1::uuid AND d.employer_id = $2::uuid AND d.tenant_id = $3::uuid ${AND_DRIVE_NOT_DELETED}
        LIMIT 1`,
       [driveId, employerId, tenantId],
     );
     if (!res.rows.length) throw new Error('Drive not found for this employer');
-    return {};
+    return {
+      batchYear: res.rows[0].batch_year != null ? Number(res.rows[0].batch_year) : null,
+      jobType: null,
+      isDrive: true,
+    };
   }
 
   if (jobId) {
     const res = await query(
-      `SELECT jp.min_cgpa, jp.max_backlogs, jp.eligible_branches, jp.batch_year
+      `SELECT jp.min_cgpa, jp.max_backlogs, jp.eligible_branches, jp.batch_year, jp.job_type
        FROM job_postings jp
        WHERE jp.id = $1::uuid AND jp.employer_id = $2::uuid ${AND_JP_NOT_DELETED}
        LIMIT 1`,
@@ -131,6 +145,7 @@ function studentLikeFromCampusRow(row, { placementLockedIds, internshipLockedIds
     graduationYear: normalizeGraduationYear(row.graduation_year),
     backlogsActive: Number(row.backlogs_active ?? 0),
     hasResume,
+    isAlumni: row.is_alumni === true,
     isPlacementLocked: placementLockedIds.has(row.student_profile_id),
     _internshipLocked: internshipLockedIds.has(row.student_profile_id),
   };

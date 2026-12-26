@@ -20,8 +20,27 @@ export const WORK_MODE_LABELS = Object.freeze({
   remote: 'Remote',
 });
 
+export const JOB_TYPE_PREFERENCE_VALUES = Object.freeze(['full_time', 'part_time', 'internship', 'contract']);
+export const JOB_TYPE_PREFERENCE_LABELS = Object.freeze({
+  full_time: 'Full-time',
+  part_time: 'Part-time',
+  internship: 'Internship',
+  contract: 'Contract',
+});
+
 export const PREFERENCE_CONFLICT_MESSAGE =
   'Preferences were changed by someone else. Reload and try again.';
+
+export const TRAVEL_UNAVAILABLE_MESSAGE =
+  'Willingness to travel is not available on this database yet.';
+
+export const JOB_TYPES_UNAVAILABLE_MESSAGE =
+  'Preferred job types are not available on this database yet.';
+
+export const TRAVEL_HELPER_TEXT =
+  'Business travel for work, not relocation or daily commuting.';
+
+export const TRAVEL_RADIO_VALUES = Object.freeze(['yes', 'no', 'unspecified']);
 
 function trimItem(value) {
   return String(value ?? '').trim();
@@ -152,10 +171,164 @@ export function workModeLabels(value) {
   return normalizeWorkModes(value).map((mode) => WORK_MODE_LABELS[mode] || mode);
 }
 
+function jobTypeKey(value) {
+  const compact = trimItem(value).toLowerCase().replace(/[\s_-]+/g, '');
+  if (compact === 'fulltime') return 'full_time';
+  if (compact === 'parttime') return 'part_time';
+  if (compact === 'internship') return 'internship';
+  if (compact === 'contract') return 'contract';
+  return '';
+}
+
+export function normalizeJobTypes(value) {
+  const raw = Array.isArray(value) ? value : [];
+  const seen = new Set();
+  for (const item of raw) {
+    const stored = jobTypeKey(item);
+    if (stored) seen.add(stored);
+  }
+  return JOB_TYPE_PREFERENCE_VALUES.filter((key) => seen.has(key));
+}
+
+export function validateJobTypes(value) {
+  if (value == null) return { ok: true, value: [] };
+  if (!Array.isArray(value)) {
+    return { ok: false, error: 'Preferred job type must be a list of Full-time, Part-time, Internship or Contract.' };
+  }
+  for (const item of value) {
+    if (!trimItem(item)) continue;
+    if (!jobTypeKey(item)) {
+      return { ok: false, error: 'Preferred job type must be Full-time, Part-time, Internship or Contract.' };
+    }
+  }
+  return { ok: true, value: normalizeJobTypes(value) };
+}
+
+export function jobTypeLabels(value) {
+  return normalizeJobTypes(value).map((key) => JOB_TYPE_PREFERENCE_LABELS[key] || key);
+}
+
+export function jobTypesRequested(value) {
+  return normalizeJobTypes(value).length > 0;
+}
+
+function positiveSalary(value) {
+  if (value === '' || value == null) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** LPA text that never rounds a positive salary down to ₹0. */
+export function formatSalaryLpaAmount(amount) {
+  const n = positiveSalary(amount);
+  if (n == null) return null;
+  const lpa = n / 100000;
+  if (Math.abs(lpa - Math.round(lpa)) < 1e-9) return `₹${Math.round(lpa)}`;
+  for (let decimals = 1; decimals <= 8; decimals += 1) {
+    const rounded = Number(lpa.toFixed(decimals));
+    if (rounded > 0) {
+      const text = lpa.toFixed(decimals).replace(/0+$/, '').replace(/\.$/, '');
+      return `₹${text}`;
+    }
+  }
+  return `₹${n.toLocaleString('en-IN')}`;
+}
+
+export function formatExpectedSalaryPreference(min, max) {
+  const lo = formatSalaryLpaAmount(min);
+  const hi = formatSalaryLpaAmount(max);
+  if (!lo && !hi) return 'Not specified';
+  if (lo && !hi) return `From ${lo} LPA`;
+  if (!lo && hi) return `Up to ${hi} LPA`;
+  const hiNumber = hi.startsWith('₹') ? hi.slice(1) : hi;
+  return `${lo}–${hiNumber} LPA`;
+}
+
+export function salaryBlankOrZero(value) {
+  if (value === '' || value == null) return true;
+  const n = Number(value);
+  return Number.isFinite(n) && n === 0;
+}
+
+export function salaryOrNull(value) {
+  return positiveSalary(value);
+}
+
 function salarySnapshot(value) {
   if (value === '' || value == null) return '';
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? String(n) : '';
+}
+
+/** True only for a real boolean. Null, missing and other values stay unspecified / invalid. */
+export function normalizeWillingToTravel(value) {
+  if (value === true || value === false) return value;
+  return null;
+}
+
+export function validateWillingToTravel(value) {
+  if (value === true || value === false || value === null) {
+    return { ok: true, value };
+  }
+  return { ok: false, error: 'Willingness to travel must be Yes, No, or Not specified.' };
+}
+
+export function travelLabel(value) {
+  if (value === true) return 'Yes';
+  if (value === false) return 'No';
+  return 'Not specified';
+}
+
+export function travelRadioValue(value) {
+  if (value === true) return 'yes';
+  if (value === false) return 'no';
+  return 'unspecified';
+}
+
+export function travelFromRadioValue(value) {
+  if (value === 'yes') return true;
+  if (value === 'no') return false;
+  return null;
+}
+
+export function travelValueRequested(value) {
+  return value === true || value === false;
+}
+
+export function sourceHasTravel(source) {
+  if (!source || typeof source !== 'object') return false;
+  return (
+    Object.prototype.hasOwnProperty.call(source, 'willingToTravel') ||
+    Object.prototype.hasOwnProperty.call(source, 'willing_to_travel')
+  );
+}
+
+export function sourceHasJobTypes(source) {
+  if (!source || typeof source !== 'object') return false;
+  return (
+    Object.prototype.hasOwnProperty.call(source, 'preferredJobTypes') ||
+    Object.prototype.hasOwnProperty.call(source, 'preferred_job_types')
+  );
+}
+
+function jobTypesFromSource(source = {}) {
+  if (Object.prototype.hasOwnProperty.call(source, 'preferredJobTypes')) {
+    return normalizeJobTypes(source.preferredJobTypes);
+  }
+  if (Object.prototype.hasOwnProperty.call(source, 'preferred_job_types')) {
+    return normalizeJobTypes(source.preferred_job_types);
+  }
+  return [];
+}
+
+function travelFromSource(source = {}) {
+  if (Object.prototype.hasOwnProperty.call(source, 'willingToTravel')) {
+    return normalizeWillingToTravel(source.willingToTravel);
+  }
+  if (Object.prototype.hasOwnProperty.call(source, 'willing_to_travel')) {
+    return normalizeWillingToTravel(source.willing_to_travel);
+  }
+  return null;
 }
 
 export function snapshotPreferences(source = {}) {
@@ -165,7 +338,9 @@ export function snapshotPreferences(source = {}) {
     preferredLocations: storedPreferenceList(source.preferredLocations ?? source.preferred_locations),
     preferredJobTitles: storedPreferenceList(source.preferredJobTitles ?? source.preferred_job_titles),
     preferredWorkModes: normalizeWorkModes(source.preferredWorkModes ?? source.preferred_work_modes),
+    preferredJobTypes: jobTypesFromSource(source),
     willingToRelocate: source.willingToRelocate ?? source.willing_to_relocate ?? true,
+    willingToTravel: travelFromSource(source),
   };
 }
 
@@ -178,7 +353,30 @@ export function preferencesEqual(a, b) {
     listsEqual(left.preferredLocations, right.preferredLocations) &&
     listsEqual(left.preferredJobTitles, right.preferredJobTitles) &&
     listsEqual(left.preferredWorkModes, right.preferredWorkModes) &&
-    Boolean(left.willingToRelocate) === Boolean(right.willingToRelocate)
+    listsEqual(left.preferredJobTypes, right.preferredJobTypes) &&
+    Boolean(left.willingToRelocate) === Boolean(right.willingToRelocate) &&
+    left.willingToTravel === right.willingToTravel
+  );
+}
+
+/** Older baselines that omit travel must not be treated as an explicit Not specified. */
+export function baselineWithOmittedTravel(baseline, currentTravel) {
+  if (!baseline || typeof baseline !== 'object') return baseline;
+  if (sourceHasTravel(baseline)) return baseline;
+  return { ...baseline, willingToTravel: normalizeWillingToTravel(currentTravel) };
+}
+
+/** Older baselines that omit job types must not be treated as an explicit clear. */
+export function baselineWithOmittedJobTypes(baseline, currentJobTypes) {
+  if (!baseline || typeof baseline !== 'object') return baseline;
+  if (sourceHasJobTypes(baseline)) return baseline;
+  return { ...baseline, preferredJobTypes: normalizeJobTypes(currentJobTypes) };
+}
+
+export function baselineWithOmittedPreferenceKeys(baseline, current = {}) {
+  return baselineWithOmittedJobTypes(
+    baselineWithOmittedTravel(baseline, current.willingToTravel),
+    current.preferredJobTypes,
   );
 }
 
@@ -236,8 +434,12 @@ export function dbListOrNull(list) {
   return next.length ? next : null;
 }
 
-export function newPreferenceValuesRequested(titles, modes) {
-  return storedPreferenceList(titles).length > 0 || normalizeWorkModes(modes).length > 0;
+export function newPreferenceValuesRequested(titles, modes, jobTypes) {
+  return (
+    storedPreferenceList(titles).length > 0 ||
+    normalizeWorkModes(modes).length > 0 ||
+    normalizeJobTypes(jobTypes).length > 0
+  );
 }
 
 /**
@@ -247,9 +449,17 @@ export function newPreferenceValuesRequested(titles, modes) {
  */
 export function resolveConcurrentPreferenceWrite({ stored, baseline, submitted }) {
   const current = snapshotPreferences(stored);
-  const incoming = snapshotPreferences(submitted);
+  const incomingSnap = snapshotPreferences(submitted);
+  // An omitted travel key is not an explicit Not specified write.
+  // An omitted job-type key is not an explicit clear.
+  let incoming = sourceHasTravel(submitted)
+    ? incomingSnap
+    : { ...incomingSnap, willingToTravel: current.willingToTravel };
+  if (!sourceHasJobTypes(submitted)) {
+    incoming = { ...incoming, preferredJobTypes: current.preferredJobTypes };
+  }
   if (!baseline) return { conflict: false, value: incoming };
-  const base = snapshotPreferences(baseline);
+  const base = snapshotPreferences(baselineWithOmittedPreferenceKeys(baseline, current));
   if (preferencesEqual(current, base) || preferencesEqual(incoming, current)) {
     return { conflict: false, value: incoming };
   }

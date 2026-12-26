@@ -1,0 +1,542 @@
+{
+  "runAt": "2026-12-26T08:32:49.496Z",
+  "ids": {
+    "plus4CvId": "38a1de39-bd38-5c14-a333-122897b66f8e",
+    "plus4StudentId": "f8b44629-a5cd-4acd-921f-3cfcb11c33af",
+    "plus4UserId": "0cf1d840-9d7a-4f5f-931c-ee6fd84c24c4",
+    "qaWestbridgeApprovalId": "f61b0faa-666f-5387-9fe7-4407ab1268c7",
+    "jobs": [
+      {
+        "id": "639f0c14-c074-5dbb-9ef5-ec6562efedde",
+        "title": "ZZ-QA-SHOWCASE Backend Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "fbeb6459-f8a9-5f2d-b53a-458cc79693c0",
+        "title": "ZZ-QA-SHOWCASE Analytics Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "322433f4-f50d-5958-b342-2e62c42dc8d7",
+        "title": "ZZ-QA-SHOWCASE Content Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "b4b9d306-5fb6-5c94-bbb8-32fafb77644d",
+        "title": "ZZ-QA-SHOWCASE Applied Research Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "53992b4f-d658-560b-853e-71ab59147d1f",
+        "title": "ZZ-QA-SHOWCASE Shortlisted QA Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "099c8f15-024d-5d8b-9659-b1ea56fbd2e2",
+        "title": "ZZ-QA-SHOWCASE In Progress Support Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "21186e52-64c3-5905-9a09-a8a086814b38",
+        "title": "ZZ-QA-SHOWCASE FCFS Competition Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "e1d8ad76-5864-51bc-aa16-1daab65913e6",
+        "title": "ZZ-QA-SHOWCASE High CGPA Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "1b72e395-91a7-5e2e-957d-7197a58534e1",
+        "title": "ZZ-QA-SHOWCASE ECE Only Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "85f16a11-fbc1-5bdc-88a0-96938972b7a0",
+        "title": "ZZ-QA-SHOWCASE Past Deadline Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "6ecb425f-ce4c-5be1-9c7a-c6c8455713b5",
+        "title": "ZZ-QA-SHOWCASE Pending Approval Intern",
+        "collegeStatus": "pending"
+      },
+      {
+        "id": "f7f137d4-8436-5317-9e9a-c5ada5a63a78",
+        "title": "ZZ-QA-SHOWCASE Rejected Visibility Intern",
+        "collegeStatus": "rejected"
+      },
+      {
+        "id": "fce21665-e46e-573b-a73d-6e2b3ada997e",
+        "title": "ZZ-QA-SHOWCASE Campus Energy Dashboard Project",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "267e8feb-9e27-5c4a-98aa-0dc506c9d59e",
+        "title": "ZZ-QA-SHOWCASE Library Search Project",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "9b8ad044-6698-5429-8309-ddd104927a06",
+        "title": "ZZ-QA-SHOWCASE Alumni Directory Project",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "5714e8f2-d49f-5d67-8847-431930e23a66",
+        "title": "ZZ-QA-SHOWCASE Rejected Analytics Project",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "004625bc-9f12-5e41-b641-2276ebc95ecf",
+        "title": "ZZ-QA-SHOWCASE Applied Mapping Project",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "80bd710f-cd94-5c5e-a00f-af4daa539a54",
+        "title": "ZZ-QA-SHOWCASE On Hold Survey Project",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "b8e57dde-fbaf-5d03-bb46-cbea73b6e1a9",
+        "title": "ZZ-QA-SHOWCASE Plus4 Hide Sample Project",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "92cafd52-c0b6-5956-bf1b-d0972e5f0e54",
+        "title": "ZZ-QA-SHOWCASE Open Civic Hackathon",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "9b9f22e0-6f69-58a7-8840-3c243aef4dfc",
+        "title": "ZZ-QA-SHOWCASE Open Design Hackathon",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "efb6a53e-d98c-5e60-98fc-eb345ccc0a49",
+        "title": "ZZ-QA-SHOWCASE Open Climate Hackathon",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "3260909e-1a86-5188-bf73-e820e76c2ccb",
+        "title": "ZZ-QA-SHOWCASE Withdrawn Robotics Hackathon",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "7374fe33-10f7-5265-8035-d58aa97dc555",
+        "title": "ZZ-QA-SHOWCASE Applied Campus Hackathon",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "75e6d558-b309-5750-8f96-341747a4fdbe",
+        "title": "ZZ-QA-SHOWCASE Alumni Full Stack Engineer",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "f8dab53b-fd18-545f-8efc-c8af24dacd8d",
+        "title": "ZZ-QA-SHOWCASE Alumni Data Engineer",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "9bb9db25-299b-5ba0-a8f9-4826f3e099e6",
+        "title": "ZZ-QA-SHOWCASE Alumni Product Analyst",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "b28411ba-fffe-58f7-a627-b40df5b215f7",
+        "title": "ZZ-QA-SHOWCASE Alumni Contract QA Lead",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "3dac9691-e432-5141-b6a1-469a322e8a8d",
+        "title": "ZZ-QA-SHOWCASE Alumni Contract UX Writer",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "3b1fbcb2-c3da-5615-94ef-b8f6f4368f19",
+        "title": "ZZ-QA-SHOWCASE Alumni Applied Platform Engineer",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "be01087a-057f-526e-b954-fa9bf5ac31a3",
+        "title": "ZZ-QA-SHOWCASE Alumni Shortlisted SRE",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "79aadfa5-ba69-5625-9c4d-f3b51bfe712b",
+        "title": "ZZ-QA-SHOWCASE Alumni Hide Sample Role",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "3dfb0db5-e6d3-5e4b-ad14-c57686147c9a",
+        "title": "ZZ-QA-SHOWCASE Alumni High CGPA Role",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "95858414-f0b1-5535-8ed8-cf467b4657d4",
+        "title": "ZZ-QA-SHOWCASE QA Test Campus Intern",
+        "collegeStatus": "approved"
+      },
+      {
+        "id": "0c2f1e8b-59eb-504a-bd42-32c302cc9e45",
+        "title": "ZZ-QA-SHOWCASE QA Test Alumni Role",
+        "collegeStatus": "approved"
+      }
+    ],
+    "drives": [
+      {
+        "id": "77e8fcca-77fd-5c1f-aa74-fd2fda765374",
+        "title": "ZZ-QA-SHOWCASE Product Engineer Drive",
+        "status": "approved"
+      },
+      {
+        "id": "532c9d93-7a90-5153-a120-85942873a1e3",
+        "title": "ZZ-QA-SHOWCASE Cloud Support Drive",
+        "status": "approved"
+      },
+      {
+        "id": "c0a1e7bc-8519-5d8a-8dc1-ff410197f9d0",
+        "title": "ZZ-QA-SHOWCASE QA Analyst Drive",
+        "status": "approved"
+      },
+      {
+        "id": "c0a18ce7-8fe3-5d4f-b411-91bb4886fc3f",
+        "title": "ZZ-QA-SHOWCASE Frontend Drive",
+        "status": "approved"
+      },
+      {
+        "id": "f23e0113-877e-58a4-9e9a-fb14b255b80a",
+        "title": "ZZ-QA-SHOWCASE Data Engineering Drive",
+        "status": "scheduled"
+      },
+      {
+        "id": "00b78c96-88f0-5ab8-8e8a-3f5f96560fdd",
+        "title": "ZZ-QA-SHOWCASE Completed Outreach Drive",
+        "status": "completed"
+      },
+      {
+        "id": "3c5c163d-b89a-5d0a-848a-e1e76be3647c",
+        "title": "ZZ-QA-SHOWCASE Cancelled Winter Drive",
+        "status": "cancelled"
+      },
+      {
+        "id": "a089d4d4-a3d0-50a8-beea-ceb30281ba4b",
+        "title": "ZZ-QA-SHOWCASE Applied Support Drive",
+        "status": "approved"
+      },
+      {
+        "id": "e999f8ee-2834-5a63-a2b5-44a2755ff944",
+        "title": "ZZ-QA-SHOWCASE Shortlisted Interview Drive",
+        "status": "approved"
+      },
+      {
+        "id": "245ce440-3824-547b-95c7-ff83221e4f4b",
+        "title": "ZZ-QA-SHOWCASE On Hold Review Drive",
+        "status": "approved"
+      },
+      {
+        "id": "3e692c4b-723b-5ff3-bb6d-071c232cc597",
+        "title": "ZZ-QA-SHOWCASE Draft Prep Drive",
+        "status": "approved"
+      },
+      {
+        "id": "57cfa4bb-962d-5145-adde-a6d5c74354bc",
+        "title": "ZZ-QA-SHOWCASE Showcase Applied Drive",
+        "status": "approved"
+      },
+      {
+        "id": "b8460e6c-fc94-53c6-8dd3-e25d85f9c655",
+        "title": "ZZ-QA-SHOWCASE Showcase Pending Offer Drive",
+        "status": "approved"
+      },
+      {
+        "id": "edbd88eb-7a82-5f3d-8862-92ac8bd133a7",
+        "title": "ZZ-QA-SHOWCASE Showcase Declined Offer Drive",
+        "status": "approved"
+      },
+      {
+        "id": "2021f90d-ab30-5952-ae0a-e8be2143963d",
+        "title": "ZZ-QA-SHOWCASE Showcase Expired Offer Drive",
+        "status": "approved"
+      },
+      {
+        "id": "be5b2e3f-581d-5299-925f-019a9b5d8db7",
+        "title": "ZZ-QA-SHOWCASE Showcase Revoked Offer Drive",
+        "status": "approved"
+      },
+      {
+        "id": "d19d46f8-f42f-59dd-8033-a07fc42fc396",
+        "title": "ZZ-QA-SHOWCASE Showcase Draft Drive",
+        "status": "approved"
+      },
+      {
+        "id": "7d1e94d6-7009-50e7-8cc1-326c16816f00",
+        "title": "ZZ-QA-SHOWCASE Hide Sample Drive",
+        "status": "approved"
+      },
+      {
+        "id": "b340b2c3-5bb0-55a3-9c67-4ab8c0d9195a",
+        "title": "ZZ-QA-SHOWCASE Plus4 Accepted Offer Drive",
+        "status": "approved"
+      },
+      {
+        "id": "390e4689-5fd4-5b68-95f1-e18680d8c050",
+        "title": "ZZ-QA-SHOWCASE Plus4 Second Accepted Drive",
+        "status": "approved"
+      },
+      {
+        "id": "43a09a3c-97f3-5b04-bf03-421b0cb19892",
+        "title": "ZZ-QA-SHOWCASE Plus4 Shortlisted Interview Drive",
+        "status": "approved"
+      },
+      {
+        "id": "63333fed-8a73-5294-9806-bfa03399b64b",
+        "title": "ZZ-QA-SHOWCASE QA Test Campus Drive",
+        "status": "approved"
+      }
+    ],
+    "driveRounds": [
+      "f11cdd48-a56c-5946-833a-304fdce0051b",
+      "e4d1c100-9613-5a3a-bbfe-2a24891d648c",
+      "2a7e4e91-c4a2-5469-96d2-89b810dc0f01",
+      "9b3d8b8d-8b30-56ee-bb4e-55b7f8fef621",
+      "23ad3dfd-497b-5174-a80a-9b0e96feabb2",
+      "f9c25738-404c-5694-8bfa-67932c95ef9d",
+      "13c21e91-d941-5017-abcb-f9a2bcaf9599",
+      "a5425bc7-8c8b-5dc1-8201-86fb9a5ff98f",
+      "0efcbca0-8483-5081-ab17-27529f1bce9e",
+      "47f2f263-c80e-5d30-8e25-3c0783361096",
+      "e3eab078-544c-5a04-96e3-37b3b87e6912",
+      "d8993a33-3ad6-512a-a45a-0a3d292e8f98",
+      "d84a1759-e839-5e99-9aef-8c6c77e73753",
+      "04cfb78a-be53-587b-8a52-f386cc282ba3",
+      "2bf24738-a3d4-535e-9157-576698dcf005",
+      "88f3353a-2175-5c41-9d32-679a41fd73e4",
+      "77125957-3762-5eb6-9730-4a0081283761",
+      "897cbb69-4b18-56ac-b01f-253382d160e9",
+      "efdf5333-7412-51d0-9522-c52debd3f75f",
+      "dad8f69b-67bf-56ee-83e8-e1bf75e9f938"
+    ],
+    "programApplications": [
+      "5c7a239d-0acf-5958-89d0-d02972425174",
+      "ad8a0500-0e1d-512c-8a6a-990f2d076162",
+      "e9fdb51c-90dd-5b4b-9e19-028b4fa1235d",
+      "edd30f29-bcc4-56fd-b509-72fcbeff73c4",
+      "664cae3b-e18c-5d8f-b2d3-2b24295d08ab",
+      "937732f4-272c-5e46-ad67-819202c1d4cd",
+      "58752d73-9d0a-5454-a88d-71cbbafa46ac",
+      "9f9c2e35-14d7-55a9-9b3a-77160c496960",
+      "fc0712f4-8d37-5231-bf79-33e429ef1dbf",
+      "f349fd30-9493-563c-aa5f-121b527fba08",
+      "55dd301c-e792-525a-9ee9-2048396a2c42",
+      "7d09f125-f221-56a5-bf86-6facb0ac1988",
+      "a19fe68a-17a3-57bb-86f5-d96f6479cbee",
+      "89646080-b7b7-5ab3-b141-640de2772473",
+      "2cd9e43a-e9a1-4f02-9cd1-d8d341549840"
+    ],
+    "driveApplications": [
+      "c4a7dc23-ba3d-52aa-8703-9ed146638b64",
+      "678b7802-61f4-52d9-8250-11f4073c6bc4",
+      "f9c73b92-483a-5981-80b9-c81e970a6a76",
+      "02fe8351-bc55-5379-84fd-0d6a2f6e6a21",
+      "ee5fe1d8-7e68-57a2-9af2-c908d4986fe8",
+      "adaa9d0d-1f07-5471-8149-6b27d8e89ea7",
+      "add9a1e1-2b57-5c91-8400-785519a289d4",
+      "df5781f7-1ce9-55f3-941a-ee333289a797",
+      "4048aa86-94d3-536b-be47-5f16eefe16cf",
+      "5f137d7b-f30e-5abb-84fa-9328bf66f187",
+      "e1b664be-187e-5c92-b7af-2be1af23a287",
+      "248e4387-8ad5-5ec5-8591-319bef1974f0"
+    ],
+    "drafts": [
+      "e5624049-ab11-5ea6-a601-a0260f3d4ba2",
+      "47b0a66b-f8dd-5aa0-96c9-38f7a0e70360",
+      "3fa9d7a5-b171-54fb-a4e7-2878d74b37f7"
+    ],
+    "exclusions": [
+      "fe48d725-8436-5861-a95d-c86e2b1c954e",
+      "a39d137e-fe00-5bd8-81af-021c20115846",
+      "1037a573-a0fd-5bc0-88b0-d017da91359f",
+      "fdb4c2eb-7fd3-502d-8bff-b37cd4cb0e98",
+      "f6f839fa-c434-5024-bf6c-50d7202c32ce"
+    ],
+    "offers": [
+      "6f0e9326-ec37-5043-885f-8ae4c775fa3e",
+      "a3280a27-66e5-5f25-9340-67822c6affa9",
+      "b8120c8b-bcd1-5448-9f90-a4a00bb910f3",
+      "0172336f-be33-5581-af22-22040ebdf108",
+      "9da272f7-6d3e-52f3-9593-f8b4ab6e0da1",
+      "94f5620c-34b6-5dbe-86e3-8bf3ff955f10"
+    ],
+    "alias3Certification": "19cbcab3-fec3-5402-ab19-753be0e6920a",
+    "plus4Certification": "ad771a12-ef2e-50f1-bab9-9723ede75dd2",
+    "alias2Certification": "bf5c3921-b3ce-53ff-8967-c018f6ebc1d1",
+    "alias2Document": "08a88f76-6960-508b-9118-99da0e2478b4",
+    "plus4Document": "31febfc8-6ab5-585b-8535-dd54b98da671",
+    "studentFeedback": "799267ec-00a9-52e2-b811-87f5fb02931c",
+    "mentorship": [
+      "5e305f07-5f73-57de-8d8f-314402867778",
+      "4454ea3a-238e-56bc-b377-023ed131c05a",
+      "d99ea4dc-2de1-52e4-a528-9b8aa3f39a48"
+    ],
+    "clarifications": [
+      "044efa07-5a9c-5e1b-967d-4212565f77b3",
+      "fb0a8e8a-3f69-5374-8ff1-ea77fe61f633",
+      "0b7e46dc-dd67-537b-8585-da4f88635863"
+    ],
+    "calendar": [
+      "756db296-e653-54a6-918b-c2392893beae",
+      "30982f7d-aca1-5db2-a5f3-aff6c7f06613"
+    ],
+    "notifications": [
+      "f3de5087-0714-50e1-9020-267becdf6cf6",
+      "7ecfd2d3-cf82-52c2-a274-b1d374dcc451",
+      "daaff052-bcdd-50d8-b500-c47186b41af6",
+      "b00bdcea-5aeb-5d2e-93a3-32c07a9aee85",
+      "b7d0902d-4089-5262-b71b-f69f70cdb67c",
+      "950f0a6b-7e2f-5197-a864-eca747824ddd",
+      "191023a8-582a-5643-aff1-03671a71b9af",
+      "f3c03ed7-842b-5092-bda6-803b2a2d5089"
+    ],
+    "assessmentUploads": [
+      "d72da0c4-9b65-57f6-a4f6-bf6b6b686388",
+      "2203ba32-cf5b-5e55-8ac4-54e7e09f2c92",
+      "9dcda096-7313-5d3c-bf5f-4a758f347df8",
+      "1248f0cd-aa65-5c99-a884-7cb845618dce",
+      "0a070874-005f-56a8-bbba-167d8eccd22b",
+      "1e6ced1d-5f76-5b98-8de8-d74b7fb6df02",
+      "82970724-5163-5431-8aea-64aca09c216d",
+      "4e6748e9-a570-57a7-a6b9-ec44bf51410d",
+      "375bfe5a-38fc-5479-b7f2-6a1100e2bf5f",
+      "5af6d2d3-234b-5c11-9bea-7c232764752e"
+    ],
+    "assessmentCsvFiles": [
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\Brightpath_Westbridge_competition_intern_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\Brightpath_Westbridge_testing_intern_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\Brightpath_Westbridge_shortlisted_drive_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\Brightpath_Westbridge_graduate_drive_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\Brightpath_Westbridge_plus4_drive_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\Brightpath_Westbridge_senior_backend_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\Brightpath_Westbridge_platform_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\QATestCo_Westbridge_intern_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\QATestCo_Westbridge_drive_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\QATestCo_Westbridge_jobs_results.csv",
+      "C:\\Users\\place\\Work\\Placementhub&internsafar work\\campus-placement-multiuser\\docs\\project-cortex\\work\\2026-12-26-westbridge-showcase\\csv\\QATestCo_Westbridge_intern_fcfs_reject_sample.csv"
+    ],
+    "daiAssessmentUploadId": "8d44a8b0-3b9e-4c08-96de-ed75dfc0450b",
+    "alias6UserId": null,
+    "alias6StudentId": null,
+    "alias6CvId": null
+  },
+  "previous": {
+    "alias2PreferredJobTitles": null,
+    "alias2PreferredWorkModes": null,
+    "tenantDiscussionsThreads": [
+      {
+        "id": "d-westbridge-drive",
+        "topic": "Graduate Software Engineer Drive schedule",
+        "campus": "Westbridge Institute (Testing)",
+        "company": "Brightpath Labs (Testing)",
+        "replies": [
+          {
+            "by": "Rahul Menon",
+            "role": "college",
+            "text": "Please confirm the auditorium is available for the Graduate Software Engineer Drive."
+          },
+          {
+            "by": "Neha Kapoor",
+            "role": "company",
+            "text": "Confirmed. Brightpath Labs will arrive at 9:00 am on 22 January."
+          }
+        ],
+        "lastActivity": "Today"
+      }
+    ],
+    "plus4": {
+      "userId": "0cf1d840-9d7a-4f5f-931c-ee6fd84c24c4",
+      "studentId": "f8b44629-a5cd-4acd-921f-3cfcb11c33af",
+      "phone": null,
+      "graduationYear": 2028,
+      "batchYear": 2024,
+      "joiningAcademicYear": "2024",
+      "tenthPercentage": null,
+      "twelfthPercentage": null,
+      "resumeUrl": null,
+      "bio": null,
+      "placementStatus": "unplaced",
+      "preferredJobTitles": null,
+      "preferredWorkModes": null,
+      "preferredLocations": null
+    },
+    "alias3PreferredJobTitles": null,
+    "alias3PreferredWorkModes": null,
+    "dataAnalystIntern": {
+      "applicationId": "2cd9e43a-e9a1-4f02-9cd1-d8d341549840",
+      "studentId": "2c7196a2-e6d4-4dd5-8b2d-86031fdbe5bb",
+      "status": "selected"
+    },
+    "dataAnalystInternNotes": {
+      "ppoEmployerNotes": "We would like to offer Meera a pre-placement offer after this internship.",
+      "guideNotes": "Faculty guide for Meera's internship."
+    },
+    "daiAssessment": {
+      "id": "82e0b05a-da8b-42fd-af1e-3a6b92faf40d",
+      "student_profile_id": "2c7196a2-e6d4-4dd5-8b2d-86031fdbe5bb",
+      "application_id": "2cd9e43a-e9a1-4f02-9cd1-d8d341549840",
+      "roll_number": "WB2022CSE014",
+      "candidate_name": "Meera Iyer",
+      "hiring_result": "Select",
+      "remarks": "Selected for the Data Analyst internship."
+    },
+    "qaWestbridgeApproval": null
+  },
+  "modified": {
+    "plus4": {
+      "graduationYear": {
+        "from": 2028,
+        "to": 2026
+      },
+      "batchYear": {
+        "from": 2024,
+        "to": 2022
+      },
+      "joiningAcademicYear": {
+        "from": "2024",
+        "to": "2022"
+      },
+      "placementStatus": {
+        "from": "unplaced",
+        "to": "placed"
+      }
+    },
+    "qaWestbridgeApprovalCreated": true,
+    "qaWestbridgeApproval": {
+      "employer": "QA Test Co",
+      "email": "cleandesk399@mail.bu.app",
+      "from": "approved",
+      "to": "approved"
+    },
+    "dataAnalystInternOffer": {
+      "id": "3ea7fa8b-8b68-42d1-93e7-6dc655ce15a4",
+      "studentId": "f8b44629-a5cd-4acd-921f-3cfcb11c33af",
+      "status": "pending"
+    },
+    "daiAssessment": {
+      "fromStudentId": "2c7196a2-e6d4-4dd5-8b2d-86031fdbe5bb",
+      "toStudentId": "f8b44629-a5cd-4acd-921f-3cfcb11c33af",
+      "hiringResult": "Select"
+    }
+  },
+  "deleted": {
+    "alias6UserId": "40e9b3a2-1ba6-5e15-8806-1ef131fe627d",
+    "alias6StudentId": "4b23e1dc-ff88-5aaa-a6a8-782b2d787f77",
+    "alias6CvId": "873efd57-f1ce-5d44-a8ba-b465c95ccfb7",
+    "alias6Email": "alias6@placementhub.online"
+  },
+  "counts": {
+    "unusedInternshipsAlias2": 4,
+    "unusedProjects": 4,
+    "unusedHackathons": 3,
+    "unusedAlumniJobs": 6,
+    "unusedApprovedDrivesAlias2": 8
+  }
+}
