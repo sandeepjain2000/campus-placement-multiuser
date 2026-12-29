@@ -90,7 +90,7 @@ src/
 | alumni | `jobs`, `applications/[type]`, `getting-started` |
 | employer | `overview`, `getting-started`, `select-campus`, `drives`, `internships`, `projects`, `alumni/jobs`, `applications`, `fcfs-unavailable`, `offers`, `offer-templates`, `hiring-assessment`, `assessment-uploads`, `assessment-update-online`, `assessment-summary`, `interviews`, `internship-feedback`, `internship-supervisors`, `internship-ppo`, `profile`, `marketplace`, `sponsorships`, `startup-funding`, `campus-guest-needs`, `mentorship-requests`, `clarifications`, `discussions`, `communication-templates`, `calendar`, `settings`, `jobs` (legacy), `offers-upload` (redirect) |
 | college | `overview`, `getting-started`, `students`, `applications`, `offers`, `employers`, `marketplace`, `sponsorships`, `startup-funding`, `drives`, `internships`, `internship-results`, `hiring-assessment`, `interviews`, `internship-feedback`, `internship-guides`, `internship-ppo`, `clarifications`, `discussions`, `communication-templates`, `message-templates`, `bulk-notifications`, `feature-ideas`, `calendar`, `events`, `guest-engagements`, `mentorship-requests`, `jobs`, `reports`, `skill-demand`, `audit-reports`, `enrollment-key`, `rules`, `academic-years`, `infrastructure`, `settings`, `assessments` (legacy), `offers-upload` (redirect) |
-| admin | `overview`, `getting-started`, `colleges`, `employers`, `students`, `placement-listings`, `marketplace`, `users`, `archived-students`, `email-templates`, `pending-registrations`, `feedback`, `error-logs`, `email-logs`, `audit-reports`, `menu-highlight`, `settings` |
+| admin | `overview`, `getting-started`, `colleges`, `employers`, `students`, `placement-listings`, `marketplace`, `users`, `archived-students`, `email-templates`, `pending-registrations`, `bulk-college-registration`, `feedback`, `error-logs`, `email-logs`, `audit-reports`, `menu-highlight`, `settings` |
 
 ### `src/app/api/` groups (276 handlers, counted 2026-12-29)
 
@@ -119,6 +119,7 @@ src/
 | AI | `aiSearch/`, `resumeReview/`, `skillSuggest/`, `skillDictionary/`, `helpChatLimits.js` |
 | Skill Insights | `skillInsights/` (UI in `src/components/skillInsights/`) |
 | College account setup | `collegeOnboarding.js`, `registrationLocks.js` |
+| Bulk College Registration | `bulkCollegeRegistration/` (UI in `src/components/admin/bulkCollegeRegistration/`) |
 | Certifications | `studentCertifications.js`, `studentCertificationsStore.js`, `certificationCatalogue/` |
 
 Full map: `src/lib/README.md`.
@@ -129,7 +130,7 @@ Full map: `src/lib/README.md`.
 db/
 ├── schema.sql
 ├── seed.sql
-├── migrations/002_… … 129_…      # 062 retired no-op; 087 and 088 duplicated; 128 and 129 applied on shared DB 2026-12-26
+├── migrations/002_… … 130_…      # 130 applied on shared DB 2026-12-29; 062 retired no-op; 087 and 088 duplicated; 128 and 129 applied on shared DB 2026-12-26
 │   └── post-deploy/123_drop_cv_reviews_expires_at.sql
 ├── seeds/
 ├── scripts/
@@ -147,7 +148,7 @@ db/
 | `src/app/dashboard/` | `src/app/dashboard/README.md` |
 | Role dashboards | `src/app/dashboard/{student,alumni,employer,college,admin}/README.md` |
 | `src/components/`, `ui/` | `src/components/README.md`, `src/components/ui/README.md` |
-| `src/lib/` | `src/lib/README.md` and `aiSearch`, `resumeReview`, `skillSuggest`, `skillDictionary`, `skillInsights`, `certificationCatalogue`, `email`, `academicTaxonomy` READMEs |
+| `src/lib/` | `src/lib/README.md` and `aiSearch`, `resumeReview`, `skillSuggest`, `skillDictionary`, `skillInsights`, `bulkCollegeRegistration`, `certificationCatalogue`, `email`, `academicTaxonomy` READMEs |
 | `src/config/`, `src/content/` | their README |
 | `db/` | `db/README.md`, `db/migrations/README.md`, `db/seeds/README.md`, `db/sqlite/README.md` |
 | `scripts/`, `qa/` | `scripts/README.md`, `qa/README.md` |

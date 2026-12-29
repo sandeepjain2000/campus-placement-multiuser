@@ -85,6 +85,7 @@ function getQuickActions(role, employerHasCampus, isAlumni) {
   if (role === 'super_admin') {
     return [
       { label: 'Onboard colleges & employers', href: '/dashboard/admin/pending-registrations' },
+      { label: 'Bulk College Registration', href: '/dashboard/admin/bulk-college-registration' },
       { label: 'Colleges', href: '/dashboard/admin/colleges' },
       { label: 'Employers', href: '/dashboard/admin/employers' },
       { label: 'Students', href: '/dashboard/admin/students' },

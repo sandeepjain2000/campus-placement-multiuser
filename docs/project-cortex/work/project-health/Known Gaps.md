@@ -607,6 +607,7 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 - **Context:** the CV review retention ("kept while the CV is active", 2026-12-16) is an approved product decision, not a legal-compliance confirmation. DeepSeek API retention questions are still open (`docs/project-cortex/domains/resume-strength-review.md`).
 - **Needs:** owner and counsel. No code change proposed here.
 - **Decision 2026-12-23:** owner said this is not a simple solution and should stay open. Do not implement it now. Needed later: a retention schedule per data type, a deletion-request process, backup and log handling, and counsel review against the DPDP Act.
+- **Added 2026-12-29:** Bulk College Registration keeps every uploaded row, including contact details of people who never registered, in `college_registration_records` with no expiry. The owner deferred automated clean-up. Only Super Admins can read it.
 
 ## 2026-12-22 — Found while writing the folder README context files (report only, not fixed)
 

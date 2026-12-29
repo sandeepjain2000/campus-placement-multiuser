@@ -9,7 +9,7 @@ Platform administration: onboarding, directory, support, settings, AI switches, 
 | Path | Role |
 |------|------|
 | `src/app/dashboard/admin/` | Admin pages |
-| `src/app/api/admin/` | 32 handlers |
+| `src/app/api/admin/` | 43 handlers (11 for bulk college registration) |
 | `src/lib/adminAuth.js` | `requireSuperAdmin` |
 | `src/lib/impersonation.js` | Proxy login |
 | `src/lib/platformSettings.js` | JSON settings namespaces |
@@ -29,6 +29,7 @@ Platform administration: onboarding, directory, support, settings, AI switches, 
 | | Archived students | `archived-students/` | `/api/admin/archived-students` |
 | Communication & Support | Email templates | `email-templates/` | `/api/admin/email-templates` |
 | Operations & Risk | Onboard colleges & employers | `pending-registrations/` | `/api/admin/pending-registrations` |
+| Operations & Risk | Bulk College Registration | `bulk-college-registration/` | `/api/admin/bulk-college-registration/**` |
 | | Feedback inbox | `feedback/` | `/api/feedback` |
 | | Error logs | `error-logs/` | `/api/admin/error-logs` (`platform_error_logs`) |
 | | Email logs | `email-logs/` | `/api/admin/email-logs` (`mail_delivery_logs`) |
@@ -40,9 +41,17 @@ Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`),
 
 Certification catalogue (Vercel 2026-12-24): SuperAdmin can add, edit, deactivate, activate, delete, reset to the built-in list, and restore missing starter entries. Saves send `baseVersion` and return 409 on a stale version. Impersonation is refused. General settings GET omits `certificationCatalogue`. Signed-in SuperAdmin catalogue smoke was not run: no authorised SuperAdmin test account was configured.
 
-## College registration direction (2026-12-29)
+## Bulk College Registration (2026-12-29, Vercel `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz`)
 
-The BIZATHON Automation screen and its APIs were removed on 2026-12-29 because the external automation approach is superseded. The owner intends a **Bulk College Registration** screen here: upload CSV or Excel, review, and explicitly register colleges that are approved automatically and receive a password-setup email. It is not built. The retained service in `src/lib/collegeOnboarding.js` still leaves accounts awaiting approval after setup. See `DECISIONS.md`.
+Page `/dashboard/admin/bulk-college-registration`. It replaces the removed BIZATHON automation. Code and rules: `src/lib/bulkCollegeRegistration/README.md`.
+
+- Upload `.csv`, `.xls` or `.xlsx` (2 MB, 1,000 rows, 200 eligible). Excel uses the first visible sheet. Only Status exactly `Interested` qualifies. Every row is saved when registration starts.
+- Titles are removed from contact names, initials are accepted and a designation alone is refused. 10-digit Indian mobiles become `+91…`.
+- Registration runs in groups of 10 while the page is open. It stops when 10 or fewer emails remain in the daily limit.
+- Retry covers failed creation. Resend covers unverified pending accounts. Resume compares the supplied file with history and continues only outstanding rows.
+- A deleted account can be registered again once, after confirmation, if the original college is also gone.
+- Tracking reads verification live. Attempt history is in `audit_logs` (`BULK_COLLEGE_ATTEMPT`, `BULK_COLLEGE_BATCH_CREATED`, `tenant_id` NULL).
+- Without migration 130 the page reports that it is unavailable.
 
 ## Approval
 

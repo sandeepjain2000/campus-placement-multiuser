@@ -60,7 +60,7 @@ Conditions:
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` (2026-12-29). Shared database has migrations 128 and 129. GitHub `main` has the same 2026-12-29 tree, on top of `7b209d6`.
+Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz` (2026-12-29). Shared database has migrations 128, 129 and 130. GitHub `main` has the 2026-12-29 tree including Bulk College Registration, on top of `b46a7fd`.
 
 ## UI-only AWS release (2026-12-23) — executed on AWS only
 
@@ -275,6 +275,15 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 - **AWS rollback:** `~/placementhub-old-20261208-1050` (newest backup). Removed the two older backups `~/placementhub-old-20261203-1230` and `~/placementhub-old-20261204-1202` and the empty `~/placementhub-new` left by the 4 Dec push. Disk 64% → 56% (13 GB free). InternSafar not restarted (PID `206368`). New PH process logged only the SQLite startup warning.
 - **Unlock any time:** `pm2 restart placementhub` clears all throttle counts (sessions stay signed in).
 - **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
+
+## Bulk College Registration deploy (2026-12-29) — `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz`
+
+- **Migration:** `npm run db:migrate:130` on the shared database before the deploy. Two new tables, no backfill. Their access matches the other public tables.
+- **Deploy:** `deploy.bat` from the working tree. New dependency `xlsx` 0.20.3, installed from `cdn.sheetjs.com`. No env change. Pushed to GitHub `main` later the same day, on top of `b46a7fd`. AWS not involved.
+- **Checks:** Jest 2971 passing, 31 skipped. Isolated Postgres tests and a browser walkthrough against a production build with a local mail sink.
+- **Smoke:** `/login` 200. Signed out, the new page redirected to `/login` and the five new GET APIs returned 401. `platform_error_logs` held only those five refusals. No signed-in check on Vercel. The live `SMTP_DAILY_SEND_LIMIT` was not inspected (default 30).
+- **Rollback:** redeploy the previous build and leave the tables. Accounts already created stay ordinary registrations.
+- **AWS later:** confirm 119, apply 130, then ship the code with the retained registration lock and `collegeOnboarding.js` code.
 
 ## BIZATHON removal deploy and GitHub push (2026-12-29) — `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`
 

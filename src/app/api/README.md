@@ -1,6 +1,6 @@
 # `src/app/api/` — JSON API
 
-276 `route.js` handlers (counted 2026-12-29). The middleware does **not** protect `/api/*` by role: every handler must check the session and role itself. The middleware only adds security headers and, for placement list/detail APIs, `Cache-Control: no-store` (`isPlacementApiPath` in `src/lib/placementReadRoute.js`).
+287 `route.js` handlers (counted 2026-12-29). The middleware does **not** protect `/api/*` by role: every handler must check the session and role itself. The middleware only adds security headers and, for placement list/detail APIs, `Cache-Control: no-store` (`isPlacementApiPath` in `src/lib/placementReadRoute.js`).
 
 ## Handler conventions
 
@@ -36,7 +36,7 @@ export const GET = __platformApiHandlers.GET;
 
 | Group | Handlers | Who may call | Notes |
 |---|---|---|---|
-| `admin/` | 32 | `super_admin` | Directory, approvals, settings, logs, impersonation, marketplace admin, CV review usage, certification catalogue |
+| `admin/` | 43 | `super_admin` | Directory, approvals, settings, logs, impersonation, marketplace admin, CV review usage, certification catalogue, bulk college registration |
 | `college/` | 73 | `college_admin` (writes) / `placement_committee` (reads) | Largest group. Tenant from session. Student certifications are read-only. Preference suggestions: `students/preference-suggestions`. Read-only skill analytics for `college_admin`: `reports/skills` |
 | `employer/` | 58 | `employer` | Every campus-specific write checks an approved tie-up. Student certifications are read-only. `applications/student-profile` omits `willingToTravel` and still returns `willingToRelocate` and `preferredJobTypes` |
 | `student/` | 49 | `student` | Apply, CVs, CV review, job tracker, AI search, offers, certifications, preference suggestions, Not interested (`opportunity-exclusions`), read-only skill analytics (`skill-insights`). Alumni offers and interviews are limited to alumni jobs. Campus PPO, mentorship, internship feedback, clarifications and drive applications refuse alumni |

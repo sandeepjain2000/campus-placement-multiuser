@@ -164,3 +164,7 @@ Coverage, priorities and period differences are visible only in the fixture scre
 ## College account setup (2026-12-29, local)
 
 Jest: `src/lib/__tests__/collegeOnboarding.unit.test.js` and `pending-registrations/__tests__/page.test.jsx`. Isolated database: `src/lib/__tests__/collegeOnboarding.pg.test.js` with `PH_ISOLATED_TEST_DATABASE_URL` (localhost `ph_isolated_test`), `--runInBand --forceExit`, once as-is and once with `VERCEL=1`. It calls the service directly and mocks every sender. The BIZATHON monitoring suites were removed with that feature.
+
+## Bulk College Registration (2026-12-29)
+
+Jest: `src/lib/bulkCollegeRegistration/__tests__/` and `src/app/dashboard/admin/bulk-college-registration/__tests__/`. Isolated database: `service.pg.test.js` with the same `PH_ISOLATED_TEST_DATABASE_URL` setup as above. Do not register colleges through this feature on the shared database for testing. The end-to-end walkthrough used a production build, a throwaway database, a synthetic Super Admin and a local SMTP sink at 1440 and 390 px.

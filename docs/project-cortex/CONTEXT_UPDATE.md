@@ -66,7 +66,7 @@ if (Test-Path $dest) { Remove-Item $dest -Force }
 Compress-Archive -Path $src -DestinationPath $dest -CompressionLevel Optimal
 ```
 
-Last zip rebuild: **2026-12-29** (Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` and the GitHub push of the 2026-12-29 tree recorded; external BIZATHON automation superseded and removed; earlier the same day Vercel `dpl_J2273FNhVWa749tsRptXcf4xsQjg` recorded for the Skill Demand page; alias2 branch filled on the shared database, PH-FN-25; earlier the same day Vercel `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB` recorded after Skill Insights gate wording, Reports paging and notice hide, the sample-data notice hide, BIZATHON Already completed notes, BIZATHON monitoring, the skills library in `skills/` and the Skill Insights Vercel deploy).
+Last zip rebuild: **2026-12-29** (Bulk College Registration on Vercel `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz`, migration 130 applied, pushed to GitHub `main`; earlier the same day Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` and the GitHub push of the 2026-12-29 tree recorded; external BIZATHON automation superseded and removed; earlier the same day Vercel `dpl_J2273FNhVWa749tsRptXcf4xsQjg` recorded for the Skill Demand page; alias2 branch filled on the shared database, PH-FN-25; earlier the same day Vercel `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB` recorded after Skill Insights gate wording, Reports paging and notice hide, the sample-data notice hide, BIZATHON Already completed notes, BIZATHON monitoring, the skills library in `skills/` and the Skill Insights Vercel deploy).
 
 ## Skills
 

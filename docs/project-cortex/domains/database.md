@@ -11,7 +11,7 @@ PostgreSQL schema, migrations, seeds, and which database has which migration.
 | `src/lib/db.js` | `pg` pool: `query`, `getClient`, `transaction`. Pool max 1 on serverless, 20 otherwise |
 | `src/lib/pgSsl.js` | SSL options |
 | `db/schema.sql` | Base schema. Not complete |
-| `db/migrations/` | Numbered changes `002`–`129` |
+| `db/migrations/` | Numbered changes `002`–`130` |
 | `scripts/db_exec_sql_file.js` | Applies one SQL file in one transaction |
 | `docs/help/developer/database-schema.md` | Generated full schema (`npm run db:generate-docs`) |
 
@@ -19,7 +19,7 @@ PostgreSQL schema, migrations, seeds, and which database has which migration.
 
 | Database | Used by | Migration state (recorded 2026-12-26) |
 |---|---|---|
-| Supabase (shared) | Local dev **and** Vercel | Through 123; **124 applied** (gender CHECK present); **125 applied 2026-12-24**; **126 applied 2026-12-24**; **127 applied 2026-12-26**; **128 applied 2026-12-26** (`willing_to_travel` present, existing rows `NULL`); **129 applied 2026-12-26** (`preferred_job_types` present, existing rows `NULL`) |
+| Supabase (shared) | Local dev **and** Vercel | Through 123; **124 applied** (gender CHECK present); **125 applied 2026-12-24**; **126 applied 2026-12-24**; **127 applied 2026-12-26**; **128 applied 2026-12-26** (`willing_to_travel` present, existing rows `NULL`); **129 applied 2026-12-26** (`preferred_job_types` present, existing rows `NULL`); **130 applied 2026-12-29** (bulk registration tables) |
 | AWS RDS (shared server with InternSafar; PH tables plain names, IP tables `ip_` / `ism_`) | `app.placementhub.online` | Through 119 |
 
 A migration or seed run locally changes Vercel's data at once. Never restore a whole-database snapshot on AWS: it would roll InternSafar back too.
@@ -57,6 +57,7 @@ erDiagram
 | Academic | `taxonomy_*` (096), `tenant_academic_years` |
 | Platform | `platform_settings` (JSON namespaces, including `skillDictionary` and `certificationCatalogue`), `menu_highlight_config` (118), `system_email_templates` (+ versions, 116), `notifications`, `documentation_help_chunks`, `feature_ideas`, `user_data_exports`, `login_support_messages`, `marketplace_*` (108) |
 | Logs | `platform_error_logs`, `mail_delivery_logs`, audit log tables |
+| Bulk college registration | `college_registration_batches`, `college_registration_records` (130). `registration_status`: pending, processing, initiated, failed, already_registered, excluded. `email_status`: not_sent, sending, sent, skipped, failed, unknown. Links to `users` and `tenants` are ON DELETE SET NULL |
 
 ## Migration eras
 
@@ -67,6 +68,7 @@ erDiagram
 | 061–089 | Login support, college approval of postings, assessments, alumni jobs, offer templates |
 | 090–116 | Internship outcomes, taxonomy, CVs, placement committee, rollover, marketplace, email template versions |
 | 117–129 | Project attachments, menu highlight, approval timestamp, drafts, CV reviews, gender, student certifications, job-search preference columns, student opportunity exclusions, willingness to travel, preferred job types |
+| 130 | Bulk college registration tracking |
 
 ### Notable recent migrations
 
@@ -85,8 +87,9 @@ erDiagram
 | 127 | `student_opportunity_exclusions` | Student Not interested rows. One drive or posting per student. Additive. Normal app rollback leaves this table | **applied 2026-12-26** | **not applied** |
 | 128 | `student_willing_to_travel` | Nullable `willing_to_travel` on `student_profiles`. No default, no backfill. Existing rows stay `NULL` (Not specified). Additive. Normal app rollback leaves the column | **applied 2026-12-26** | **not applied** |
 | 129 | `student_preferred_job_types` | Nullable `preferred_job_types` on `student_profiles`. No default, no backfill. Existing rows stay `NULL` (no preference). Additive. Normal app rollback leaves the column | **applied 2026-12-26** | **not applied** |
+| 130 | `bulk_college_registration` | `college_registration_batches`, `college_registration_records`. Additive, needs 119, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the tables | **applied 2026-12-29** | **not applied** |
 
-A draft `130_bizathon_monitoring.sql` was deleted on 2026-12-29. It ran only on throwaway local databases, so 130 is free again.
+A draft `130_bizathon_monitoring.sql` was deleted on 2026-12-29. It ran only on throwaway local databases, The number was reused for `130_bulk_college_registration.sql`.
 
 **062** (`062_reset_all_passwords_admin123.sql`) was retired on 2026-12-23. It is now a no-op. The `db:reset-passwords` npm script was removed.
 

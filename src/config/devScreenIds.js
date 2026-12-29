@@ -130,6 +130,7 @@ const ROUTES_SORTED = [
   '/dashboard/student/tracker',
   '/dashboard/student/skill-insights',
   '/dashboard/college/skill-demand',
+  '/dashboard/admin/bulk-college-registration',
 ];
 
 /** @type {Record<string, string>} */

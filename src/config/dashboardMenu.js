@@ -11,7 +11,7 @@ import {
 import {
   LayoutDashboard, User, Bell, Target, FileEdit, Award, FileText,
   Building2, GraduationCap, FolderDot, Briefcase, ClipboardList, Send, Gem, MessageSquare,
-  Building, Calendar, Settings, TrendingUp, Users, HelpCircle, ListChecks, Inbox,
+  Building, Calendar, Settings, TrendingUp, Users, HelpCircle, ListChecks, Inbox, FileUp,
   CalendarDays, PartyPopper, SlidersHorizontal, Handshake, KeyRound, Mic, Download, Map, Rocket,
   CalendarRange, Table2, Store,
   Presentation,
@@ -579,6 +579,7 @@ export const menuConfig = {
         title: 'Operations & Risk',
         items: [
           { label: 'Onboard colleges & employers', href: '/dashboard/admin/pending-registrations', icon: Inbox },
+          { label: 'Bulk College Registration', href: '/dashboard/admin/bulk-college-registration', icon: FileUp },
           { label: 'Feedback inbox', href: '/dashboard/admin/feedback', icon: Inbox },
           { label: 'Error logs', href: '/dashboard/admin/error-logs', icon: AlertTriangle },
           { label: 'Email logs', href: '/dashboard/admin/email-logs', icon: Mail },

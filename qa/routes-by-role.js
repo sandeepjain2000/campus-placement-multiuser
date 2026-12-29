@@ -142,6 +142,7 @@ const superAdminRoutes = dedupe([
   { label: "Archived students", href: "/dashboard/admin/archived-students" },
   { label: "Email templates", href: "/dashboard/admin/email-templates" },
   { label: "Onboard colleges & employers", href: "/dashboard/admin/pending-registrations" },
+  { label: "Bulk College Registration", href: "/dashboard/admin/bulk-college-registration" },
   { label: "Feedback inbox", href: "/dashboard/admin/feedback" },
   { label: "Audit reports", href: "/dashboard/admin/audit-reports" },
   { label: "Settings", href: "/dashboard/admin/settings" },

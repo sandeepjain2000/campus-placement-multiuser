@@ -102,7 +102,7 @@ const nextConfig = {
   allowedDevOrigins: ['127.0.0.1', '192.168.1.102'],
   // Helps dev/SSR reliably resolve `next-auth` subpath exports (`next-auth/react`).
   transpilePackages: ['next-auth'],
-  serverExternalPackages: ['pdf-parse', 'mammoth', 'pg', 'pg-connection-string'],
+  serverExternalPackages: ['pdf-parse', 'mammoth', 'pg', 'pg-connection-string', 'xlsx'],
   // AI Resume Strength Review only (approved 2026-12-15): the route starts CV text extraction in a child
   // process by file path, so the file tracer cannot see the child script or the parser packages. This
   // key applies to that one route and changes no other route's packaging.

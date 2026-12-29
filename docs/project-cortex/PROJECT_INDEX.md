@@ -2,7 +2,7 @@
 
 Compact map for AI agents. **Not** a full README of the product. The product manual is `docs/product/placementhub-functionality.md`.
 
-**Last refresh:** 2026-12-29 (Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` and GitHub `main` carry the whole 2026-12-29 tree; external BIZATHON automation superseded: monitoring code, migration 130 and the external college onboarding API removed; earlier the same day Vercel `dpl_J2273FNhVWa749tsRptXcf4xsQjg`: dedicated college Skill Demand page; alias2 branch filled on the shared database for testing, PH-FN-25; earlier the same day Vercel `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`: Skill Insights gate wording, Reports event paging, Skill demand card grouping, sample-data notice hidden; the same working-tree deploy also shipped BIZATHON monitoring without migration 130). Previous: 2026-12-26 (migrations 128 and 129 applied. GitHub `main` is `7b209d6`. Vercel `dpl_BSM4BZSxsXd5boyXG5qW54xmt29k` after the SWC OOM fix. AWS unchanged).
+**Last refresh:** 2026-12-29 (Bulk College Registration on Vercel `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz`, migration 130 applied, pushed to GitHub `main`; earlier the same day Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` and GitHub `main` carried the tree before that; external BIZATHON automation superseded: monitoring code, migration 130 and the external college onboarding API removed; earlier the same day Vercel `dpl_J2273FNhVWa749tsRptXcf4xsQjg`: dedicated college Skill Demand page; alias2 branch filled on the shared database for testing, PH-FN-25; earlier the same day Vercel `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`: Skill Insights gate wording, Reports event paging, Skill demand card grouping, sample-data notice hidden; the same working-tree deploy also shipped BIZATHON monitoring without migration 130). Previous: 2026-12-26 (migrations 128 and 129 applied. GitHub `main` is `7b209d6`. Vercel `dpl_BSM4BZSxsXd5boyXG5qW54xmt29k` after the SWC OOM fix. AWS unchanged).
 
 After this file: open `FOLDER_STRUCTURE.md` to locate paths, then **one** `domains/*.md`, then live source.
 
@@ -71,14 +71,14 @@ flowchart LR
 | Host | Code | Database | Migrations |
 |------|------|----------|------------|
 | Local `npm run dev` → `http://localhost:3000` | Working tree, including willingness to travel, extended job preferences and Skill Insights | Shared Supabase from `.env.local` | Same database as Vercel; **128 applied**; **129 applied** |
-| Vercel `campus-placement-omega.vercel.app` | Latest `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` (2026-12-29): external college onboarding API and BIZATHON monitoring removed. Before that `dpl_J2273FNhVWa749tsRptXcf4xsQjg`: dedicated college Skill Demand page. Before that `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`: Skill Insights gate wording, Reports event paging, Skill demand grouping, notice hidden. Same deploy shipped BIZATHON monitoring code; shared database still has no migration 130. Previous: `dpl_7odJKtTaQnqxLbAsB2EbErsbk8ev`. Shared database has 128 and 129 | Shared Supabase | Through **123** applied; **124** applied; **125** applied; **126** applied; **127** applied; **128 applied 2026-12-26**; **129 applied 2026-12-26** |
+| Vercel `campus-placement-omega.vercel.app` | Latest `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz` (2026-12-29): Bulk College Registration. Before that `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`: external college onboarding API and BIZATHON monitoring removed. Before that `dpl_J2273FNhVWa749tsRptXcf4xsQjg`: dedicated college Skill Demand page. Before that `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`: Skill Insights gate wording, Reports event paging, Skill demand grouping, notice hidden. Same deploy shipped BIZATHON monitoring code; shared database still has no migration 130. Previous: `dpl_7odJKtTaQnqxLbAsB2EbErsbk8ev`. Shared database has 128, 129 and 130 | Shared Supabase | Through **123** applied; **124** applied; **125** applied; **126** applied; **127** applied; **128 applied 2026-12-26**; **129 applied 2026-12-26**; **130 applied 2026-12-29** |
 | AWS `https://app.placementhub.online` (PM2 `placementhub`, port 3001) | `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23) | AWS RDS, shared server with InternSafar | Through **119** |
-| GitHub `main` | Pushed 2026-12-29 on top of `7b209d6`. Includes Skill Insights, the college Skill Demand page, PH-FN-26, PH-FN-27 and the removal of the external college onboarding API | — | Earlier product commit `86467ff` remains in history |
+| GitHub `main` | Pushed 2026-12-29 on top of `b46a7fd`. Includes Bulk College Registration and migration 130. `b46a7fd` added Skill Insights, the college Skill Demand page, PH-FN-26, PH-FN-27 and the removal of the external college onboarding API | — | Earlier product commit `86467ff` remains in history |
 | Local `main` | Matches GitHub `main` after the 2026-12-29 push | — | Skill Insights needs no migration |
 
 Local writes hit the same database Vercel uses. AWS is separate.
 
-**AWS backlog:** migration 120; 121 → 122 → code → `post-deploy/123`; 124; 125; 126; 127; 128; 129; willingness to travel code; extended job preferences code; PH-FN-23 assessment eligibility code; `SANDBOX_DEFAULT_PASSWORD`; `DEEPSEEK_API_KEY`; `CRON_SECRET`; `DEVELOPER_NOTES_PASSWORD`; deactivate developer help rows; retained college setup code (registration locks, setup-pending guards, `/register/complete`, PH-UI-35). The 2026-12-24 Phase 2-only pack is superseded; do not deploy it. Checklist: `domains/push-checklist.md`.
+**AWS backlog:** migration 120; 121 → 122 → code → `post-deploy/123`; 124; 125; 126; 127; 128; 129; 130 with the Bulk College Registration code; willingness to travel code; extended job preferences code; PH-FN-23 assessment eligibility code; `SANDBOX_DEFAULT_PASSWORD`; `DEEPSEEK_API_KEY`; `CRON_SECRET`; `DEVELOPER_NOTES_PASSWORD`; deactivate developer help rows; retained college setup code (registration locks, setup-pending guards, `/register/complete`, PH-UI-35). The 2026-12-24 Phase 2-only pack is superseded; do not deploy it. Checklist: `domains/push-checklist.md`.
 
 ---
 
@@ -104,6 +104,7 @@ Local writes hit the same database Vercel uses. AWS is separate.
 | Not interested | `domains/student.md` | `src/lib/studentOpportunityExclusions.js`, `/api/student/opportunity-exclusions` |
 | Skill Insights | `domains/student.md`, `domains/college.md` | `src/lib/skillInsights/`, `src/components/skillInsights/`, `/api/student/skill-insights`, `/api/college/reports/skills` |
 | College account setup | `domains/auth.md`, `domains/superadmin.md` | `src/lib/collegeOnboarding.js`, `src/lib/registrationLocks.js`, `/register/complete`, `/api/registration/complete` |
+| Bulk College Registration | `domains/superadmin.md`, `domains/api-contracts.md` | `src/lib/bulkCollegeRegistration/`, `src/components/admin/bulkCollegeRegistration/`, `/api/admin/bulk-college-registration` |
 | Help Chat | `domains/help-chat.md` | `src/lib/helpRag.js`, `src/app/api/help/` |
 | API contracts | `domains/api-contracts.md` | `src/app/api/` |
 | Stack and environments | `domains/stack-and-environments.md` | `package.json` |
@@ -166,7 +167,7 @@ PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and GitHub `main` i
 | PH-FN-01 Hiring Results Dashboard ignores "Selected" | Decided not now |
 | PH-FN-06 to PH-FN-10 | On Vercel production and GitHub `main` 2026-12-23. Not on AWS |
 | Skill Insights (PH-FN-28, PH-FN-29) | On Vercel and GitHub `main` 2026-12-29 (latest `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`). College view is its own page, `/dashboard/college/skill-demand`. Sample-data notice hidden. Emerging skills deferred; thresholds uncalibrated |
-| External BIZATHON automation (PH-FN-30) | Superseded and removed 2026-12-29; gone from Vercel with `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`. Bulk College Registration is the intended replacement and is not started |
+| External BIZATHON automation (PH-FN-30) | Superseded and removed 2026-12-29; gone from Vercel with `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`. Replaced by Bulk College Registration (Vercel `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz`, GitHub `main`) |
 | Kiro review fixes (2026-12-23) | Recorded as local only in `STATUS.md` |
 
 Full list: `work/project-health/Known Gaps.md`.
