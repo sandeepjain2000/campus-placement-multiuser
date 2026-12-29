@@ -38,6 +38,10 @@ Before any UI migration, restyle, component, page layout, or design-system work 
 
 Also useful when already present: `impeccable`, `ui-ux-pro-max`, `ckm-ui-styling`.
 
+## Skills map and skills library
+
+Before any non-trivial task, open [`docs/project-cortex/SKILLS_MAP.md`](docs/project-cortex/SKILLS_MAP.md) and read the matching skills. It also covers design, backend, database, security, testing and code-review skills chosen by the owner. The full catalogue and the adapted copies are in [`docs/project-cortex/skills/README.md`](docs/project-cortex/skills/README.md). Read those online skills from their links instead of installing them. Project rules win over any skill.
+
 **Rule:** Do not invent ad-hoc UI kits or ignore these skills when they apply. Prefer them over freestyle design advice.
 
 ## When to auto-install skills

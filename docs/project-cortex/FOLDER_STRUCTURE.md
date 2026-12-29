@@ -1,7 +1,7 @@
 # Placement Hub — folder structure map
 
 **App root:** `campus-placement-multiuser/`  
-**Inspected from live tree:** 2026-12-26  
+**Inspected from live tree:** 2026-12-26 (college `skill-demand` added and `api/integrations` removed 2026-12-29)  
 **Omits:** `node_modules/`, `.next/`, `.git/`, `test-results/`, `playwright-report/`, `backups/`
 
 Use this to **locate** files. Then open the real path and that folder's `README.md`.
@@ -26,7 +26,7 @@ campus-placement-multiuser/
 ├── qa2/                         # Older expanded test matrix
 ├── adhoc/                       # Rarely used one-off scripts
 ├── docs/
-│   ├── project-cortex/          # THIS pack
+│   ├── project-cortex/          # THIS pack (skills/ holds the skills library)
 │   ├── product/                 # Product manual
 │   ├── help/                    # Role help markdown
 │   ├── test-cases/              # Excel / CSV test suites
@@ -73,7 +73,7 @@ src/
 │   │   ├── college/             # domains/college.md
 │   │   ├── admin/               # domains/superadmin.md
 │   │   └── alerts/, feedback/, help/, my-exports/
-│   └── api/                     # 275 route.js handlers
+│   └── api/                     # 276 route.js handlers
 ├── components/
 ├── lib/
 ├── config/
@@ -86,27 +86,27 @@ src/
 
 | Role | Folders under `src/app/dashboard/<role>/` |
 |------|-------------------------------------------|
-| student | `overview`, `getting-started`, `drives`, `internships`, `projects`, `hackathons`, `jobs`, `tracker`, `applications/[type]`, `interviews`, `offers`, `internship-feedback`, `internship-ppo`, `mentorship-requests`, `clarifications`, `profile`, `my-cvs`, `cvs`, `documents`, `calendar`, `discussions`, `reminders` |
+| student | `overview`, `getting-started`, `drives`, `internships`, `projects`, `hackathons`, `jobs`, `tracker`, `applications/[type]`, `interviews`, `offers`, `internship-feedback`, `internship-ppo`, `skill-insights`, `mentorship-requests`, `clarifications`, `profile`, `my-cvs`, `cvs`, `documents`, `calendar`, `discussions`, `reminders` |
 | alumni | `jobs`, `applications/[type]`, `getting-started` |
 | employer | `overview`, `getting-started`, `select-campus`, `drives`, `internships`, `projects`, `alumni/jobs`, `applications`, `fcfs-unavailable`, `offers`, `offer-templates`, `hiring-assessment`, `assessment-uploads`, `assessment-update-online`, `assessment-summary`, `interviews`, `internship-feedback`, `internship-supervisors`, `internship-ppo`, `profile`, `marketplace`, `sponsorships`, `startup-funding`, `campus-guest-needs`, `mentorship-requests`, `clarifications`, `discussions`, `communication-templates`, `calendar`, `settings`, `jobs` (legacy), `offers-upload` (redirect) |
-| college | `overview`, `getting-started`, `students`, `applications`, `offers`, `employers`, `marketplace`, `sponsorships`, `startup-funding`, `drives`, `internships`, `internship-results`, `hiring-assessment`, `interviews`, `internship-feedback`, `internship-guides`, `internship-ppo`, `clarifications`, `discussions`, `communication-templates`, `message-templates`, `bulk-notifications`, `feature-ideas`, `calendar`, `events`, `guest-engagements`, `mentorship-requests`, `jobs`, `reports`, `audit-reports`, `enrollment-key`, `rules`, `academic-years`, `infrastructure`, `settings`, `assessments` (legacy), `offers-upload` (redirect) |
+| college | `overview`, `getting-started`, `students`, `applications`, `offers`, `employers`, `marketplace`, `sponsorships`, `startup-funding`, `drives`, `internships`, `internship-results`, `hiring-assessment`, `interviews`, `internship-feedback`, `internship-guides`, `internship-ppo`, `clarifications`, `discussions`, `communication-templates`, `message-templates`, `bulk-notifications`, `feature-ideas`, `calendar`, `events`, `guest-engagements`, `mentorship-requests`, `jobs`, `reports`, `skill-demand`, `audit-reports`, `enrollment-key`, `rules`, `academic-years`, `infrastructure`, `settings`, `assessments` (legacy), `offers-upload` (redirect) |
 | admin | `overview`, `getting-started`, `colleges`, `employers`, `students`, `placement-listings`, `marketplace`, `users`, `archived-students`, `email-templates`, `pending-registrations`, `feedback`, `error-logs`, `email-logs`, `audit-reports`, `menu-highlight`, `settings` |
 
-### `src/app/api/` groups (275 handlers, counted 2026-12-26)
+### `src/app/api/` groups (276 handlers, counted 2026-12-29)
 
 | Group | Handlers | Domain |
 |-------|----------|--------|
-| `college/` | 72 | `domains/college.md` |
+| `college/` | 73 | `domains/college.md` |
 | `employer/` | 58 | `domains/employer.md` |
-| `student/` | 48 | `domains/student.md` |
-| `admin/` | 31 | `domains/superadmin.md` |
+| `student/` | 49 | `domains/student.md` |
+| `admin/` | 32 | `domains/superadmin.md` |
 | `demo/` | 12 | Demo data only |
 | `auth/` | 9 | `domains/auth.md` |
 | `public/` | 6 | Public |
 | `data-entry/` | 5 | Team password + staff |
 | `audit/`, `user/`, `guided-runner/` | 3 each | |
 | `feedback/`, `help/`, `marketplace/`, `screens/`, `debug/`, `developer-notes/` | 2 each | |
-| `academic-taxonomy`, `clarifications`, `cron`, `discussions`, `hiring-assessment`, `integrations`, `menu-highlight`, `notifications`, `platform`, `registration`, `s3`, `test-email` | 1 each | |
+| `academic-taxonomy`, `clarifications`, `cron`, `discussions`, `hiring-assessment`, `menu-highlight`, `notifications`, `platform`, `registration`, `s3`, `test-email` | 1 each | |
 
 ### Important `src/lib/` pieces
 
@@ -117,6 +117,8 @@ src/
 | Employer | `employer*.js`, `assessment*.js`, `jobPosting*.js`, `offer*.js` |
 | Mail | `mailer.js`, `demoMailSafe.js`, `email/` |
 | AI | `aiSearch/`, `resumeReview/`, `skillSuggest/`, `skillDictionary/`, `helpChatLimits.js` |
+| Skill Insights | `skillInsights/` (UI in `src/components/skillInsights/`) |
+| College account setup | `collegeOnboarding.js`, `registrationLocks.js` |
 | Certifications | `studentCertifications.js`, `studentCertificationsStore.js`, `certificationCatalogue/` |
 
 Full map: `src/lib/README.md`.
@@ -145,7 +147,7 @@ db/
 | `src/app/dashboard/` | `src/app/dashboard/README.md` |
 | Role dashboards | `src/app/dashboard/{student,alumni,employer,college,admin}/README.md` |
 | `src/components/`, `ui/` | `src/components/README.md`, `src/components/ui/README.md` |
-| `src/lib/` | `src/lib/README.md` and `aiSearch`, `resumeReview`, `skillSuggest`, `skillDictionary`, `certificationCatalogue`, `email`, `academicTaxonomy` READMEs |
+| `src/lib/` | `src/lib/README.md` and `aiSearch`, `resumeReview`, `skillSuggest`, `skillDictionary`, `skillInsights`, `certificationCatalogue`, `email`, `academicTaxonomy` READMEs |
 | `src/config/`, `src/content/` | their README |
 | `db/` | `db/README.md`, `db/migrations/README.md`, `db/seeds/README.md`, `db/sqlite/README.md` |
 | `scripts/`, `qa/` | `scripts/README.md`, `qa/README.md` |

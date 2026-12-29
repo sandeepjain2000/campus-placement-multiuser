@@ -12,6 +12,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
  *   profileComplete?: boolean;
  *   hasResume?: boolean;
  *   profileMissingLabels?: string[];
+ *   footerNote?: string;
  *   children: import('react').ReactNode;
  * }} props
  */
@@ -22,6 +23,7 @@ export default function StudentBrowsePrerequisitePanel({
   profileComplete = true,
   hasResume = true,
   profileMissingLabels = [],
+  footerNote = 'Projects, hackathons, and other campus listings stay hidden until the requirements above are satisfied.',
   children,
 }) {
   if (canBrowseListings) {
@@ -87,7 +89,7 @@ export default function StudentBrowsePrerequisitePanel({
       </Alert>
 
       <p className="text-sm italic text-muted-foreground">
-        Projects, hackathons, and other campus listings stay hidden until the requirements above are satisfied.
+        {footerNote}
       </p>
     </div>
   );

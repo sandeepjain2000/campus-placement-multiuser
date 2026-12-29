@@ -11,6 +11,7 @@ Test layers, accounts, mail safety and test-data rules.
 | `qa/README.md` | QA folder |
 | `docs/test-cases/` | Workbooks |
 | `domains/testing-case-map.md` | Every main-workbook case and its recorded status |
+| [../SKILLS_MAP.md](../SKILLS_MAP.md) § Testing | Test plan, test data, manual cases and Playwright skills. The rules on this page win |
 
 ## Confirmed behaviour
 
@@ -22,8 +23,8 @@ Do not treat one script’s pass count as the whole suite. Say which runner ran.
 
 | Layer | Where | Run |
 |---|---|---|
-| Unit / integration (Jest) | `src/**/__tests__/` (lib, API routes, components) | `npm run test:jest` (2,732 passing, 18 skipped on 2026-12-26 after extended job preferences). In this folder name, run Jest with `node .\node_modules\jest\bin\jest.js` |
-| Playwright | `qa/tests/` (20 specs: auth, blank screens per role, apply, offers, impersonation, criteria suites C2–C13, certifications entry) | `npm run test:smoke`, `npm run test:blank-screens`, `npx playwright test <spec>` (needs `npm run dev`; one worker) |
+| Unit / integration (Jest) | `src/**/__tests__/` (lib, API routes, components) | `npm run test:jest` (2,908 passing, 19 skipped on 2026-12-29 after Skill Insights; 2,732 passing, 18 skipped on 2026-12-26). In this folder name, run Jest with `node .\node_modules\jest\bin\jest.js` |
+| Playwright | `qa/tests/` (21 specs: auth, blank screens per role, apply, offers, impersonation, criteria suites C2–C13, certifications entry, opt-in skill insights) | `npm run test:smoke`, `npm run test:blank-screens`, `npx playwright test <spec>` (needs `npm run dev`; one worker) |
 | Workbook runners | `qa/runners/run-placementhub-*.mjs` → results in `qa/data/`, written back with `qa:xlsx-update` | `npm run qa:xlsx-suite` / `-remaining` / `-blocked` / `-delta` |
 | Guided / voice | `qa/runners/guided/`, playbooks in `qa/guided/` | `npm run test:guided:help` |
 | CV review quality | `qa/resume-review-eval/` (synthetic CVs) | `node qa/resume-review-eval/run-eval.mjs` |
@@ -129,7 +130,37 @@ Not interested (2026-12-26): Jest suites for exclusion rules, write API, listing
 
 Job Search Preferences (2026-12-24): Jest suites `studentJobPreferences.test.js`, `studentPreferenceSuggestions.test.js`, student profile `partialSave.test.js`, and the two preference-suggestion route tests. Full Jest before this deploy: 2644 passing, 18 skipped. Targeted Jest after migration 126: 70 passing. Migration 126 applied to the shared database. Vercel deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`. Live unauthenticated checks: login 200, `/register/complete` incomplete-link page, preference-suggestions 401, certifications 401, onboarding API 503. Signed-in preference save was not run: `QA_STUDENT_EMAIL` is unset and core accounts were not used.
 
-Vercel SWC build (2026-12-26, local): after `forceSwcTransforms`, `next build --webpack` compiled with SWC in 48s and generated 188 static pages. Targeted Jest `studentJobPreferences`, `travelPreferences` and `partialSave`: 77 passing. Full Jest was not re-run. Vercel deploy of this fix is still pending.
+Vercel SWC build (2026-12-26): after `forceSwcTransforms`, local `next build --webpack` compiled with SWC in 48s and generated 188 static pages. Targeted Jest 77 passing. Vercel deploy `dpl_BSM4BZSxsXd5boyXG5qW54xmt29k` compiled with the same flags in 89s. alias2 Vercel Preferences showed the four job types; PUT of Full-time / Internship / Contract returned 200 and was restored. Core accounts were not used.
 
 Extended job preferences (2026-12-26, local): targeted Jest 127 passing across job-type helpers, salary labels, partial save, travel compatibility, save sections, CSV headers, employer student-profile and data export. Full Jest: 2732 passing, 18 skipped, 1 suite skipped. Migration 128/129 combinations used mocked `hasColumn` fixtures because no isolated Postgres was available. Migrations 128 and 129 were applied to the shared database later the same day. After a `next dev` restart, alias2 PUT of job types and travel Yes returned 200; Preferences Save section showed Profile saved; values were restored. Local browser checks used alias2–alias5 and alias1. alias2 Preferences showed `₹6–9 LPA`, four job types and an in-flow picker at 1280 and 390 px. A non-empty job-type save returned the unavailable message before 129. alias4 edit showed the repaired picker and salary inputs. alias5 saw job types, no salary, and PATCH 403. alias1 Meera modal showed Preferred job type No preference and Expected CTC `₹6–9 LPA`; JSON omitted travel. alias2 internship browse was gated because `branch` is currently null; that gap is recorded separately. A Contact save during checks cleared alias2 Verified; the badge was restored. Preferences, salary and verification matched the pre-check snapshot afterwards.
 
+## Skill Insights (2026-12-29, on Vercel)
+
+| Layer | Where | Result |
+|---|---|---|
+| Jest: calculation, routes on a fake database, components, menu, source scan, existing Reports contract | `src/lib/skillInsights/__tests__/`, both new routes, `src/app/api/college/reports/__tests__/`, `src/components/skillInsights/__tests__/`, `dashboardMenuSkillInsights.test.js` | 158 passing |
+| Jest regression (skills, postings, eligibility, search, applications, navigation) and full run | Existing suites | 1350 in 53 suites, same as baseline. Full: 2908 passing, 19 skipped |
+| Read-only SQL. Fixtures are CTE parameters that shadow table names | `PH_SKILL_INSIGHTS_SQL_CHECK=1` with `sqlShadow.pg.test.js` | 11 passing; handlers issued 29 SELECTs and no writes |
+| Intercepted browser at 1280×800 and 375×812 | `PH_SKILL_INSIGHTS_BROWSER=1` with `qa/tests/skill-insights.spec.js` (other env names in `qa/README.md`) | 24 passing. Screenshots in ignored `qa/artifacts/skill-insights/` |
+| Live local checks on six showcase accounts | Temporary script on a server that ran every statement read-only | 47 passing |
+| Lint and build | Changed files; `next build --webpack` | 0 errors, 5 existing warnings; build passed |
+
+**Skill Demand page move (2026-12-29):** 180 targeted Jest tests passed. The 10 college cases of `skill-insights.spec.js` passed at 1280×800 and 375×812. Live local checks with alias4 covered the Home hub, sidebar and mobile menu, Back, filters, the empty state, CSV export, and Reports paging, search and export. Home and Reports made no skill demand request. Warm API responses took about 430 ms. Signed out, student and employer were redirected; they and the committee got 401 from the API. SuperAdmin was covered by Jest only.
+
+Synthetic fixtures are never inserted. Regenerate browser fixtures with `PH_WRITE_SKILL_FIXTURES=1`. Performance: the largest accepted input computed in 60–81 ms; each SQL statement ran under 1 ms in the database.
+
+Opening existing screens is not always read-only. Sign-in updates `last_login`, `/api/menu-highlight` ensures its table, failed API responses go to `platform_error_logs`, and student browse and dashboard GETs can reconcile offers. These writes were blocked or skipped during the checks.
+
+**Manual guide (read-only, default filters, figures from 2026-12-29 showcase data):**
+
+- `placementhubsupport+4` (campus, locked): Skill Insights, "Only openings for my batch", 50 postings from 2 employers, Problem Solving 40 (80%). The sample-data notice is hidden for now, including on Vercel after `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`. SQL, Python and React recorded. Drives 22, Internships 20, Projects 8 and Hackathons 6 (both insufficient), defaults plus Hackathons 56.
+- alias2 (campus): on 2026-12-29 the shared database branch was filled (`Computer Science and Engineering`) so Skill Insights and browse can open. Until that write, the page showed the profile checklist with Skill Insights wording (PH-FN-25).
+- alias3 (alumni): full-time and contract only, 12 postings, 7 skills, Java and SQL recorded. Full-time 9, Contract 3.
+- alias4 (college admin): student-level events show 10 of 35 rows, with Previous/Next. Reports has five exports and does not call `/api/college/reports/skills`. **Insights → Skill Demand** shows 50 postings, 2 students, 1 with recorded skills, coverage withheld inside the summary card. Skill demand CSV has 20 rows with blank coverage. `Data_note` is omitted while the sample-data notice is hidden.
+- alias5 (committee), alias1 (employer), signed out: both APIs answer 401.
+
+Coverage, priorities and period differences are visible only in the fixture screenshots. Full steps: workspace `.kiro/specs/popular-skills-insights/tasks.md`.
+
+## College account setup (2026-12-29, local)
+
+Jest: `src/lib/__tests__/collegeOnboarding.unit.test.js` and `pending-registrations/__tests__/page.test.jsx`. Isolated database: `src/lib/__tests__/collegeOnboarding.pg.test.js` with `PH_ISOLATED_TEST_DATABASE_URL` (localhost `ph_isolated_test`), `--runInBand --forceExit`, once as-is and once with `VERCEL=1`. It calls the service directly and mocks every sender. The BIZATHON monitoring suites were removed with that feature.

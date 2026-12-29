@@ -1,5 +1,8 @@
 /**
- * College accounts that PlacementHub creates on a college's behalf (BIZATHON onboarding automation).
+ * College accounts that PlacementHub creates on a college's behalf.
+ *
+ * Internal service only. No public route creates these accounts; a future caller must authorise the
+ * request and validate the email and college name before calling createPendingCollegeAccount.
  *
  * Such an account is "setup pending" until the college opens its setup link, confirms its email and
  * chooses a password (/register/complete). Until then it cannot sign in, be verified, approved or
@@ -34,7 +37,7 @@ export const AUDIT_INITIATE = 'INITIATE_COLLEGE_REGISTRATION';
 export const AUDIT_SEND = 'SEND_COLLEGE_SETUP_EMAIL';
 export const AUDIT_COMPLETE = 'COMPLETE_COLLEGE_REGISTRATION';
 
-const SEND_CALLERS = new Set(['initial', 'integration', 'admin']);
+const SEND_CALLERS = new Set(['initial', 'admin']);
 
 export function isSetupPending(user) {
   return Boolean(user) && user.password_hash === SETUP_PENDING_HASH;
@@ -49,7 +52,7 @@ export function setupEmailContext(id) {
   return `college_onboarding_setup:${id}`;
 }
 
-/** Designations that appear in the sheet instead of a person's name. Not stored as a contact name. */
+/** Designations that appear in uploaded data instead of a person's name. Not stored as a contact name. */
 const GENERIC_CONTACT = /^(office|info|tpo|principal|head|dean|director|placement|coordinator|scie)(\s+(office|info|tpo|principal|head|dean|director|placement|coordinator|scie))*$/i;
 
 /** First / last name from a contact name, or empty strings when it is missing, generic or not a valid person name. */
@@ -64,7 +67,7 @@ export function contactNameParts(contactName) {
 
 /**
  * Keep a phone only when it is a valid PlacementHub mobile number.
- * Sheet values often omit the country code (`9876543210`, `919876543210`); those are stored as `+91…`.
+ * Uploaded values often omit the country code (`9876543210`, `919876543210`); those are stored as `+91…`.
  * Anything else is left blank. The number itself is never invented.
  */
 export function cleanPhone(phone) {
@@ -183,7 +186,7 @@ function isoOrNull(value) {
   return Number.isFinite(d.getTime()) ? d.toISOString() : null;
 }
 
-/** Read-only account report for the integration GET. Never includes tokens or hashes. */
+/** Read-only account report for one email. Never includes tokens or hashes. */
 export async function getAccountReport(email, { collegeName } = {}) {
   const executor = { query };
   const row = await findAccount(executor, email);
@@ -267,7 +270,7 @@ export async function createPendingCollegeAccount(client, { email, collegeName, 
   );
   const userId = user.rows[0].id;
 
-  // Durable "created by automation" marker, committed with the account (survives setup completion).
+  // Durable "created by PlacementHub" marker, committed with the account (survives setup completion).
   await client.query(
     `INSERT INTO audit_logs (user_id, tenant_id, action, entity_type, entity_id, new_values)
      VALUES (NULL, $1::uuid, $2, 'users', $3::uuid, $4::jsonb)`,
@@ -307,7 +310,7 @@ async function insertSendRow(client, user, { id, status, caller, reason, actorUs
 /**
  * The only sender of college setup emails.
  *
- * Callers: initial (integration create), integration (send_setup_email), admin (Super Admin Resend).
+ * Callers: initial (first delivery, safe to retry; never resends a sent link), admin (Super Admin Resend).
  * Under the college's email lock it decides and records a "sending" claim, commits, sends outside the
  * transaction (the mailer needs its own pool connection; serverless pools have one), then records the
  * outcome. Concurrent callers see the claim and do not send again.
@@ -467,7 +470,7 @@ export async function completeCollegeSetup({ token, passwordHash, firstName, las
     );
     const user = r.rows[0];
     if (!user) return null;
-    // Phone, city and state are not written here. A blank completion form cannot erase the sheet values.
+    // Phone, city and state are not written here. A blank completion form cannot erase the stored values.
     await client.query(
       `INSERT INTO audit_logs (user_id, tenant_id, action, entity_type, entity_id, new_values, ip_address)
        VALUES ($1::uuid, $2::uuid, $3, 'users', $1::uuid, $4::jsonb, $5)`,

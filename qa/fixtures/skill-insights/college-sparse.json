@@ -1,0 +1,118 @@
+{
+  "state": "ready",
+  "testDataNotice": false,
+  "filters": {
+    "days": 365,
+    "types": [
+      "drive",
+      "internship",
+      "short_project"
+    ],
+    "department": null,
+    "batch": null
+  },
+  "availableTypes": [
+    "drive",
+    "internship",
+    "short_project",
+    "hackathon"
+  ],
+  "filterOptions": {
+    "departments": [
+      {
+        "value": "computer science",
+        "label": "Computer Science"
+      }
+    ],
+    "batches": [
+      2027
+    ]
+  },
+  "sample": {
+    "counted": 20,
+    "withoutSkills": 4,
+    "employers": 6,
+    "limited": true,
+    "insufficientReason": null,
+    "from": "2025-12-29T04:30:00.000Z",
+    "to": "2026-12-29T04:30:00.000Z"
+  },
+  "tooLargeReason": null,
+  "students": {
+    "total": 200,
+    "withSkills": 80,
+    "withoutDepartment": 0,
+    "withoutBatch": 0,
+    "withoutEligibilityGroup": 0
+  },
+  "coverageShown": true,
+  "priorities": {
+    "status": "sparse_coverage",
+    "items": []
+  },
+  "skills": [
+    {
+      "name": "Communication",
+      "postings": 20,
+      "percent": 100,
+      "employers": 6,
+      "students": 80,
+      "coveragePercent": 100,
+      "priority": false
+    },
+    {
+      "name": "SQL",
+      "postings": 8,
+      "percent": 40,
+      "employers": 5,
+      "students": 60,
+      "coveragePercent": 75,
+      "priority": false
+    },
+    {
+      "name": "Python",
+      "postings": 7,
+      "percent": 35,
+      "employers": 5,
+      "students": 50,
+      "coveragePercent": 63,
+      "priority": false
+    },
+    {
+      "name": "Power BI",
+      "postings": 6,
+      "percent": 30,
+      "employers": 3,
+      "students": 12,
+      "coveragePercent": 15,
+      "priority": false
+    },
+    {
+      "name": "Tally",
+      "postings": 5,
+      "percent": 25,
+      "employers": 1,
+      "students": 6,
+      "coveragePercent": 8,
+      "priority": false
+    },
+    {
+      "name": "Docker",
+      "postings": 3,
+      "percent": 15,
+      "employers": 3,
+      "students": 0,
+      "coveragePercent": 0,
+      "priority": false
+    },
+    {
+      "name": "Microsoft Excel",
+      "postings": 1,
+      "percent": 5,
+      "employers": 1,
+      "students": 70,
+      "coveragePercent": 88,
+      "priority": false
+    }
+  ]
+}

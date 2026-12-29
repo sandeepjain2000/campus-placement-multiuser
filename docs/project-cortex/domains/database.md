@@ -86,6 +86,8 @@ erDiagram
 | 128 | `student_willing_to_travel` | Nullable `willing_to_travel` on `student_profiles`. No default, no backfill. Existing rows stay `NULL` (Not specified). Additive. Normal app rollback leaves the column | **applied 2026-12-26** | **not applied** |
 | 129 | `student_preferred_job_types` | Nullable `preferred_job_types` on `student_profiles`. No default, no backfill. Existing rows stay `NULL` (no preference). Additive. Normal app rollback leaves the column | **applied 2026-12-26** | **not applied** |
 
+A draft `130_bizathon_monitoring.sql` was deleted on 2026-12-29. It ran only on throwaway local databases, so 130 is free again.
+
 **062** (`062_reset_all_passwords_admin123.sql`) was retired on 2026-12-23. It is now a no-op. The `db:reset-passwords` npm script was removed.
 
 Two files share `087` and two share `088`. Apply both of each.

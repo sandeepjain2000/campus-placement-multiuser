@@ -206,9 +206,33 @@ function makeQuery(world) {
       if (!a) return rows([]);
       return rows([{ id: a.id, status: a.status, is_deleted: Boolean(a.is_deleted) }]);
     }
+    // Rows with employer_withdrawn: true stand for an employer-withdrawn candidate (may reapply).
+    if (/FROM program_applications pa\s+LEFT JOIN job_postings jp/.test(text)) {
+      const [studentId, jobId] = params;
+      const a = world.programApplications.find((x) => x.student_id === studentId && x.job_id === jobId);
+      if (!a) return rows([]);
+      const canReapply = a.status === 'withdrawn' && Boolean(a.employer_withdrawn);
+      return rows([
+        { id: a.id, status: a.status, is_deleted: Boolean(a.is_deleted), employer_withdrawn: canReapply, can_reapply: canReapply },
+      ]);
+    }
+    if (text.includes('UPDATE program_applications pa')) {
+      const [studentId, jobId] = params;
+      const placeholders = new Set(text.match(/\$\d+/g));
+      if (placeholders.size !== params.length) throw new Error('bind parameter count mismatch');
+      const a = world.programApplications.find((x) => x.student_id === studentId && x.job_id === jobId);
+      if (!a || a.status !== 'withdrawn' || !a.employer_withdrawn) return rows([]);
+      const cvParam = text.match(/student_cv_id = COALESCE\(\$(\d+)::uuid, pa\.student_cv_id\)/);
+      if (cvParam) a.student_cv_id = params[Number(cvParam[1]) - 1] ?? a.student_cv_id;
+      Object.assign(a, { status: 'applied', employer_withdrawn: false, is_deleted: false });
+      return rows([{ id: a.id, status: a.status }]);
+    }
     if (text.includes('INSERT INTO program_applications')) {
-      const [studentId, jobId, status] = params;
-      const app = { id: `pa-${world.programApplications.length + 1}`, student_id: studentId, job_id: jobId, status, is_deleted: false };
+      const [studentId, jobId, status, , cvId] = params;
+      const app = {
+        id: `pa-${world.programApplications.length + 1}`, student_id: studentId, job_id: jobId, status, is_deleted: false,
+        student_cv_id: cvId ?? null,
+      };
       world.programApplications.push(app);
       return rows([{ id: app.id, status }]);
     }

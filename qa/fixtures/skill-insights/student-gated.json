@@ -1,0 +1,35 @@
+{
+  "state": "gated",
+  "audience": "campus",
+  "testDataNotice": false,
+  "gate": {
+    "canBrowseListings": false,
+    "profileComplete": false,
+    "hasResume": true,
+    "browseGateTitle": "Complete your profile to browse opportunities",
+    "browseGateMessage": "Please add your branch in Profile before you can browse projects, hackathons, and other campus listings.",
+    "profileMissingLabels": [
+      "Branch"
+    ]
+  },
+  "filters": {
+    "days": 365,
+    "types": [
+      "drive",
+      "internship",
+      "short_project"
+    ],
+    "relevant": true
+  },
+  "availableTypes": [
+    "drive",
+    "internship",
+    "short_project",
+    "hackathon"
+  ],
+  "branchMatchingApplied": null,
+  "sample": null,
+  "tooLargeReason": null,
+  "hasProfileSkills": false,
+  "skills": []
+}

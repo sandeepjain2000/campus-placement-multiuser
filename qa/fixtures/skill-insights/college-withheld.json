@@ -1,0 +1,141 @@
+{
+  "state": "ready",
+  "testDataNotice": false,
+  "filters": {
+    "days": 365,
+    "types": [
+      "drive",
+      "internship",
+      "short_project"
+    ],
+    "department": "mechanical",
+    "batch": null
+  },
+  "availableTypes": [
+    "drive",
+    "internship",
+    "short_project",
+    "hackathon"
+  ],
+  "filterOptions": {
+    "departments": [
+      {
+        "value": "computer science",
+        "label": "Computer Science"
+      },
+      {
+        "value": "mechanical",
+        "label": "Mechanical"
+      }
+    ],
+    "batches": [
+      2028,
+      2027
+    ]
+  },
+  "sample": {
+    "counted": 40,
+    "withoutSkills": 5,
+    "employers": 9,
+    "limited": false,
+    "insufficientReason": null,
+    "from": "2025-12-29T04:30:00.000Z",
+    "to": "2026-12-29T04:30:00.000Z"
+  },
+  "tooLargeReason": null,
+  "students": {
+    "total": 14,
+    "withSkills": 6,
+    "withoutDepartment": 3,
+    "withoutBatch": 3,
+    "withoutEligibilityGroup": 14
+  },
+  "coverageShown": false,
+  "priorities": {
+    "status": "sparse_coverage",
+    "items": []
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "postings": 22,
+      "percent": 55,
+      "employers": 9,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    },
+    {
+      "name": "SQL",
+      "postings": 19,
+      "percent": 48,
+      "employers": 9,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    },
+    {
+      "name": "Communication",
+      "postings": 16,
+      "percent": 40,
+      "employers": 8,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    },
+    {
+      "name": "Power BI",
+      "postings": 13,
+      "percent": 33,
+      "employers": 8,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    },
+    {
+      "name": "JavaScript",
+      "postings": 11,
+      "percent": 28,
+      "employers": 8,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    },
+    {
+      "name": "Git",
+      "postings": 9,
+      "percent": 23,
+      "employers": 7,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    },
+    {
+      "name": "Microsoft Excel",
+      "postings": 8,
+      "percent": 20,
+      "employers": 7,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    },
+    {
+      "name": "React",
+      "postings": 8,
+      "percent": 20,
+      "employers": 7,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    },
+    {
+      "name": "System design",
+      "postings": 4,
+      "percent": 10,
+      "employers": 4,
+      "students": null,
+      "coveragePercent": null,
+      "priority": false
+    }
+  ]
+}

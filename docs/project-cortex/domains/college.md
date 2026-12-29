@@ -9,7 +9,7 @@ College portal for `college_admin` (can write) and `placement_committee` (read-o
 | Path | Role |
 |------|------|
 | `src/app/dashboard/college/` | College pages |
-| `src/app/api/college/` | 70 handlers |
+| `src/app/api/college/` | 73 handlers |
 | `src/lib/collegeAccess.js` | `isPlacementCommitteePathAllowed`, `assertCollegeWriter` |
 | `src/lib/sessionTenant.js` | `resolveCollegeStaffTenantFromSession` |
 | `src/lib/collegeStudentsCsv.js` | Student CSV import |
@@ -50,6 +50,7 @@ College portal for `college_admin` (can write) and `placement_committee` (read-o
 | | Student Mentorship Requests | `mentorship-requests/` | `/api/college/mentorship-requests`. College can see student drafts (Known Gaps PH-FN-20). |
 | Alumni | Alumni Jobs | `jobs/` | `/api/college/jobs` |
 | Insights | Reports | `reports/` | `/api/college/reports`. `studentCompanyEvents` lists drive and program applications for the college (local only, 2026-12-23). |
+| | Skill Demand | `skill-demand/` | `/api/college/reports/skills` |
 | | Audit Reports | `audit-reports/` | `/api/audit/*` |
 | Administration | Enrollment Key | `enrollment-key/` | `/api/college/enrollment-ledger` |
 | | Placement Rules | `rules/` | `/api/college/rules` |
@@ -128,6 +129,19 @@ College calendar filter count shows how many filters are on (PH-UI-23, local 202
 ## Guest Faculty & Lectures
 
 **Add guest engagement** (`guest-engagements/add`) stores `kind`, `title`, `summary`, `requirements`, `time_hint` and `status` in `campus_engagement_listings`. **Location** is a requested field that is not built yet (Known Gaps PH-FN-13, 2026-12-23).
+
+## Skill Demand page (2026-12-29, on Vercel)
+
+**Insights → Skill Demand** (`/dashboard/college/skill-demand`, `CollegeSkillDemandSection.jsx`), between Reports and Audit Reports. It moved here from the bottom of Reports on 2026-12-29. Analytics load only when this page is open. Reports no longer shows or requests them, keeps its five exports, and `/api/college/reports` is unchanged. The API keeps its `/api/college/reports/skills` path. Counting rules are shared with the student page (`domains/student.md`, Skill Insights). The Reports student-level events table still shows 10 rows per page; CSV export includes every event. Skill demand keeps filters, the skills table and possible priorities as separate cards. The five summary counts, the withheld-coverage note and any branch-filter note share one summary card.
+
+- `college_admin` only, same session tenant as `/api/college/reports`. Committee, employers and SuperAdmin get 401. Only the college admin menu lists the page. Middleware sends other roles away; a committee user who types the address gets the page shell with an Unauthorized error, as on Reports (PH-SEC-08).
+- Campus opportunity types and active current students of that college. Alumni are excluded on both sides. Own period filter; the academic year selector is ignored.
+- Department (`department`, else `branch`) and graduation batch filters. With either set, a posting counts if it is relevant to at least one selected student. A notice says when selected students have no eligibility group.
+- Coverage = students recording the skill ÷ selected students with any recorded skill. Withheld below 10 such students.
+- Possible training priorities (up to 5) also need at least half of the selected students to have recorded skills. A skill qualifies with 5+ postings, 20%+ demand, 2+ employers and under 20% coverage. Copy presents them as prompts to check with students.
+- Withheld figures are removed on the server and left blank in the CSV.
+- Export CSV sits in the page header on desktop and phones, only while there are rows. It uses the shared `ExportCsvSplitButton` and keeps the `reports_skill_demand` file name. Formula-like cells get a leading apostrophe. `Data_note` is added only when the sample-data notice is on; that notice is hidden for now (2026-12-29, on Vercel).
+- Limits: 5,000 opportunities, 10,000 students.
 
 ## Constraints
 

@@ -1,0 +1,96 @@
+{
+  "state": "ready",
+  "audience": "campus",
+  "testDataNotice": false,
+  "gate": {
+    "canBrowseListings": true,
+    "profileComplete": true,
+    "hasResume": true,
+    "browseGateTitle": null,
+    "browseGateMessage": null,
+    "profileMissingLabels": []
+  },
+  "filters": {
+    "days": 365,
+    "types": [
+      "drive",
+      "internship",
+      "short_project"
+    ],
+    "relevant": true
+  },
+  "availableTypes": [
+    "drive",
+    "internship",
+    "short_project",
+    "hackathon"
+  ],
+  "branchMatchingApplied": true,
+  "sample": {
+    "counted": 40,
+    "withoutSkills": 5,
+    "employers": 9,
+    "limited": false,
+    "insufficientReason": null,
+    "from": "2025-12-29T04:30:00.000Z",
+    "to": "2026-12-29T04:30:00.000Z"
+  },
+  "tooLargeReason": null,
+  "hasProfileSkills": true,
+  "skills": [
+    {
+      "name": "Python",
+      "postings": 22,
+      "percent": 55,
+      "recorded": true
+    },
+    {
+      "name": "SQL",
+      "postings": 19,
+      "percent": 48,
+      "recorded": true
+    },
+    {
+      "name": "Communication",
+      "postings": 16,
+      "percent": 40,
+      "recorded": true
+    },
+    {
+      "name": "Power BI",
+      "postings": 13,
+      "percent": 33,
+      "recorded": false
+    },
+    {
+      "name": "JavaScript",
+      "postings": 11,
+      "percent": 28,
+      "recorded": true
+    },
+    {
+      "name": "Git",
+      "postings": 9,
+      "percent": 23,
+      "recorded": false
+    },
+    {
+      "name": "Microsoft Excel",
+      "postings": 8,
+      "percent": 20,
+      "recorded": true
+    },
+    {
+      "name": "React",
+      "postings": 8,
+      "percent": 20,
+      "recorded": false
+    },
+    {
+      "name": "System design",
+      "postings": 4,
+      "percent": 10,
+      "recorded": false
+    }
+  ]
+}

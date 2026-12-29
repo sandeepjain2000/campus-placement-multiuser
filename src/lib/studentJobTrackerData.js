@@ -207,8 +207,7 @@ async function loadDriveEligibility(driveIds) {
 }
 
 async function loadDraftRows(userId, isAlumni, types) {
-  try {
-    const res = await query(
+  const draftSql = (driveReapplySql, programReapplySql) =>
       `SELECT dft.id, dft.student_id, dft.drive_id, dft.job_id, dft.student_cv_id, dft.location_preference,
               dft.updated_at, sp.tenant_id AS student_tenant_id,
               d.title AS drive_title, d.status AS drive_status, d.drive_date,
@@ -228,33 +227,33 @@ async function loadDraftRows(userId, isAlumni, types) {
          AND NOT EXISTS (
            SELECT 1 FROM applications a
            WHERE a.student_id = dft.student_id AND a.drive_id = dft.drive_id AND COALESCE(a.is_deleted, false) = false
-             AND NOT ${driveEmployerCandidateWithdrawnSql('a')})
+             AND NOT ${driveReapplySql})
          AND NOT EXISTS (
            SELECT 1 FROM program_applications pa
            LEFT JOIN job_postings jp_draft ON jp_draft.id = pa.job_id
            WHERE pa.student_id = dft.student_id AND pa.job_id = dft.job_id AND COALESCE(pa.is_deleted, false) = false
-             AND NOT ${programEmployerCandidateWithdrawnSql('pa', 'jp_draft')})
-       ORDER BY dft.updated_at DESC`,
-      [userId, types],
+             AND NOT ${programReapplySql})
+       ORDER BY dft.updated_at DESC`;
+  const params = [userId, types];
+  let res;
+  try {
+    res = await query(
+      draftSql(driveEmployerCandidateWithdrawnSql('a'), programEmployerCandidateWithdrawnSql('pa', 'jp_draft')),
+      params,
     );
-    // Alumni never use drives (the audience rule); ignore any drive draft left from an earlier account type.
-    return isAlumni ? res.rows.filter((r) => !r.drive_id) : res.rows;
   } catch (err) {
-    if (isMissingObject(err) && /employer_assessment/i.test(String(err?.message || ''))) {
-      const fallback = sql
-        .replace(driveEmployerCandidateWithdrawnSql('a'), 'false')
-        .replace(programEmployerCandidateWithdrawnSql('pa', 'jp'), 'false');
-      try {
-        const fallbackRes = await query(fallback, params);
-        return isAlumni ? fallbackRes.rows.filter((r) => !r.drive_id) : fallbackRes.rows;
-      } catch (fallbackErr) {
-        if (isMissingObject(fallbackErr)) return [];
-        throw fallbackErr;
-      }
+    if (!isMissingObject(err)) throw err;
+    // Any missing object, like the application loaders: a missing assessment column is reported
+    // by alias (e.g. ear_hr.hiring_result), so the message cannot be matched on the table name.
+    try {
+      res = await query(draftSql('false', 'false'), params);
+    } catch (fallbackErr) {
+      if (isMissingObject(fallbackErr)) return []; // migration 120 not applied yet
+      throw fallbackErr;
     }
-    if (isMissingObject(err)) return []; // migration 120 not applied yet
-    throw err;
   }
+  // Alumni never use drives (the audience rule); ignore any drive draft left from an earlier account type.
+  return isAlumni ? res.rows.filter((r) => !r.drive_id) : res.rows;
 }
 
 /** Why a saved draft cannot be submitted right now (same rules the submit routes apply), or null. */

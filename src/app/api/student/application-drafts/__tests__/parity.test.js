@@ -36,11 +36,14 @@ jest.mock('@/lib/employerTieUp', () => ({
     mockWorld.tieUps.has(`${tenantId}:${employerId}`) ? { ok: true } : { ok: false, error: 'No active tie-up.' },
 }));
 jest.mock('@/lib/studentCv', () => ({
-  resolveCvForApplication: async (_s, cvId) => ({ ok: true, studentCvId: cvId || null }),
+  resolveCvForApplication: async (_s, cvId) =>
+    mockWorld.rejectCv && cvId === mockWorld.rejectCv
+      ? { ok: false, error: 'CV not available' }
+      : { ok: true, studentCvId: cvId || null },
   assertStudentCvVerifiedForCampusApply: async () => ({ ok: true }),
 }));
 jest.mock('@/lib/migrationReady', () => ({
-  hasColumn: async () => true,
+  hasColumn: async (_table, column) => !(mockWorld.missingColumns || []).includes(column),
   jobVisibilityCollegeApprovedSql: async () => "AND jpv.college_status = 'approved'",
   jobPostingNotDeletedSql: async () => 'AND COALESCE(jp.is_deleted, false) = false',
   programApplicationNotDeletedSql: async () => 'AND COALESCE(pa.is_deleted, false) = false',
@@ -73,7 +76,7 @@ const { POST: submitProgram } = require('../../program-applications/route');
 const call = (handler, body) => handler({ json: async () => body });
 const accepted = (res) => res.status === 200;
 
-function use(world) {
+function activate(world) {
   mockWorld = world;
   mockQuery.mockImplementation(fake.makeQuery(world));
   mockGetServerSession.mockImplementation(async () => fake.makeSession(world));
@@ -125,7 +128,7 @@ describe('Save draft versus the existing submit routes', () => {
     // submit route on its own copy of the world
     const submitWorld = fake.createWorld();
     setup(submitWorld);
-    use(submitWorld);
+    activate(submitWorld);
     const submitRes = await call(kind === 'drive' ? submitDrive : submitProgram,
       kind === 'drive' ? { drive_id: fake.DRIVE_ID } : { jobId: fake.JOB_ID });
     expect(accepted(submitRes)).toBe(submitExpected);
@@ -133,7 +136,7 @@ describe('Save draft versus the existing submit routes', () => {
     // draft route on a fresh copy
     const draftWorld = fake.createWorld();
     setup(draftWorld);
-    use(draftWorld);
+    activate(draftWorld);
     const draftRes = await call(saveDraft, kind === 'drive' ? { driveId: fake.DRIVE_ID } : { jobId: fake.JOB_ID });
     expect(accepted(draftRes)).toBe(draftExpected);
     expect(draftWorld.drafts).toHaveLength(draftExpected ? 1 : 0);
@@ -158,7 +161,7 @@ describe('Submitting from a saved draft', () => {
 
   it('the existing drive route succeeds and then removes the draft', async () => {
     const w = fake.createWorld();
-    use(w);
+    activate(w);
     await call(saveDraft, { driveId: fake.DRIVE_ID, cvId: fake.CV_ID, locationPreference: 'Pune' });
     expect(w.drafts).toHaveLength(1);
 
@@ -170,7 +173,7 @@ describe('Submitting from a saved draft', () => {
 
   it('the existing program route succeeds and then removes the draft', async () => {
     const w = fake.createWorld();
-    use(w);
+    activate(w);
     await call(saveDraft, { jobId: fake.JOB_ID });
     const res = await call(submitProgram, { jobId: fake.JOB_ID });
     expect(res.status).toBe(200);
@@ -180,7 +183,7 @@ describe('Submitting from a saved draft', () => {
 
   it('a refused submit leaves the draft untouched (opening became unavailable)', async () => {
     const w = fake.createWorld();
-    use(w);
+    activate(w);
     await call(saveDraft, { driveId: fake.DRIVE_ID });
     await call(saveDraft, { jobId: fake.JOB_ID });
     w.drives[fake.DRIVE_ID].status = 'cancelled';
@@ -197,7 +200,7 @@ describe('Submitting from a saved draft', () => {
 
   it('a draft problem never fails a real submit', async () => {
     const w = fake.createWorld();
-    use(w);
+    activate(w);
     await call(saveDraft, { jobId: fake.JOB_ID });
     w.draftTableError = '42P01';
     const res = await call(submitProgram, { jobId: fake.JOB_ID });
@@ -205,7 +208,7 @@ describe('Submitting from a saved draft', () => {
     expect(w.programApplications).toHaveLength(1);
 
     const w2 = fake.createWorld();
-    use(w2);
+    activate(w2);
     const base = fake.makeQuery(w2);
     mockQuery.mockImplementation(async (sql, params) => {
       if (String(sql).includes('DELETE FROM student_application_drafts')) throw new Error('connection reset');
@@ -220,11 +223,92 @@ describe('Submitting from a saved draft', () => {
 
   it('a draft is not created for an opening the student already applied to, and does not duplicate the application', async () => {
     const w = fake.createWorld();
-    use(w);
+    activate(w);
     await call(submitProgram, { jobId: fake.JOB_ID });
     const res = await call(saveDraft, { jobId: fake.JOB_ID });
     expect(res.status).toBe(409);
     expect(w.programApplications).toHaveLength(1);
     expect(w.drafts).toHaveLength(0);
+  });
+});
+
+describe('CV on a program reapplication', () => {
+  const prior = (over = {}) => ({
+    id: 'pa-old', student_id: fake.STUDENT_ID, job_id: fake.JOB_ID, status: 'withdrawn',
+    employer_withdrawn: true, is_deleted: false, student_cv_id: fake.CV_ID, ...over,
+  });
+  const worldWith = (rows, over = {}) => {
+    const w = fake.createWorld({ programApplications: rows, ...over });
+    activate(w);
+    return w;
+  };
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    ['internship', false], ['short_project', false], ['hackathon', false], ['full_time', true], ['contract', true],
+  ])('%s: reapplying after an employer withdrawal stores the newly chosen CV', async (jobType, isAlumni) => {
+    const w = worldWith([prior()], { isAlumni });
+    w.jobs[fake.JOB_ID].job_type = jobType;
+    const res = await call(submitProgram, { jobId: fake.JOB_ID, cvId: fake.CV_ID_2 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true, id: 'pa-old', status: 'applied' });
+    expect(w.programApplications).toHaveLength(1);
+    expect(w.programApplications[0].student_cv_id).toBe(fake.CV_ID_2);
+  });
+
+  it('stores the CV saved on a reapply draft and removes that draft', async () => {
+    const w = worldWith([prior()]);
+    expect((await call(saveDraft, { jobId: fake.JOB_ID, cvId: fake.CV_ID_2 })).status).toBe(200);
+    const res = await call(submitProgram, { jobId: fake.JOB_ID, cvId: w.drafts[0].student_cv_id, notes: 'Again' });
+    expect(res.status).toBe(200);
+    expect(w.programApplications[0].student_cv_id).toBe(fake.CV_ID_2);
+    expect(w.drafts).toHaveLength(0);
+  });
+
+  it('fills in a CV when the old application had none', async () => {
+    const w = worldWith([prior({ student_cv_id: null })]);
+    await call(submitProgram, { jobId: fake.JOB_ID, cvId: fake.CV_ID });
+    expect(w.programApplications[0].student_cv_id).toBe(fake.CV_ID);
+  });
+
+  it('keeps the old CV when no CV id is resolved', async () => {
+    const w = worldWith([prior()]);
+    expect((await call(submitProgram, { jobId: fake.JOB_ID })).status).toBe(200);
+    expect(w.programApplications[0]).toMatchObject({ status: 'applied', student_cv_id: fake.CV_ID });
+  });
+
+  it('still reopens on a database without student_cv_id', async () => {
+    const w = worldWith([prior()], { missingColumns: ['student_cv_id'] });
+    expect((await call(submitProgram, { jobId: fake.JOB_ID })).status).toBe(200);
+    expect(w.programApplications[0].status).toBe('applied');
+    const update = mockQuery.mock.calls.find(([s]) => String(s).includes('UPDATE program_applications pa'));
+    expect(update[0]).not.toMatch(/student_cv_id/);
+    expect(update[1]).toHaveLength(3);
+  });
+
+  it('an unavailable CV leaves the withdrawn application unchanged', async () => {
+    const w = worldWith([prior()], { rejectCv: fake.CV_ID_2 });
+    expect((await call(submitProgram, { jobId: fake.JOB_ID, cvId: fake.CV_ID_2 })).status).toBe(400);
+    expect(w.programApplications[0]).toEqual(prior());
+  });
+
+  it('a student withdrawal stays final and keeps its CV', async () => {
+    const row = prior({ employer_withdrawn: false });
+    const w = worldWith([{ ...row }]);
+    expect((await call(submitProgram, { jobId: fake.JOB_ID, cvId: fake.CV_ID_2 })).status).toBe(409);
+    expect(w.programApplications[0]).toEqual(row);
+  });
+
+  it('does not replace the CV of a live application or of another student', async () => {
+    const live = prior({ status: 'shortlisted', employer_withdrawn: false });
+    const other = prior({ id: 'pa-other', student_id: fake.OTHER_STUDENT_ID });
+    const w = worldWith([{ ...other }, { ...live }]);
+    expect((await call(submitProgram, { jobId: fake.JOB_ID, cvId: fake.CV_ID_2 })).status).toBe(200);
+    expect(w.programApplications).toEqual([other, live]);
+
+    const w2 = worldWith([{ ...other }, prior()]);
+    await call(submitProgram, { jobId: fake.JOB_ID, cvId: fake.CV_ID_2 });
+    expect(w2.programApplications[0]).toEqual(other);
+    expect(w2.programApplications[1].student_cv_id).toBe(fake.CV_ID_2);
   });
 });

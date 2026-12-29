@@ -14,6 +14,7 @@ Restyle Placement Hub pages **in place**. Keep live behaviour: APIs, auth, Playw
 | `src/app/globals.css`, `src/styles/shadcn.css` | Global styles |
 | `src/config/dashboardMenu.js` | Role menus |
 | `.agents/skills/shadcn`, `frontend-design`, `tailwind-design-system`, `web-design-guidelines` | Mandatory UI skills |
+| [../SKILLS_MAP.md](../SKILLS_MAP.md), `../skills/` | Further UI skills, the redesign procedure, and the visual design and SaaS prompts |
 | `PRODUCT.md`, `DESIGN.md` | Purpose, users, tone, design principles |
 
 ## Composition by surface

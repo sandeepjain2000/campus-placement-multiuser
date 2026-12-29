@@ -47,9 +47,46 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 - AWS still lacks 128 and 129.
 - *Where in code:* `db/migrations/128_student_willing_to_travel.sql`, `db/migrations/129_student_preferred_job_types.sql`, `src/app/api/student/profile/route.js`.
 
-**PH-FN-25 — OPEN — Student — alias2 internships gated because Branch is blank**
-- On 2026-12-26 alias2 `student_profiles.branch` was `NULL` while `department` stayed `Computer Science`. Internships API reported `canBrowseListings: false` and `profileMissingLabels: ["Branch"]`. Not restored: no evidence this feature wiped Branch. Showcase README still describes CSE browse.
+**PH-FN-25 — FIXED ON SHARED DB 2026-12-29 — Student — alias2 internships gated because Branch is blank**
+- On 2026-12-26 alias2 `student_profiles.branch` was `NULL` while `department` stayed `Computer Science`. Internships API reported `canBrowseListings: false` and `profileMissingLabels: ["Branch"]`. Not restored then: no evidence this feature wiped Branch.
+- On 2026-12-29, at the owner's request for Vercel testing, shared database `student_profiles.branch` for alias2 was set to `Computer Science and Engineering`, matching Arjun Shah on the same campus and department. Department stayed `Computer Science`. Roll, phone, CGPA and the default CV `Meera Iyer CV` were already present. Local and Vercel share this database. AWS was not changed.
 - *Where in code:* student browse gate on `sp.branch`.
+
+### 2026-12-29 — Saved application drafts review
+
+**PH-FN-26 — FIXED ON VERCEL AND GITHUB 2026-12-29 — Student — Apply again keeps the old CV**
+- After an employer withdrew an internship, project, hackathon or alumni application, **Apply again** with a different CV kept the earlier CV. Drives were not affected. Applications already reopened are not rewritten.
+- *Where in code:* `src/app/api/student/program-applications/route.js`.
+
+**PH-FN-27 — FIXED ON VERCEL AND GITHUB 2026-12-29 — Student — Job Tracker fails when assessment data is missing**
+- On a database without the assessment tables, **My Applications → Job Tracker** failed to load. A missing assessment column silently hid every draft on **Incomplete**. The shared database has these objects.
+- *Where in code:* `loadDraftRows` in `src/lib/studentJobTrackerData.js`.
+
+### 2026-12-29 — BIZATHON monitoring
+
+**PH-FN-30 — DECIDED-NOT-NOW — Super Admin — BIZATHON monitoring not yet checked end to end**
+- Closed 2026-12-29 because the owner superseded the external automation approach. The **BIZATHON Automation** screen was removed, including from Vercel with `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`.
+- *Where in code:* removed. History in workspace `_archive-root-clutter/bizathon-onboarding-automation/` and `.kiro/specs/bizathon-automation-monitoring/`.
+
+### 2026-12-29 — Skill Insights
+
+**PH-FN-28 — DECIDED-NOT-NOW — Student and college admin — emerging skills analytics**
+- **Skill Insights** and the college **Skill Demand** page do not show which skills are rising. Too little reliable history exists. Reopen only after a new data check and owner approval.
+- *Where in code:* nothing built. Method in workspace `.kiro/specs/popular-skills-insights/requirements.md` §4.6.
+
+**PH-FN-29 — OPEN — Student and college admin — Skill Insights limits not yet tested on real data**
+- The minimums (10 postings, 2 employers, 10 students with recorded skills) and the training-priority rules are uncalibrated. Campuses with few postings will often see **Not enough postings yet**.
+- Coverage and priorities were checked with synthetic fixtures only, because Westbridge has two current students. Reposted openings without a link count twice.
+- Branch filtering does nothing for students without an academic eligibility group (none of the Westbridge students has one). The screen says so; widening branch matching is separate eligibility work.
+- *Where in code:* `src/lib/skillInsights/config.js`.
+
+**PH-UI-36 — OPEN — College admin — Export CSV missing on Reports at phone width**
+- The five Reports exports cannot be reached on a phone: Reports passes the button to the mobile header, which ignores it. The separate **Skill Demand** page keeps its export in the page header, so it works on phones. Other mobile pages that pass an action may be affected.
+- *Where in code:* `src/components/mobile/MobileHeader.jsx`, `src/components/college/CollegeReportsView.jsx`.
+
+**PH-SEC-08 — OPEN — Placement committee — admin-only pages open by direct address**
+- A committee user who types the address of an admin-only page such as **Reports** or **Skill Demand** gets the page shell. The menu hides these pages and the APIs refuse the data (401), so no figures are shown. The first allowed prefix covers the whole college area. Found 2026-12-29; left unchanged.
+- *Where in code:* `isPlacementCommitteePathAllowed` in `src/lib/collegeAccess.js`.
 
 ### 2026-12-26 — Assessment CSV upload eligibility
 
@@ -66,7 +103,7 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 - On **Users**, editing a college that has not set its password and turning **Account active** on is refused. The account stays **Inactive**.
 - The API returns “This college has not set its password yet, so it cannot be activated. Use Resend in Pending registrations.” The API wrapper then appends a support reference, for example `[Ref: 49129BF2]`.
 - The Users form now shows that refusal. Previously it showed the generic “We could not save user changes. Please try again.” because the known-message check required an exact match.
-- Found during isolated Phase 4 testing on 2026-12-24. Not an activation bypass. On Vercel after `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`. Included in the prepared AWS pack; AWS not deployed.
+- Found during isolated Phase 4 testing on 2026-12-24. Not an activation bypass. On Vercel after `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF`. Kept when the external automation was removed on 2026-12-29. AWS not deployed.
 - *Where in code:* `src/lib/adminUserForm.js` (`friendlyAdminUserError`), `src/app/dashboard/admin/users/page.js`, `src/app/api/admin/users/[id]/route.js`.
 
 ### 2026-12-23 — Application outcomes, alumni access and AI notices

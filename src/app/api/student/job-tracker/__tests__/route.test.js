@@ -438,6 +438,63 @@ describe('incomplete drafts', () => {
   });
 });
 
+describe('draft query fallback', () => {
+  const isDraftSql = (s) => String(s).includes('FROM student_application_drafts dft');
+  const draftCalls = () => mockQuery.mock.calls.filter(([s]) => isDraftSql(s));
+  const dbError = (code, message) => Object.assign(new Error(message), { code });
+  /** Fail any draft statement that reads assessments; optionally fail the retry too. */
+  const breakAssessments = (first, retry = null) => {
+    mockQuery.mockImplementation((sql, p) => {
+      if (!isDraftSql(sql)) return fakeQuery(sql, p);
+      if (String(sql).includes('employer_assessment')) return Promise.reject(first);
+      return retry ? Promise.reject(retry) : fakeQuery(sql, p);
+    });
+  };
+
+  it('uses the reapply rules and runs once on a current database', async () => {
+    mockData.drafts = [draftRow()];
+    await call();
+    expect(draftCalls()).toHaveLength(1);
+    expect(draftCalls()[0][0]).toMatch(/employer_assessment_rows/);
+    expect(draftCalls()[0][0]).toMatch(/jp_draft\.status/);
+  });
+
+  it.each([
+    ['42P01', 'relation "employer_assessment_rows" does not exist'],
+    ['42703', 'column ear_hr.hiring_result does not exist'],
+  ])('still lists drafts after %s (%s)', async (code, message) => {
+    mockData.drafts = [draftRow()];
+    mockData.drives = [driveRow()];
+    breakAssessments(dbError(code, message));
+    const { status, json } = await call();
+    expect(status).toBe(200);
+    expect(json.counts).toMatchObject({ active: 1, incomplete: 1 });
+    const [[, firstParams], [retrySql, retryParams]] = draftCalls();
+    expect(retryParams).toEqual(firstParams);
+    expect(retrySql).not.toMatch(/employer_assessment/);
+    expect(retrySql.match(/AND NOT false\)/g)).toHaveLength(2);
+    expect(retrySql).toMatch(/sp\.user_id = \$1::uuid/);
+  });
+
+  it('the retry still drops drive drafts for alumni', async () => {
+    mockIsAlumni = true;
+    mockData.drafts = [draftRow({ id: 'old-drive', drive_id: 'drive-5', job_id: null }), draftRow({ job_type: 'full_time' })];
+    breakAssessments(dbError('42P01', 'relation "employer_assessment_rows" does not exist'));
+    const { json } = await call();
+    expect(json.items.map((i) => i.id)).toEqual(['draft-1']);
+  });
+
+  it.each([['first query', false], ['retry', true]])('answers 503 when the %s fails for another reason', async (_n, onRetry) => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const lost = new Error('connection lost');
+    if (onRetry) breakAssessments(dbError('42P01', 'missing'), lost);
+    else breakAssessments(lost);
+    expect((await call()).status).toBe(503);
+    expect(draftCalls()).toHaveLength(onRetry ? 2 : 1);
+    spy.mockRestore();
+  });
+});
+
 describe('failure', () => {
   it('answers 503 when an application query fails', async () => {
     const spy = jest.spyOn(console, 'error').mockImplementation(() => {});

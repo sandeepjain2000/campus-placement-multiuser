@@ -8,7 +8,7 @@ Playwright specs, guided (manual / voice) runners, workbook runners, QA accounts
 
 ```text
 qa/
-├── tests/                 Playwright specs (20), run by playwright.config.js (localhost:3000, 1 worker)
+├── tests/                 Playwright specs (21), run by playwright.config.js (localhost:3000, 1 worker)
 ├── runners/
 │   ├── guided/            run-guided.mjs, voice runner, playbook builder, db-log
 │   ├── use-cases/         run-use-case.mjs, run-all-use-cases.mjs (UC catalog in src/content/useCaseCatalog.js)
@@ -19,7 +19,7 @@ qa/
 │   └── manualOnlyGuard.mjs     reports manual-only cases as Not Run
 ├── guided/                config/ + playbooks/ (JSON). run-guided.mjs here only forwards to runners/guided
 ├── resume-review-eval/    CV review quality evaluation on synthetic CVs
-├── fixtures/              e.g. students_import_template.csv
+├── fixtures/              e.g. students_import_template.csv, skill-insights/*.json (synthetic API responses)
 ├── routes-by-role.js      generated from src/config/dashboardMenu.js (node scripts/sync_routes_by_role.mjs)
 ├── genuineAccounts.js     QA sign-in addresses from QA_* env names. Never the 20 core accounts
 ├── qaAccountPassword.js, demoLoginPassword.cjs, envLocalValue.cjs   read passwords from .env.local at run time
@@ -38,6 +38,7 @@ qa/
 | `impersonation.spec.js` | Super admin proxy login |
 | `internship-apply-e2e.spec.js`, `internship-apply-validate.spec.js`, `offers.spec.js`, `student-cvs-api.spec.js` | Apply flow, offers, CV API |
 | `c2_` … `c12_`, `c11_c13_vrt.spec.js` | Criteria suites (CSV export/upload, transactions, validation, PDF, alerts, lifecycle, profile editability, use cases, visual regression snapshots) |
+| `skill-insights.spec.js` | Opt-in Skill Insights and college Skill Demand UI checks on intercepted fixtures at 1280×800 and 375×812. Needs `PH_SKILL_INSIGHTS_BROWSER=1`, `PH_SI_{STUDENT,ALUMNI,COLLEGE}_EMAIL` and `PH_SI_PASSWORD` (or `PH_SI_<ROLE>_PASSWORD`). Local server only. Screenshots go to `artifacts/skill-insights/` |
 
 `playwright.prod.config.js` points the same specs at `PLAYWRIGHT_BASE_URL`.
 

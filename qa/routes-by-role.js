@@ -54,6 +54,7 @@ const collegeAdminRoutes = dedupe([
   { label: "Infrastructure", href: "/dashboard/college/infrastructure" },
   { label: "Settings", href: "/dashboard/college/settings" },
   { label: "Reports", href: "/dashboard/college/reports" },
+  { label: "Skill Demand", href: "/dashboard/college/skill-demand" },
   { label: "Audit reports", href: "/dashboard/college/audit-reports" },
 ]);
 
@@ -88,6 +89,7 @@ const studentRoutes = dedupe([
   { label: "My Hackathons", href: "/dashboard/student/applications/hackathons" },
   { label: "My Interviews", href: "/dashboard/student/interviews" },
   { label: "My Offers", href: "/dashboard/student/offers" },
+  { label: "Skill Insights", href: "/dashboard/student/skill-insights" },
   { label: "Clarifications", href: "/dashboard/student/clarifications" },
   { label: "Alerts", href: "/dashboard/alerts" },
   { label: "Feedback", href: "/dashboard/feedback" },

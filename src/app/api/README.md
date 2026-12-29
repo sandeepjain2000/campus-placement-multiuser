@@ -1,6 +1,6 @@
 # `src/app/api/` — JSON API
 
-275 `route.js` handlers (counted 2026-12-26). The middleware does **not** protect `/api/*` by role: every handler must check the session and role itself. The middleware only adds security headers and, for placement list/detail APIs, `Cache-Control: no-store` (`isPlacementApiPath` in `src/lib/placementReadRoute.js`).
+276 `route.js` handlers (counted 2026-12-29). The middleware does **not** protect `/api/*` by role: every handler must check the session and role itself. The middleware only adds security headers and, for placement list/detail APIs, `Cache-Control: no-store` (`isPlacementApiPath` in `src/lib/placementReadRoute.js`).
 
 ## Handler conventions
 
@@ -37,12 +37,12 @@ export const GET = __platformApiHandlers.GET;
 | Group | Handlers | Who may call | Notes |
 |---|---|---|---|
 | `admin/` | 32 | `super_admin` | Directory, approvals, settings, logs, impersonation, marketplace admin, CV review usage, certification catalogue |
-| `college/` | 72 | `college_admin` (writes) / `placement_committee` (reads) | Largest group. Tenant from session. Student certifications are read-only. Preference suggestions: `students/preference-suggestions` |
+| `college/` | 73 | `college_admin` (writes) / `placement_committee` (reads) | Largest group. Tenant from session. Student certifications are read-only. Preference suggestions: `students/preference-suggestions`. Read-only skill analytics for `college_admin`: `reports/skills` |
 | `employer/` | 58 | `employer` | Every campus-specific write checks an approved tie-up. Student certifications are read-only. `applications/student-profile` omits `willingToTravel` and still returns `willingToRelocate` and `preferredJobTypes` |
-| `student/` | 48 | `student` | Apply, CVs, CV review, job tracker, AI search, offers, certifications, preference suggestions, Not interested (`opportunity-exclusions`). Alumni offers and interviews are limited to alumni jobs. Campus PPO, mentorship, internship feedback, clarifications and drive applications refuse alumni |
+| `student/` | 49 | `student` | Apply, CVs, CV review, job tracker, AI search, offers, certifications, preference suggestions, Not interested (`opportunity-exclusions`), read-only skill analytics (`skill-insights`). Alumni offers and interviews are limited to alumni jobs. Campus PPO, mentorship, internship feedback, clarifications and drive applications refuse alumni |
 | `auth/` | 9 | Public | `[...nextauth]` (wrapped to force session-only cookies), `captcha`, `register`, `verify-email`, `forgot-password`, `reset-password`, `change-password` (signed in) |
 | `public/` | 6 | Public | `departments`, `jobs`, `registration-job-aid`, `site-config`, `support-message` (login support form). Expose public fields only |
-| `registration/complete` | 1 | Public, token-based | Finish an automation-created college setup: optional contact name and password. Stored phone, city and state are not overwritten |
+| `registration/complete` | 1 | Public, token-based | Finish setup of a college account PlacementHub created: optional contact name and password. Stored phone, city and state are not overwritten |
 | `user/` | 3 | Any signed-in user | `communication-email`, `data-export`, `onboarding` |
 | `notifications`, `feedback`, `discussions`, `clarifications`, `menu-highlight`, `screens/*`, `s3/view`, `platform/report-error` | 1–2 each | Any signed-in user (role-specific branches inside) | `s3/view` redirects to a 30-minute signed URL for any object in the configured bucket. **It checks sign-in only, not ownership** (PH-SEC-04 in Known Gaps) |
 | `marketplace/` | 2 | College / employer buyers | `catalog`, `orders` |
@@ -50,7 +50,6 @@ export const GET = __platformApiHandlers.GET;
 | `hiring-assessment`, `academic-taxonomy` | 1 each | Signed-in; writes super admin only | |
 | `help/` | 2 | **No session check** | `ask` (Help Chat, DeepSeek / RAG over `documentation_help_chunks`; 500-character question limit; per-user or per-IP rate limit in `src/lib/helpChatLimits.js`), `faq` (keyword search only). Must never return developer-only text or credentials (PH-SEC-03) |
 | `cron/semester-rollover` | 1 | `CRON_SECRET` / `SEMESTER_ROLLOVER_CRON_SECRET` bearer | Scheduled semester rollover |
-| `integrations/college-onboarding` | 1 | `COLLEGE_ONBOARDING_API_TOKEN` | Machine-to-machine college creation. Live 2026-12-24: local and Vercel return 503 `integration_disabled` with the token unset; AWS still 404 |
 | `demo/` | 12 | Only when `isDemoDataApiEnabled()` (`demoDataAccess.js`) + session | Demo data creation and purge for sandbox use. Never on production data |
 | `debug/` | 2 | Only when `DEBUG_INGEST_ENABLED` | Client debug log ingest |
 | `guided-runner/` | 3 | Only when the guided runner is enabled (`guidedRunnerConfig.js`) | Local QA runner state (SQLite) |

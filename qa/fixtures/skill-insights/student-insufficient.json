@@ -1,0 +1,39 @@
+{
+  "state": "insufficient_data",
+  "audience": "campus",
+  "testDataNotice": false,
+  "gate": {
+    "canBrowseListings": true,
+    "profileComplete": true,
+    "hasResume": true,
+    "browseGateTitle": null,
+    "browseGateMessage": null,
+    "profileMissingLabels": []
+  },
+  "filters": {
+    "days": 365,
+    "types": [
+      "short_project"
+    ],
+    "relevant": true
+  },
+  "availableTypes": [
+    "drive",
+    "internship",
+    "short_project",
+    "hackathon"
+  ],
+  "branchMatchingApplied": true,
+  "sample": {
+    "counted": 4,
+    "withoutSkills": 0,
+    "employers": 4,
+    "limited": false,
+    "insufficientReason": "few_postings",
+    "from": "2025-12-29T04:30:00.000Z",
+    "to": "2026-12-29T04:30:00.000Z"
+  },
+  "tooLargeReason": null,
+  "hasProfileSkills": true,
+  "skills": []
+}

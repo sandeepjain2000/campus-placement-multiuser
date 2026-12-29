@@ -128,6 +128,8 @@ const ROUTES_SORTED = [
   '/dashboard/employer/drives/request',
   '/dashboard/employer/drives/edit',
   '/dashboard/student/tracker',
+  '/dashboard/student/skill-insights',
+  '/dashboard/college/skill-demand',
 ];
 
 /** @type {Record<string, string>} */

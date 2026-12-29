@@ -2,7 +2,7 @@
 
 ## Responsibility
 
-AWS setup and every push since, and Vercel deploy rules.
+AWS setup, the AWS push runbook, every push since, and Vercel deploy rules.
 
 ## Central sources
 
@@ -12,12 +12,55 @@ AWS setup and every push since, and Vercel deploy rules.
 | `push-vercel-env.ps1` | Vercel env values |
 | `STATUS.md` | Current versions on each host |
 | `domains/push-checklist.md` | What must ship with the next push |
+| `PlacementHub_AWS_First_Time_Setup_Guide.docx` | Exact commands for first-time AWS setup |
+| Workspace `aws deploy/PlacementHub/PlacementHub_AWS_Update_Redeployment_Guide.docx` | September 2026 update guide; where it differs, the runbook below reflects later pushes |
+| Workspace `aws deploy/AWS-PUSH-PLAN-*.md`, `aws deploy/push-*/` | Dated plans, scripts and packs for each push |
+
+## Quick reference: first-time AWS setup
+
+Recorded 2026-12-29. Done on 2026-10-21; reference only. Do not repeat on the live server. Decisions and detail are under "What must stay up" below.
+
+1. Confirm InternSafar is healthy and port 3001 is free. Add swap memory. Do not reboot or resize the server.
+2. Upload the app to `~/placementhub` and create its own `.env` with `https://app.placementhub.online` as the public URL.
+3. Back up the shared database and record InternSafar's tables and user count. Copy only Placement Hub's table structure from Supabase.
+4. Scan Supabase, load only the starting data the owner approves, and reset platform settings to production values. The full Supabase copy was not run.
+5. Build and start PM2 `placementhub` on 3001, then `pm2 save`.
+6. Add one Namecheap A record for `app`, a second Nginx site and HTTPS for that name only. Leave `@` and `www` alone.
+7. Set up the crontab job for `/api/cron/semester-rollover` from the guide (`0 3 1,15 5,6 *` UTC, needs `CRON_SECRET`), then check the app, the homepage and InternSafar.
+
+## General runbook: pushing an update to AWS
+
+Recorded 2026-12-29 from the pushes logged below. A GitHub push does not deploy AWS. The push is **partly automated**: dated scripts cover extract, build and swap. Planning, schema decisions, approval, adapting scripts, rollback and cleanup are done per push. Changes usually reach Vercel and GitHub first.
+
+Plan (read-only):
+
+1. **Compare code.** Find the live version in `STATUS.md` and compare it with the code to ship (workspace `aws deploy/compare-head-vs-aws.ps1 -Ref <commit>`). A partial pack such as `20261223-ui` will show differences from its base commit; keep those live edits. List migrations, changed rules, env names, packages, cron and data writes at runtime. Go through `push-checklist.md` with the owner.
+2. **Compare databases read-only.** There is no migration table, so check the real columns and tables on AWS. Check free disk (a staged build is about 2.3 GB) and note both PM2 process IDs.
+3. **Write the plan** in workspace `aws deploy/AWS-PUSH-PLAN-<date>.md`, with scripts in `aws deploy/push-<date>-<name>/`. Cover scope, schema, backfill, affected accounts, env, steps, rollback and folders to delete. **Stop for owner approval.** Example: `AWS-PUSH-PLAN-2026-12-08-ph-throttle.md`.
+
+Execute (after approval):
+
+4. **Re-check, back up, apply.** Stop if the re-check differs. Before any schema change take a Placement Hub-only dump in `~/ph-db/`, including tables added since the last dump. Apply additive changes and any fill in a transaction, verify, and confirm InternSafar's tables and user count. Code-only pushes skip the SQL. Example: workspace `aws deploy/push-ph-2026-11-02-part-d.sh`.
+5. **Package and upload.** `git -c core.autocrlf=false archive --format=tar.gz --prefix=placementhub/`, excluding `internship-portal`, `backups`, `admincn-free` and `.env*`. Confirm no secrets or temporary scripts are inside. Save the sha256 in `pack-meta.txt`, `scp` to the server and compare checksums. Adapt copies of `precheck.sh` and `block1`–`block3` from `aws deploy/push-2026-12-08-ph-throttle/`.
+6. **Build beside live.** `block1-extract.sh` extracts to `~/placementhub-new` and copies the live `.env`. `block2-build.sh` runs detached (`nohup` plus a log) with swap memory on. Wait for `BLOCK2_OK`. A failed build leaves live untouched.
+7. **Swap.** `block3-swap.sh` renames live to `~/placementhub-old-<stamp>`, moves the new build in and runs `pm2 restart placementhub --update-env` and `pm2 save`. Record the stamp.
+8. **Verify, then post-deploy steps.** `/login` 200, protected APIs 401 when signed out, release markers present, PM2 stable, no new errors, InternSafar PID unchanged. The SQLite startup warning is expected. Signed-in checks use only an approved genuine account, never core accounts, and send no bouncing mail. After that, apply approved post-deploy migrations and feature switches.
+9. **Clean up and record.** Update this file, `STATUS.md`, `PROJECT_INDEX.md`, `push-checklist.md`, a `work/` log, `db/migrations/README.md` when schema changed, and `CHANGELOG.md`. Rebuild the zip.
+
+Conditions:
+
+- **Isolation:** restart only `placementhub`. Never restart all, reboot or resize. Stop at the first error.
+- **Schema:** there is no automatic guard on this app. Apply only the reviewed files. Never run seed, reset or QA scripts, `db/schema.sql`, or migrations 002–116 on the server, and never touch `ip_*` or `ism_*`. Replace `uuid_generate_v4()` with `gen_random_uuid()` in the server copy. Additions go before the swap; drops and stricter constraints go after it (`workflows/database-changes.md`).
+- **Backfill:** when a blank new column would block what works today, fill just those rows once with a value that keeps current behaviour. No legacy flags. Dry-run for the count, commit only if the count matches, and remove the temporary script from the server. State "no fill" and why when blank or the default is already right. Example: migration 119, `aws deploy/push-2026-12-02-ph-approval/backfill-119.js`.
+- **Env and cron:** reuse the live `.env`, back it up, and add only approved names. Settings needed at startup or build time go into staging before the build. Keep demo and test switches off and leave `OUTBOUND_EMAIL_OVERRIDE` unset. `vercel.json` crons need their own crontab entry.
+- **Old folders:** the standing rule used since December 2026 is to keep live `~/placementhub` and the newest rollback, and delete older ones with approval after checks pass (the September guide says keep two). First confirm live runs from `~/placementhub` and that no process, crontab or Nginx config uses the target. Delete by exact name. Remove the uploaded tar, build script, log and empty staging folder. Keep database and `.env` backups and leave `~/internship-portal*` alone. Example with dated names: `aws deploy/push-2026-12-08-ph-throttle/cleanup.sh`.
+- **Rollback is manual.** Stop `placementhub`, move the failed folder aside, rename `~/placementhub-old-<stamp>` back, restart and `pm2 save`. Added schema stays. After a post-deploy migration, check the old code still works before rolling back. Example: `aws deploy/push-2026-12-24-college-onboarding/ROLLBACK.md`.
 
 ## Confirmed behaviour
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel still the travel deploy `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB` until the SWC build fix ships. Shared database has migrations 128 and 129. GitHub `main` is `256e4c4`.
+Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` (2026-12-29). Shared database has migrations 128 and 129. GitHub `main` has the same 2026-12-29 tree, on top of `7b209d6`.
 
 ## UI-only AWS release (2026-12-23) — executed on AWS only
 
@@ -29,9 +72,15 @@ Pack: `aws deploy\push-2026-12-23-ph-ui\placementhub-20261223-ui.tar.gz` (sha256
 
 App swap only. No SQL. InternSafar was not restarted. Rollback folder `~/placementhub-old-20261223-1200`. The same three UI edits are also in the local working tree. Later local work (clarifications fallback, college reports) was not shipped to AWS. Certifications Entry went to Vercel on 2026-12-24 after migration 125 on the shared database. AWS still needs 125 with its code pack. A normal app rollback leaves `student_certifications` in place. Migration 126 was applied to the shared database on 2026-12-24 and Job Search Preferences went to Vercel the same day. AWS still needs 126 with its code pack. A normal app rollback leaves the 126 columns. Not interested went to Vercel on 2026-12-26 after migration 127 on the shared database (`dpl_3fSeemNz6T4GCV6wYV7Txh7U1QXw`). Later the same day the working tree, including PH-FN-23, was redeployed as `dpl_8iFXKnTrtM1hEDjtjkMfvhNTfcU6`. AWS still needs 127 with its code pack. A normal app rollback leaves `student_opportunity_exclusions`.
 
-## College onboarding pack (2026-12-24) — prepared, not deployed
+## College onboarding pack (2026-12-24) — superseded, never deployed
+
+**Do not deploy this pack.** It contains the external integration API that was removed on 2026-12-29. Build a new pack if the retained setup code is wanted on AWS. The notes below are history.
 
 Pack: `aws deploy\push-2026-12-24-college-onboarding\placementhub-20261224-college-onboarding.tar.gz` (sha256 `03A7D0D7…AC64C`). Base is live `6410734` plus `20261223-ui`. Schema through 119. No migration. Compared with live `src`, exactly 15 paths change: the college onboarding API and completion form, registration lock, setup-pending guards, simplified verification redirect, and PH-UI-35. Unrelated local work, including the later middleware alumni change and the data-entry student-file rewrite, is not in the pack. Token is added on the server only after an authorised swap. AWS deploy is not authorised. Live 2026-12-24: AWS still 404 for the onboarding API and `/register/complete`. Vercel working-tree deploy `dpl_HTHkSwYedrJLF4o43WC1fc9Lc1FF` includes the onboarding routes and still returns 503 `integration_disabled` with the token unset. Rollback is the Path B folder restore; see that pack’s `ROLLBACK.md`.
+
+## External BIZATHON automation removed (2026-12-29) — Vercel and GitHub
+
+The monitoring code, the draft migration 130 and the external college onboarding API were deleted from the working tree. Migration 130 was never applied to the shared database or AWS, so there is nothing to roll back. Do not set `COLLEGE_ONBOARDING_API_TOKEN`, `COLLEGE_ONBOARDING_ALLOWED_EMAIL_PATTERN` or `BIZATHON_MONITORING_TOKEN`. Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` dropped the old code, and the 2026-12-29 GitHub `main` push includes the deletion of the integration route. The Apps Script project is archived at `_archive-root-clutter/bizathon-onboarding-automation/`.
 
 Historical first-time note: **server setup finished on 2026-10-21.** The runnable steps are the Word guide. Do not change `@` or `www`.
 
@@ -227,12 +276,42 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 - **Unlock any time:** `pm2 restart placementhub` clears all throttle counts (sessions stay signed in).
 - **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
 
-## Vercel build OOM (2026-12-26) — SWC forced; deploy pending
+## BIZATHON removal deploy and GitHub push (2026-12-29) — `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`
 
-- **What failed:** two `deploy.bat` attempts after GitHub `256e4c4`. Vercel log: `Disabled SWC as replacement for Babel because of custom Babel configuration "babel.config.js"`, then `Next.js build worker exited` with `SIGKILL` and an Out of Memory report. Production stayed on `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB`.
-- **Cause:** `babel.config.js` exists for Jest. Next treats it as an app Babel config, turns SWC off, and compiles with Babel. That path filled the 8 GB Vercel build machine. Retrying the same tree could not change that.
-- **Fix in tree:** `next.config.mjs` sets `experimental.forceSwcTransforms`, `webpackMemoryOptimizations` and `webpackBuildWorker`. Jest still uses `babel.config.js`.
-- **Local proof:** `next build --webpack` listed those three experiments, did not print the SWC-disabled warning, compiled in 48s, and generated 188 static pages. Targeted Jest 77 passing. `.env.local` still 25 keys.
+- **Deploy:** `deploy.bat`, account `lawcarelegal20-6778`, production READY, aliased to `https://campus-placement-omega.vercel.app`. Compiled in 83s. Code only: no migration or env change. No `.vercel` folder left.
+- **Contents:** the external college onboarding API and the BIZATHON monitoring code are gone. The whole 2026-12-29 tree, including Skill Insights, PH-FN-26 and PH-FN-27, was pushed to GitHub `main` on top of `7b209d6`. AWS not involved.
+- **Checks:** Jest 2917 passing, 19 skipped. eslint found no errors in the 42 changed source files.
+- **Smoke:** `/` redirected to `/login`; `/login` and `/register/complete` 200. Both removed APIs returned 404. Signed out, the two Skill Insights APIs returned 401 and `/dashboard/college/skill-demand` redirected to `/login`. No signed-in check.
+- **Rollback:** redeploy the earlier code when asked. No data to restore.
+
+## Skill Demand page deploy (2026-12-29) — `dpl_J2273FNhVWa749tsRptXcf4xsQjg`
+
+- **Deploy:** `deploy.bat`, account `lawcarelegal20-6778`, production READY, aliased to `https://campus-placement-omega.vercel.app`. No migration. No `.vercel` folder left. `.env.local` still has 25 names, including `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL`.
+- **Contents:** college Skill Demand moved from Reports to `/dashboard/college/skill-demand`. Pushed to GitHub later the same day. AWS not involved.
+- **Smoke:** alias4 Reports showed `1–10 of 35`, five exports and no skill demand request. Skill Demand made one request and exported 20 rows on desktop and at 375 px. The API answered in about 0.9 s. Signed out, student, employer and committee got 401.
+- **Rollback:** redeploy the earlier code when asked. No data to restore.
+
+## Skill Insights follow-up deploy (2026-12-29) — `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`
+
+- **Deploy:** `deploy.bat`, account `lawcarelegal20-6778`, production READY, aliased to `https://campus-placement-omega.vercel.app`. No migration. No `.vercel` folder left. `.env.local` still has 25 names, including `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL`.
+- **Contents:** gated Skill Insights wording, Reports student-event paging, Skill demand summary card grouping, and the sample-data notice hidden. The working tree also contained BIZATHON monitoring; migration 130 was not applied to the shared database. Pushed to GitHub later the same day, without the BIZATHON code. AWS not involved.
+- **Smoke:** `/` redirected to `/login`. alias2 Skill Insights showed "Complete your profile to see Skill Insights". alias4 Reports showed `1–10 of 35`, page 2 `11–20 of 35`, export menu 35 student-event rows, and Skill demand with coverage withheld inside the summary card. The sample-data notice was absent.
+- **Rollback:** redeploy the earlier code when asked. No data to restore.
+
+## Skill Insights deploy (2026-12-29) — `dpl_7odJKtTaQnqxLbAsB2EbErsbk8ev`
+
+- **Deploy:** `deploy.bat`, account `lawcarelegal20-6778`, production READY, aliased to `https://campus-placement-omega.vercel.app`. Compiled in 97s. Code only: no migration or env change on Vercel. No `.vercel` folder left. `.env.local` still has 25 names.
+- **Contents:** Skill Insights, the college Skill demand report, and the PH-FN-26 (reapply CV) and PH-FN-27 (Job Tracker fallback) fixes. Pushed to GitHub later the same day. AWS not involved.
+- **Smoke:** `/login` 200; signed-out `/dashboard/student/skill-insights` redirected to `/login`. No signed-in check was run, to avoid sign-in writes; the owner will test manually. Open the test-environment notice first.
+- **Rollback:** redeploy the earlier code when asked. No data to restore.
+
+## Vercel SWC deploy (2026-12-26) — `dpl_BSM4BZSxsXd5boyXG5qW54xmt29k`
+
+- **What failed earlier:** two `deploy.bat` attempts after GitHub `256e4c4`. Vercel log: `Disabled SWC as replacement for Babel because of custom Babel configuration "babel.config.js"`, then `Next.js build worker exited` with `SIGKILL` and an Out of Memory report. A Vercel email named commit `2c7b125` and `Build ran out of memory`. That email was the OOM build, not the earlier `preferred_job_types` 503.
+- **Cause:** `babel.config.js` exists for Jest. Next treats it as an app Babel config, turns SWC off, and compiles with Babel. That path filled the 8 GB Vercel build machine.
+- **Fix:** `next.config.mjs` sets `experimental.forceSwcTransforms`, `webpackMemoryOptimizations` and `webpackBuildWorker`. Jest still uses `babel.config.js`. GitHub `7b209d6`.
+- **Deploy:** `deploy.bat`, account `lawcarelegal20-6778`, production READY `dpl_BSM4BZSxsXd5boyXG5qW54xmt29k`, aliased to `https://campus-placement-omega.vercel.app`. Build log listed `forceSwcTransforms` and compiled in 89s. No `.vercel` folder left. `.env.local` still 25 names; `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL` still present.
+- **Smoke:** `/` redirected to `/login`. Signed-out GET `/api/student/profile` returned 401. Shared database has `preferred_job_types` and `willing_to_travel`. alias2 Preferences showed Preferred job type / No preference; Edit Section showed Full-time, Part-time, Internship and Contract. alias2 PUT of Full-time / Internship / Contract returned 200 and persisted; values were restored to empty. No 503. No ZeptoMail on the Preferences screen. Core accounts were not used. No mail.
 
 ## Shared database migrations 128 and 129 (2026-12-26)
 

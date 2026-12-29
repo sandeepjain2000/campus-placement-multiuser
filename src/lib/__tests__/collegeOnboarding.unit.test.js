@@ -18,7 +18,6 @@ const {
 } = require('@/lib/collegeOnboarding');
 
 const TOKEN = 'unit-token-0123456789abcdef0123456789abcdef';
-const ROUTE = '@/app/api/integrations/college-onboarding/registrations/route';
 
 describe('registration lock keys', () => {
   test('email and college name keys are normalised and always taken in the same order', () => {
@@ -102,59 +101,17 @@ describe('deriveAccountState', () => {
   });
 });
 
-describe('integration route access control', () => {
-  const saved = { ...process.env };
-  afterEach(() => {
-    process.env = { ...saved };
-    jest.resetModules();
-    query.mockReset();
-    transaction.mockReset();
+describe('external onboarding integration removed', () => {
+  test('there is no external integration route', () => {
+    const fs = require('fs');
+    const path = require('path');
+    expect(fs.existsSync(path.join(__dirname, '..', '..', 'app', 'api', 'integrations'))).toBe(false);
   });
 
-  function load() {
-    let mod;
-    jest.isolateModules(() => {
-      mod = require(ROUTE);
-    });
-    return mod;
-  }
-  const post = (body, auth = TOKEN) =>
-    new NextRequest('http://localhost/api/integrations/college-onboarding/registrations', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
-      body: JSON.stringify(body),
-    });
-
-  test('disabled unless a token of at least 32 characters is configured', async () => {
-    delete process.env.COLLEGE_ONBOARDING_API_TOKEN;
-    expect((await load().POST(post({ action: 'create' }))).status).toBe(503);
-    process.env.COLLEGE_ONBOARDING_API_TOKEN = 'short';
-    expect((await load().POST(post({ action: 'create' }, 'short'))).status).toBe(503);
+  test('the retired integration caller cannot send a setup email', async () => {
+    const { deliverSetupEmail } = require('@/lib/collegeOnboarding');
+    await expect(deliverSetupEmail('principal@college.edu', { caller: 'integration' })).rejects.toThrow('INVALID_SETUP_EMAIL_CALLER');
     expect(query).not.toHaveBeenCalled();
-  });
-
-  test('wrong or missing bearer token is 401 and touches nothing', async () => {
-    process.env.COLLEGE_ONBOARDING_API_TOKEN = TOKEN;
-    const route = load();
-    expect((await route.POST(post({ action: 'create' }, 'wrong-token'))).status).toBe(401);
-    expect((await route.POST(post({ action: 'create' }, null))).status).toBe(401);
-    expect(query).not.toHaveBeenCalled();
-    expect(transaction).not.toHaveBeenCalled();
-  });
-
-  test('validation order and the test-deployment email allowlist (invalid pattern fails closed)', async () => {
-    process.env.COLLEGE_ONBOARDING_API_TOKEN = TOKEN;
-    process.env.COLLEGE_ONBOARDING_ALLOWED_EMAIL_PATTERN = '^placementhubsupport(\\+[a-z0-9]+)?@gmail\\.com$';
-    let route = load();
-    const status = async (body) => (await route.POST(post(body))).status;
-    expect(await status({ action: 'delete', email: 'placementhubsupport@gmail.com' })).toBe(400);
-    expect(await status({ action: 'create', email: 'not-an-email' })).toBe(400);
-    expect(await status({ action: 'create', email: 'principal@college.edu', collegeName: 'X' })).toBe(403);
-    expect(await status({ action: 'send_setup_email', email: 'principal@college.edu' })).toBe(403);
-
-    process.env.COLLEGE_ONBOARDING_ALLOWED_EMAIL_PATTERN = '([';
-    route = load();
-    expect((await route.POST(post({ action: 'create', email: 'placementhubsupport@gmail.com', collegeName: 'X' }))).status).toBe(403);
     expect(transaction).not.toHaveBeenCalled();
   });
 });

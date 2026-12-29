@@ -10,7 +10,8 @@ Student portal: profile, CVs, browse and apply, applications, Job Tracker, offer
 |------|------|
 | `src/app/dashboard/student/` | Student pages |
 | `src/app/dashboard/alumni/` | Alumni job surfaces |
-| `src/app/api/student/` | 48 handlers |
+| `src/app/api/student/` | 49 handlers |
+| `src/lib/skillInsights/` | Skill Insights calculation and read-only queries |
 | `src/lib/getApplyBlockReason.js` | Server apply gate |
 | `src/lib/applicationOutcome.js`, `applicationOutcomeSync.js` | Student-facing outcomes |
 | `src/lib/studentAlumni.js`, `studentAlumniServer.js`, `alumniRoutes.js` | Alumni flag and routes |
@@ -32,6 +33,7 @@ Student portal: profile, CVs, browse and apply, applications, Job Tracker, offer
 | Pending / Not Processed Applications | `internships/not-processed/` | `/api/student/internships/not-processed` |
 | Internship Progress Reviews | `internship-feedback/` | `/api/student/internship-feedback` |
 | PPO | `internship-ppo/` | `/api/student/internship-ppo` |
+| Skill Insights | `skill-insights/` | `/api/student/skill-insights` |
 | Mentor Connect | `mentorship-requests/` | `/api/student/mentorship-requests` |
 | Clarifications | `clarifications/` | `/api/clarifications`. Students can ask only inside an existing company thread (Known Gaps PH-FN-18). |
 | My Profile | `profile/` | `/api/student/profile`, `/api/student/profile/preference-suggestions`, suggest-skills, `/api/student/certifications`, `/api/student/certification-catalogue`, cv-list |
@@ -75,11 +77,31 @@ Server order in `getApplyBlockReason`: resume → CV verification (when required
 
 The apply dialog (`StudentCvApply.jsx`) shows a "Choose CV" radio group when the student has at least one active CV. The code has no `name="apply-cv-picker"` attribute.
 
+**Apply again (2026-12-29, on Vercel):** reapplying to a program after an employer withdrawal stores the newly chosen CV in `program_applications.student_cv_id`, as drives already did. With no resolved CV id the old one stays. A repeat submit on a live program application does not change its CV.
+
 ### Job Tracker
 
 Read-only except Resume / Discard on saved drafts (`student_application_drafts`, migration 120). Views: `active`, `incomplete`, `outcomes`, `withdrawn` (`TRACKER_VIEWS` in `studentJobTracker.js`). Withdrawing stays in My Applications. Tracker labels use the 2026-12-23 outcome helpers.
 
+`loadDraftRows` in `src/lib/studentJobTrackerData.js` (2026-12-29, on Vercel) retries without the reapply clauses on any missing table or column, then returns no drafts if the retry also hits one.
+
 **Needs your action** (`/dashboard/student/tracker`) turns on the action filter and opens the current tab when that tab already has a matching row. If the current tab has none, it opens the first tab that does (`tabForNeedsAction` in `studentJobTrackerLabels.js`). On Vercel 2026-12-24.
+
+### Skill Insights (2026-12-29, on Vercel)
+
+**Career Services → Skill Insights**, first item. One page (`/dashboard/student/skill-insights`) for campus students and alumni. Read-only aggregate analytics: no AI, migration or stored results. Spec: workspace `.kiro/specs/popular-skills-insights/`. Code: `src/lib/skillInsights/`, `src/components/skillInsights/StudentSkillInsightsView.jsx`.
+
+- **Access.** `role = student`. The existing browse gate applies (`getStudentBrowseGate`, `StudentBrowsePrerequisitePanel`). The Skill Insights page rewrites that panel’s title, message and footer so they talk about Skill Insights, not browsing listings. Browse pages keep the original listing copy. Unlike browse, the API reads the profile without creating it and never reconciles offers. Audience comes from `is_alumni` on the profile row. On 2026-12-29 alias2 branch was filled on the shared database, so that campus student is no longer gated for a blank Branch (PH-FN-25).
+- **Scope.** Postings from `resolveStudentPlacementTenantIds` with an approved `job_posting_visibility` row and an active tie-up for that tenant. Drives from `session.user.tenantId` only, with an active tie-up.
+- **Population.** Postings `published`, or `closed` with `published_at`; deleted rows excluded. Drives `approved`, `scheduled`, `in_progress`, `completed`. Placement and internship locks, deadlines and Not interested do not remove anything.
+- **Filters.** Last 90, 180 or 365 days (default 365), by posting `published_at` / drive `approved_at`, falling back to `created_at`. Campus: drives, internships, projects; hackathons optional. Alumni: `full_time`, `contract`.
+- **Relevance (campus, on by default).** `evaluateBranchEligibility` and `evaluateBatchYearEligibility` only. Without an academic eligibility group the shared helper applies no branch limit, so the checkbox reads **Only openings for my batch** and says branch filtering can't be applied.
+- **Linked records.** After filtering, a drive whose `job_id` points at a surviving posting of the same employer merges with it.
+- **Skills.** Reuses `normaliseSkillName`, `knownSkillName`, `skillKey` and `canonicalSkillName` with the Skill Dictionary. Valid tags outside the dictionary count (up to 60 characters). Placeholders such as `General` are dropped. Stored text is unchanged.
+- **Demand.** Each skill counts once per opportunity. Share = opportunities with the skill ÷ opportunities with any skill. Needs 10 such opportunities from 2 employers after filtering; under 30 shows a limited-sample notice. Top 20.
+- **Profile comparison.** "Recorded in your profile" / "Not recorded in your profile". The All / Recorded / Not recorded tabs only filter the list. Copy states that skills are self-reported. No score or add action.
+- **Test notice.** Hidden for now (2026-12-29). `SHOW_TEST_DATA_NOTICE` in `src/lib/skillInsights/response.js` is false, so `showTestDataNotice` returns false on every host. The component and the old deployment check stay, and setting the flag true shows the notice again on development, Vercel, or a localhost `appOrigin()`. Hidden on Vercel as of `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`.
+- Above 5,000 opportunities the API returns `too_large`. Emerging skills is deferred (PH-FN-28).
 
 ### Profile
 
@@ -89,7 +111,7 @@ College-controlled fields (roll number, department, CGPA, batch year, graduation
 
 My Profile **Preferences** (alumni card title **Job Preferences**) stores expected salary, preferred job titles, preferred job types, preferred locations, preferred work modes, and willing to relocate. These values are saved and shown only. They do not change browse, search, ranking, visibility, eligibility, or apply.
 
-### Extended job preferences (2026-12-26, shared database; migration 129 applied)
+### Extended job preferences (2026-12-26, shared database + Vercel; migration 129 applied)
 
 The same Preferences card keeps **Min** and **Max** expected salary. The read view uses `From ₹6 LPA` / `Up to ₹10 LPA` / `₹6–9 LPA` / `Not specified`. Blank and `0` are unspecified. A positive salary is never rounded to `₹0`. Max below min is refused on a save that sends either salary end; a Contact or other unrelated save still succeeds if stored salary is a legacy invalid pair.
 
@@ -99,7 +121,7 @@ Title and location pickers use AdminCN chips and an in-flow suggestion list so r
 
 An omitted `preferredJobTypes` key, a Contact save, and an older `preferencesBaseline` that does not include job types keep the stored list. Saving a non-empty list while migration 129 is missing returns 503 and does not write other preference fields.
 
-College admin can edit job types. Committee can view them. Employers who can already open the applicant profile see them. Migration 129 was applied to the shared database on 2026-12-26. Existing rows stayed `NULL`. AWS still needs 129 with its code pack.
+College admin can edit job types. Committee can view them. Employers who can already open the applicant profile see them. Migration 129 was applied to the shared database on 2026-12-26. Existing rows stayed `NULL`. Code is on Vercel after `dpl_BSM4BZSxsXd5boyXG5qW54xmt29k`. AWS still needs 129 with its code pack.
 
 Relocation stays a Yes/No checkbox. Default remains Yes (`willing_to_relocate` default `true`; GET still treats anything other than `false` as Yes).
 

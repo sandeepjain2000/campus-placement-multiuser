@@ -2,7 +2,7 @@
 
 Compact map for AI agents. **Not** a full README of the product. The product manual is `docs/product/placementhub-functionality.md`.
 
-**Last refresh:** 2026-12-26 (migrations 128 and 129 applied. GitHub `main` is `256e4c4`. Vercel still `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB` after two Babel/SWC OOM build failures. SWC force fix is local. AWS unchanged).
+**Last refresh:** 2026-12-29 (Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` and GitHub `main` carry the whole 2026-12-29 tree; external BIZATHON automation superseded: monitoring code, migration 130 and the external college onboarding API removed; earlier the same day Vercel `dpl_J2273FNhVWa749tsRptXcf4xsQjg`: dedicated college Skill Demand page; alias2 branch filled on the shared database for testing, PH-FN-25; earlier the same day Vercel `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`: Skill Insights gate wording, Reports event paging, Skill demand card grouping, sample-data notice hidden; the same working-tree deploy also shipped BIZATHON monitoring without migration 130). Previous: 2026-12-26 (migrations 128 and 129 applied. GitHub `main` is `7b209d6`. Vercel `dpl_BSM4BZSxsXd5boyXG5qW54xmt29k` after the SWC OOM fix. AWS unchanged).
 
 After this file: open `FOLDER_STRUCTURE.md` to locate paths, then **one** `domains/*.md`, then live source.
 
@@ -70,15 +70,15 @@ flowchart LR
 
 | Host | Code | Database | Migrations |
 |------|------|----------|------------|
-| Local `npm run dev` → `http://localhost:3000` | Working tree, including willingness to travel and extended job preferences | Shared Supabase from `.env.local` | Same database as Vercel; **128 applied**; **129 applied** |
-| Vercel `campus-placement-omega.vercel.app` | Still `dpl_5AaX7TZHm6X5N7aDfRYy4FiD3DxB` (travel code). Later deploys OOMed because Next compiled with Babel after seeing Jest `babel.config.js`. Shared database has 128 and 129. Job-type code is on GitHub, not yet on this host | Shared Supabase | Through **123** applied; **124** applied; **125** applied; **126** applied; **127** applied; **128 applied 2026-12-26**; **129 applied 2026-12-26** |
+| Local `npm run dev` → `http://localhost:3000` | Working tree, including willingness to travel, extended job preferences and Skill Insights | Shared Supabase from `.env.local` | Same database as Vercel; **128 applied**; **129 applied** |
+| Vercel `campus-placement-omega.vercel.app` | Latest `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` (2026-12-29): external college onboarding API and BIZATHON monitoring removed. Before that `dpl_J2273FNhVWa749tsRptXcf4xsQjg`: dedicated college Skill Demand page. Before that `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`: Skill Insights gate wording, Reports event paging, Skill demand grouping, notice hidden. Same deploy shipped BIZATHON monitoring code; shared database still has no migration 130. Previous: `dpl_7odJKtTaQnqxLbAsB2EbErsbk8ev`. Shared database has 128 and 129 | Shared Supabase | Through **123** applied; **124** applied; **125** applied; **126** applied; **127** applied; **128 applied 2026-12-26**; **129 applied 2026-12-26** |
 | AWS `https://app.placementhub.online` (PM2 `placementhub`, port 3001) | `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23) | AWS RDS, shared server with InternSafar | Through **119** |
-| GitHub `main` | Pushed 2026-12-26 as `256e4c4` after migrations 128 and 129. Includes Not interested, travel, and extended job preferences | — | Earlier product commit `86467ff` remains in history |
-| Local `main` | Matches GitHub `256e4c4`, plus local SWC build fix | — | Vercel SWC fix not committed yet at this refresh |
+| GitHub `main` | Pushed 2026-12-29 on top of `7b209d6`. Includes Skill Insights, the college Skill Demand page, PH-FN-26, PH-FN-27 and the removal of the external college onboarding API | — | Earlier product commit `86467ff` remains in history |
+| Local `main` | Matches GitHub `main` after the 2026-12-29 push | — | Skill Insights needs no migration |
 
 Local writes hit the same database Vercel uses. AWS is separate.
 
-**AWS backlog:** migration 120; 121 → 122 → code → `post-deploy/123`; 124; 125; 126; 127; 128; 129; willingness to travel code; extended job preferences code; PH-FN-23 assessment eligibility code; `SANDBOX_DEFAULT_PASSWORD`; `DEEPSEEK_API_KEY`; `CRON_SECRET`; `DEVELOPER_NOTES_PASSWORD`; deactivate developer help rows; college onboarding Phase 2 code and `COLLEGE_ONBOARDING_API_TOKEN`. A Phase 2-only AWS pack was prepared 2026-12-24 and is not deployed. Live AWS onboarding API still 404 on 2026-12-24. Checklist: `domains/push-checklist.md`.
+**AWS backlog:** migration 120; 121 → 122 → code → `post-deploy/123`; 124; 125; 126; 127; 128; 129; willingness to travel code; extended job preferences code; PH-FN-23 assessment eligibility code; `SANDBOX_DEFAULT_PASSWORD`; `DEEPSEEK_API_KEY`; `CRON_SECRET`; `DEVELOPER_NOTES_PASSWORD`; deactivate developer help rows; retained college setup code (registration locks, setup-pending guards, `/register/complete`, PH-UI-35). The 2026-12-24 Phase 2-only pack is superseded; do not deploy it. Checklist: `domains/push-checklist.md`.
 
 ---
 
@@ -102,10 +102,12 @@ Local writes hit the same database Vercel uses. AWS is separate.
 | Certifications Entry | `domains/student.md`, `work/2026-12-23-certifications-entry/` | `src/lib/studentCertifications.js`, `src/lib/certificationCatalogue/` |
 | Job Search Preferences | `domains/student.md`, `domains/college.md`, `domains/employer.md` | `src/lib/studentJobPreferences.js`, `src/lib/jobPreferenceVocabulary.js`, `src/app/dashboard/student/profile/page.js` |
 | Not interested | `domains/student.md` | `src/lib/studentOpportunityExclusions.js`, `/api/student/opportunity-exclusions` |
+| Skill Insights | `domains/student.md`, `domains/college.md` | `src/lib/skillInsights/`, `src/components/skillInsights/`, `/api/student/skill-insights`, `/api/college/reports/skills` |
+| College account setup | `domains/auth.md`, `domains/superadmin.md` | `src/lib/collegeOnboarding.js`, `src/lib/registrationLocks.js`, `/register/complete`, `/api/registration/complete` |
 | Help Chat | `domains/help-chat.md` | `src/lib/helpRag.js`, `src/app/api/help/` |
 | API contracts | `domains/api-contracts.md` | `src/app/api/` |
 | Stack and environments | `domains/stack-and-environments.md` | `package.json` |
-| Deployment | `domains/deployment.md`, `domains/push-checklist.md` | `deploy.bat`, `push-vercel-env.ps1` |
+| Deployment | `domains/deployment.md` (first-time setup and AWS push runbook), `domains/push-checklist.md` | `deploy.bat`, `push-vercel-env.ps1` |
 | Testing | `domains/testing.md`, `domains/testing-case-map.md` | `qa/`, `docs/test-cases/` |
 
 ---
@@ -163,6 +165,8 @@ PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and GitHub `main` i
 | PH-PRIV-01 no platform-wide privacy / retention policy | Open (owner: do not implement now) |
 | PH-FN-01 Hiring Results Dashboard ignores "Selected" | Decided not now |
 | PH-FN-06 to PH-FN-10 | On Vercel production and GitHub `main` 2026-12-23. Not on AWS |
+| Skill Insights (PH-FN-28, PH-FN-29) | On Vercel and GitHub `main` 2026-12-29 (latest `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`). College view is its own page, `/dashboard/college/skill-demand`. Sample-data notice hidden. Emerging skills deferred; thresholds uncalibrated |
+| External BIZATHON automation (PH-FN-30) | Superseded and removed 2026-12-29; gone from Vercel with `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D`. Bulk College Registration is the intended replacement and is not started |
 | Kiro review fixes (2026-12-23) | Recorded as local only in `STATUS.md` |
 
 Full list: `work/project-health/Known Gaps.md`.
@@ -174,7 +178,7 @@ Full list: `work/project-health/Known Gaps.md`.
 ```text
 1. Understand the task
 2. Pick domain(s) from the table above
-3. Check SKILLS_MAP.md for a matching skill — load only if it matches
+3. Check SKILLS_MAP.md for matching skills and read them
 4. Read only that domains/*.md file
 5. Open the real page / API / lib / migration involved
 6. If the change crosses auth, DB, or another role — inspect those contracts too
@@ -192,7 +196,7 @@ Full list: `work/project-health/Known Gaps.md`.
 |------|--------|
 | Folder tree | `FOLDER_STRUCTURE.md` |
 | Workspace siblings | `RELATED_WORKSPACE.md` |
-| Skills | `SKILLS_MAP.md` |
+| Skills | `SKILLS_MAP.md`; catalogue and copies in [skills/README.md](skills/README.md) |
 | Stable decisions | `DECISIONS.md` |
 | Build and database workflows | `workflows/` |
 | Current host status | `STATUS.md` |

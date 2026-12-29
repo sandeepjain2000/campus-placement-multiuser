@@ -85,6 +85,7 @@ Students apply from **Browse** screens for formal programs; status is tracked un
 | **Applications** | Apply before deadlines; track status (applied → shortlisted → in progress → selected, etc.) |
 | **Job Tracker** | One view of every application across drives, internships, projects, hackathons and (for alumni) alumni jobs: Active, Incomplete (explicitly saved drafts), Outcomes and Withdrawn, with pending offer or PPO responses flagged. Read-only except Resume and Discard on drafts; withdrawing stays in My Applications |
 | **CV review** | On My CVs, "Review this CV" checks an active PDF/DOCX for best practices, spelling and grammar, and missing details, with issue counts (no score, no rewriting). Check without AI always available; AI checks only when switched on. See 7.3c |
+| **Skill Insights** | Read-only view of the skills most often requested in opportunities approved for the campus, compared with skills recorded on profiles. College admins get a Skill Demand page under Insights. On Vercel 2026-12-29. See 7.3d |
 | **Search** | One box on every browse page: keyword search, or describe what you want (AI interprets longer searches after a one-time notice; results always fall back to keyword search). See 7.3b |
 | **Selection** | My Interviews; view hiring outcomes where exposed |
 | **Offers** | Review and accept/decline per college rules |
@@ -287,7 +288,21 @@ Students and alumni, on My CVs, per active PDF or DOCX CV. Routes: `POST /api/st
 - **Limits:** separate allowances per student, set in SuperAdmin → CV review: local 10 per hour / 30 per day, AI 5 per hour / 15 per day by default. No in-memory reuse; each new review reads the file again.
 - **Stored latest review (`student_cv_reviews`, one row per CV):** kept while the CV is active, with no expiry and no scheduled clean-up (product retention decision 2026-12-16, not a legal-compliance confirmation). Re-review updates the same row (local part replaced, latest completed AI part kept; a new AI review replaces the AI part). Archiving the CV deletes the review in the same transaction. College archive of a student keeps the reviews (the student is blocked) and SuperAdmin restore brings them back. Permanent deletion of the student cascades.
 
+### 7.3d Skill Insights (on Vercel 2026-12-29)
+
+Students and alumni open **Career Services → Skill Insights** (`/dashboard/student/skill-insights`, `GET /api/student/skill-insights`). College admins open **Insights → Skill Demand** (`/dashboard/college/skill-demand`, `GET /api/college/reports/skills`). Its figures load only on that page. Both are read-only and use no AI. Details: `docs/project-cortex/domains/student.md` and `domains/college.md`.
+
+- **Counted:** skills listed on opportunities approved for the campus in the last 90, 180 or 365 days (default 365), including closed and completed ones. Campus views cover placement drives, internships and projects, with hackathons optional. Alumni see full-time and contract jobs.
+- **Minimums:** 10 postings with skills from at least 2 employers after filtering. The top 20 skills are shown with the share of postings asking for each.
+- **Profile comparison:** each skill is marked recorded or not recorded in the student's profile. Profile skills are self-reported, and an unrecorded skill is not necessarily absent.
+- **Relevance:** campus students default to openings for their branch and batch. Branch limits apply only when the profile has an academic eligibility group; otherwise the page says so.
+- **College view:** current students only, filterable by department and graduation batch. Coverage needs 10 students with recorded skills. Possible training priorities also need at least half of them to have recorded skills. A Skill demand CSV export is available. The student-level events table on Reports shows 10 rows per page; the CSV still includes every event.
+- **Gated Skill Insights:** a student who has not finished the profile or CV sees Skill Insights wording on the same checklist used by browse. Browse pages keep the listings wording.
+- **Test environments:** the sample-data notice and the CSV `Data_note` are hidden for now (2026-12-29). The detection code remains and can be turned back on.
+- Emerging skills analytics is deferred.
+
 ### 7.4 FCFS (first-come-first-served)
+
 
 When enabled in college settings, the **first employer to confirm** a student on a track (internship, placement, jobs) blocks other employers from selecting that student on the same track for that campus. **Unavailable (FCFS)** on the employer menu lists students already claimed.
 

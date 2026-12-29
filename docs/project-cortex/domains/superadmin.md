@@ -40,6 +40,10 @@ Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`),
 
 Certification catalogue (Vercel 2026-12-24): SuperAdmin can add, edit, deactivate, activate, delete, reset to the built-in list, and restore missing starter entries. Saves send `baseVersion` and return 409 on a stale version. Impersonation is refused. General settings GET omits `certificationCatalogue`. Signed-in SuperAdmin catalogue smoke was not run: no authorised SuperAdmin test account was configured.
 
+## College registration direction (2026-12-29)
+
+The BIZATHON Automation screen and its APIs were removed on 2026-12-29 because the external automation approach is superseded. The owner intends a **Bulk College Registration** screen here: upload CSV or Excel, review, and explicitly register colleges that are approved automatically and receive a password-setup email. It is not built. The retained service in `src/lib/collegeOnboarding.js` still leaves accounts awaiting approval after setup. See `DECISIONS.md`.
+
 ## Approval
 
 ```mermaid

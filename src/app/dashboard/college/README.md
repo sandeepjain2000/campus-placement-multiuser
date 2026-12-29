@@ -48,6 +48,7 @@ APIs: `src/app/api/college/*`. Many pages wrap their content in `components/mobi
 | | Student Mentorship Requests | `mentorship-requests/` | `/api/college/mentorship-requests` (approve before employers see a post) |
 | Alumni | Alumni Jobs | `jobs/` | `/api/college/jobs` |
 | Insights | Reports | `reports/` | `CollegeReportsView` → `/api/college/reports` |
+| | Skill Demand | `skill-demand/` | `CollegeSkillDemandSection` → `/api/college/reports/skills` |
 | | Audit Reports | `audit-reports/` | `AuditReportsPage` → `/api/audit/*` |
 | Administration | Enrollment Key | `enrollment-key/` | `/api/college/enrollment-ledger` |
 | | Placement Rules | `rules/` | `CollegeRulesEditor` → `/api/college/rules` |
@@ -59,6 +60,7 @@ Compatibility folders: `assessments/` (old path, sends users on to Hiring Assess
 
 ## Rules that are easy to break
 
+- **Skill Demand** has its own page under Insights (on Vercel 2026-12-29). Analytics load only there; do not mount it on Reports. It ignores the academic year selector and covers current students only. `college_admin` only. Export CSV is in the page header on desktop and phones, so the page does not use `MobileHeader`, which ignores `action`. The Reports student-level events table is paged at 10 rows. CSV export still includes every event.
 - **Closed offers.** Declining, expiring or revoking an offer closes a linked selected application and alerts the student. Application lists show that outcome instead of a plain Withdrawn.
 - **Students are provisioned here only.** There is no student self-signup; Add Student and CSV import create the user and send a welcome email with a temporary password. Do not run these against bounce addresses (see `docs/project-cortex/domains/testing.md`).
 - **CSV import** column rules: `src/lib/collegeStudentsCsv.js`, `collegeStudentAdminFields.js`; the downloadable template comes from `/api/college/students/import-template` (a sample copy sits in `qa/fixtures/students_import_template.csv`). Only Name, Roll and Email are required. Optional columns are saved only when filled. Academic Year is saved as `academicYearLabel`. PH-FN-02 and PH-FN-03 are fixed locally in Known Gaps. CSV re-import does not write relocation or travel.

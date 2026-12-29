@@ -12,17 +12,17 @@ It is **not** the application source. It is a map so an AI or a person can orien
 | App to edit | `campus-placement-multiuser/` |
 | Do not edit | `campus-placement-multiuser/internship-portal/` (frozen nested InternSafar copy) |
 | Built | 2026-10-19 |
-| Last pack refresh | 2026-12-26 (migrations 128 and 129 applied; GitHub `256e4c4`; Vercel OOM traced to Babel fallback; SWC force fix local; AWS unchanged) |
+| Last pack refresh | 2026-12-29 (external BIZATHON automation superseded and removed; Vercel `dpl_5gRbbsj6fkpicGps9ed5XGVsJv8D` and GitHub `main` carry the whole 2026-12-29 tree; earlier the same day Vercel `dpl_J2273FNhVWa749tsRptXcf4xsQjg`: dedicated college Skill Demand page; alias2 branch filled on the shared database, PH-FN-25; earlier the same day Vercel `dpl_5T4Puhqd8FSYrc6NVQNNoKQxFqcB`: Skill Insights gate wording, Reports paging, notice hidden; skills library added in `skills/`; AWS push runbook added to `domains/deployment.md`). Previous: 2026-12-26 (migrations 128 and 129 applied; GitHub `7b209d6`; Vercel `dpl_BSM4BZSxsXd5boyXG5qW54xmt29k`; AWS unchanged) |
 
 ## Read order (every non-trivial task)
 
 ```text
 README.md  (you are here)
   → PROJECT_INDEX.md          # what the product is + hard rules
+  → SKILLS_MAP.md             # read the skills that match the task
   → FOLDER_STRUCTURE.md       # where files live
   → domains/<one domain>.md   # only the active area
   → open live source under src/, db/, qa/, scripts/
-  → SKILLS_MAP.md only if the task type needs a skill
 ```
 
 Do **not** load every domain file or every skill up front.
@@ -49,7 +49,8 @@ flowchart TD
 | `CHANGELOG.md` | Changes to this pack |
 | `FOLDER_STRUCTURE.md` | Important folder/route tree |
 | `RELATED_WORKSPACE.md` | Sibling folders outside the app |
-| `SKILLS_MAP.md` | Which local skill to open |
+| `SKILLS_MAP.md` | Which skill to open for each kind of task |
+| `skills/` | Skills catalogue and adapted design, testing and code-review material |
 | `DECISIONS.md` | Stable confirmed decisions |
 | `CONTEXT_UPDATE.md` | When to refresh this pack |
 | `AGENTS.md` | Cortex rules and deny-list |
@@ -82,13 +83,13 @@ flowchart TD
 | Push checklist | `domains/push-checklist.md` |
 | Testing | `domains/testing.md`, `domains/testing-case-map.md` |
 
-The old numbered folders (`01-product/` … `09-work/`, `skills/`) are redirect stubs.
+The old numbered folders (`01-product/` … `09-work/`) are redirect stubs.
 
 ## Source-of-truth order
 
 1. Live source / config / migrations under `campus-placement-multiuser/`
 2. Approved repo docs (`AGENTS.md`, `README.md`)
-3. Matching skill under `.agents/skills/`
+3. Matching skill listed in `SKILLS_MAP.md`
 4. This pack
 5. Inference (last; never invent tables, roles, or status enums)
 

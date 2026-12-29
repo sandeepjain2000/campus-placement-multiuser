@@ -104,6 +104,8 @@ async function persistProgramApplication(studentId, jobId, notes, tracer = null,
     if (isWithdrawnApplicationStatus(existing.status) && existing.employer_withdrawn) {
       t.log('persistProgramApplication', 'reopening_employer_withdrawn', { id: existing.id });
       initialStatus = 'applied';
+      // Reapplying is a new submission: store the CV chosen now. Databases without the column skip it.
+      const hasReopenCvCol = await hasColumn('program_applications', 'student_cv_id');
       const reopened = await query(
         `UPDATE program_applications pa
          SET status = 'applied',
@@ -112,6 +114,7 @@ async function persistProgramApplication(studentId, jobId, notes, tracer = null,
                WHEN COALESCE(TRIM(${stripOutcomeMarkersSql('pa.notes', [EMPLOYER_CANDIDATE_WITHDRAW_MARKER])}), '') = '' THEN $3::text
                ELSE ${stripOutcomeMarkersSql('pa.notes', [EMPLOYER_CANDIDATE_WITHDRAW_MARKER])} || E'\n' || $3::text
              END,
+             ${hasReopenCvCol ? 'student_cv_id = COALESCE($4::uuid, pa.student_cv_id),' : ''}
              ${hasDeletedCol ? 'is_deleted = false,' : ''}
              updated_at = NOW(),
              applied_at = NOW()
@@ -119,7 +122,9 @@ async function persistProgramApplication(studentId, jobId, notes, tracer = null,
          WHERE pa.student_id = $1::uuid AND pa.job_id = $2::uuid AND jp.id = pa.job_id
            AND ${programEmployerCandidateWithdrawnSql('pa', 'jp')}
          RETURNING pa.id, pa.status`,
-        [studentId, jobId, notes || null],
+        hasReopenCvCol
+          ? [studentId, jobId, notes || null, studentCvId || null]
+          : [studentId, jobId, notes || null],
       );
       if (reopened.rows[0]) {
         await query(

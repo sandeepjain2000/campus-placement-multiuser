@@ -7,6 +7,7 @@ import MobileHeader from '@/components/mobile/MobileHeader';
 import DataTableToolbar from '@/components/DataTableToolbar';
 import { ExportCsvSplitButton } from '@/components/export/ExportCsvSplitButton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,6 +16,8 @@ import { getCurrentAcademicYear } from '@/lib/academicYear';
 import { COMMON_SORT_OPTIONS } from '@/lib/tableQueryPresets';
 import { formatDate } from '@/lib/utils';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
+
+const EVENTS_PAGE_SIZE = 10;
 
 const fetcher = async (url) => {
   const res = await fetch(url);
@@ -54,6 +57,7 @@ export default function CollegeReportsView({ mobile = false }) {
   const studentEvents = useMemo(() => Array.isArray(data?.studentCompanyEvents) ? data.studentCompanyEvents : [], [data?.studentCompanyEvents]);
   const summary = data?.summary || { placementRate: 0, avgPackage: 0, highestPackage: 0, companiesVisited: 0 };
   const [company, setCompany] = useState('');
+  const [eventsPage, setEventsPage] = useState(1);
   const [academicYear, setAcademicYear] = useState(getCurrentAcademicYear());
 
   useEffect(() => {
@@ -78,6 +82,13 @@ export default function CollegeReportsView({ mobile = false }) {
     sortOptions: COMMON_SORT_OPTIONS,
     defaultSort: 'name_asc',
   });
+  const eventsTotalPages = Math.max(1, Math.ceil(query.filteredCount / EVENTS_PAGE_SIZE));
+  const eventsPageSafe = Math.min(eventsPage, eventsTotalPages);
+  const pagedEvents = query.filtered.slice((eventsPageSafe - 1) * EVENTS_PAGE_SIZE, eventsPageSafe * EVENTS_PAGE_SIZE);
+
+  useEffect(() => {
+    setEventsPage(1);
+  }, [company, query.search, query.sort]);
 
   const exports = useMemo(() => [
     { id: 'dept', label: 'Department-wise placement', filename: 'reports_department_placement', rowCount: deptPlacement.length, getRows: () => ({ headers: ['Department', 'Placement_pct', 'Placed', 'Total'], rows: deptPlacement.map((row) => [row.dept, String(row.pct), String(row.placed), String(row.total)]) }) },
@@ -148,8 +159,8 @@ export default function CollegeReportsView({ mobile = false }) {
               <Table>
                 <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Roll</TableHead><TableHead>Dept</TableHead><TableHead>Company</TableHead><TableHead>Event</TableHead><TableHead>Date</TableHead><TableHead>Attended</TableHead><TableHead>Outcome</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {query.filtered.map((row, index) => (
-                    <TableRow key={`${row.roll}-${row.company}-${row.eventType}-${index}`}>
+                  {pagedEvents.map((row, index) => (
+                    <TableRow key={`${row.roll}-${row.company}-${row.eventType}-${row.eventDate}-${index}`}>
                       <TableCell className="font-medium">{row.student}</TableCell><TableCell className="font-mono text-xs">{row.roll}</TableCell><TableCell>{row.dept}</TableCell><TableCell>{row.company}</TableCell>
                       <TableCell><StatusBadge tone="gray">{row.eventType}</StatusBadge></TableCell><TableCell>{formatDate(row.eventDate)}</TableCell>
                       <TableCell><StatusBadge tone={row.attended === 'Yes' ? 'green' : row.attended === 'No' ? 'gray' : 'indigo'} showDot>{row.attended || '—'}</StatusBadge></TableCell><TableCell>{row.outcome}</TableCell>
@@ -159,6 +170,18 @@ export default function CollegeReportsView({ mobile = false }) {
                 </TableBody>
               </Table>
             </div>
+            {query.filteredCount > EVENTS_PAGE_SIZE ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+                <span className="text-muted-foreground text-sm tabular-nums" aria-live="polite">
+                  {(eventsPageSafe - 1) * EVENTS_PAGE_SIZE + 1}–{Math.min(eventsPageSafe * EVENTS_PAGE_SIZE, query.filteredCount)} of {query.filteredCount}
+                </span>
+                <nav aria-label="Student events pagination" className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled={eventsPageSafe <= 1} onClick={() => setEventsPage((page) => Math.max(1, page - 1))}>Previous</Button>
+                  <span className="text-muted-foreground text-sm tabular-nums">Page {eventsPageSafe} of {eventsTotalPages}</span>
+                  <Button type="button" variant="outline" size="sm" disabled={eventsPageSafe >= eventsTotalPages} onClick={() => setEventsPage((page) => Math.min(eventsTotalPages, page + 1))}>Next</Button>
+                </nav>
+              </div>
+            ) : null}
           </Card>
 
           <div className="grid gap-5 lg:grid-cols-2">

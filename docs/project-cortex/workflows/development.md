@@ -4,7 +4,7 @@ How a change moves from idea to live. Standing plan / build / verify prompts: wo
 
 ## 1. Before editing
 
-1. Read `../PROJECT_INDEX.md`, then the matching `../domains/` file, then the README of the folder you will change.
+1. Read `../PROJECT_INDEX.md`, the matching skills in `../SKILLS_MAP.md`, then the matching `../domains/` file, then the README of the folder you will change.
 2. Trace UI → API → `src/lib` → SQL. Search `src/lib` for an existing helper before writing one.
 3. Check every caller of anything whose shape you change (`rg` across `src` and `qa`).
 4. Note unrelated uncommitted changes (the working tree is usually far ahead of GitHub) and leave them alone.

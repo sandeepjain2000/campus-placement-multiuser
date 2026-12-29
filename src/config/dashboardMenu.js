@@ -32,6 +32,7 @@ import {
   ClipboardCheck,
   Video,
   Highlighter,
+  BarChart3,
 } from 'lucide-react';
 
 /** Exact path for each role’s dashboard home (landing + section switcher). */
@@ -211,6 +212,7 @@ export const menuConfig = {
         id: 'student-career-services',
         title: 'Career Services',
         items: [
+          { label: 'Skill Insights', href: '/dashboard/student/skill-insights', icon: TrendingUp },
           { label: 'Mentor Connect', href: '/dashboard/student/mentorship-requests', icon: HandHeart },
           {
             id: 'future-career-counselling',
@@ -496,6 +498,7 @@ export const menuConfig = {
         title: 'Insights',
         items: [
           { label: 'Reports', href: '/dashboard/college/reports', icon: TrendingUp },
+          { label: 'Skill Demand', href: '/dashboard/college/skill-demand', icon: BarChart3 },
           { label: 'Audit Reports', href: '/dashboard/college/audit-reports', icon: FileText },
         ],
       },

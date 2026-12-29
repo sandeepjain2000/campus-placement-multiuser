@@ -1,0 +1,54 @@
+{
+  "state": "insufficient_data",
+  "testDataNotice": false,
+  "filters": {
+    "days": 365,
+    "types": [
+      "short_project"
+    ],
+    "department": null,
+    "batch": null
+  },
+  "availableTypes": [
+    "drive",
+    "internship",
+    "short_project",
+    "hackathon"
+  ],
+  "filterOptions": {
+    "departments": [
+      {
+        "value": "computer science",
+        "label": "Computer Science"
+      },
+      {
+        "value": "mechanical",
+        "label": "Mechanical"
+      }
+    ],
+    "batches": [
+      2028,
+      2027
+    ]
+  },
+  "sample": {
+    "counted": 4,
+    "withoutSkills": 0,
+    "employers": 4,
+    "limited": false,
+    "insufficientReason": "few_postings",
+    "from": "2025-12-29T04:30:00.000Z",
+    "to": "2026-12-29T04:30:00.000Z"
+  },
+  "tooLargeReason": null,
+  "students": {
+    "total": 167,
+    "withSkills": 116,
+    "withoutDepartment": 3,
+    "withoutBatch": 3,
+    "withoutEligibilityGroup": 17
+  },
+  "coverageShown": false,
+  "priorities": null,
+  "skills": []
+}

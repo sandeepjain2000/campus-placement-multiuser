@@ -1,0 +1,167 @@
+{
+  "state": "ready",
+  "testDataNotice": false,
+  "filters": {
+    "days": 365,
+    "types": [
+      "drive",
+      "internship",
+      "short_project"
+    ],
+    "department": null,
+    "batch": null
+  },
+  "availableTypes": [
+    "drive",
+    "internship",
+    "short_project",
+    "hackathon"
+  ],
+  "filterOptions": {
+    "departments": [
+      {
+        "value": "computer science",
+        "label": "Computer Science"
+      },
+      {
+        "value": "mechanical",
+        "label": "Mechanical"
+      }
+    ],
+    "batches": [
+      2028,
+      2027
+    ]
+  },
+  "sample": {
+    "counted": 41,
+    "withoutSkills": 5,
+    "employers": 9,
+    "limited": false,
+    "insufficientReason": null,
+    "from": "2025-12-29T04:30:00.000Z",
+    "to": "2026-12-29T04:30:00.000Z"
+  },
+  "tooLargeReason": null,
+  "students": {
+    "total": 167,
+    "withSkills": 116,
+    "withoutDepartment": 3,
+    "withoutBatch": 3,
+    "withoutEligibilityGroup": 17
+  },
+  "coverageShown": true,
+  "priorities": {
+    "status": "shown",
+    "items": [
+      {
+        "name": "Power BI",
+        "postings": 13,
+        "percent": 32,
+        "employers": 8,
+        "students": 9,
+        "coveragePercent": 8
+      },
+      {
+        "name": "Git",
+        "postings": 9,
+        "percent": 22,
+        "employers": 7,
+        "students": 15,
+        "coveragePercent": 13
+      }
+    ]
+  },
+  "skills": [
+    {
+      "name": "Python",
+      "postings": 22,
+      "percent": 54,
+      "employers": 9,
+      "students": 70,
+      "coveragePercent": 60,
+      "priority": false
+    },
+    {
+      "name": "SQL",
+      "postings": 19,
+      "percent": 46,
+      "employers": 9,
+      "students": 48,
+      "coveragePercent": 41,
+      "priority": false
+    },
+    {
+      "name": "Communication",
+      "postings": 16,
+      "percent": 39,
+      "employers": 8,
+      "students": 55,
+      "coveragePercent": 47,
+      "priority": false
+    },
+    {
+      "name": "Power BI",
+      "postings": 13,
+      "percent": 32,
+      "employers": 8,
+      "students": 9,
+      "coveragePercent": 8,
+      "priority": true
+    },
+    {
+      "name": "JavaScript",
+      "postings": 11,
+      "percent": 27,
+      "employers": 8,
+      "students": 40,
+      "coveragePercent": 34,
+      "priority": false
+    },
+    {
+      "name": "Git",
+      "postings": 9,
+      "percent": 22,
+      "employers": 7,
+      "students": 15,
+      "coveragePercent": 13,
+      "priority": true
+    },
+    {
+      "name": "Microsoft Excel",
+      "postings": 8,
+      "percent": 20,
+      "employers": 7,
+      "students": 60,
+      "coveragePercent": 52,
+      "priority": false
+    },
+    {
+      "name": "React",
+      "postings": 8,
+      "percent": 20,
+      "employers": 7,
+      "students": 25,
+      "coveragePercent": 22,
+      "priority": false
+    },
+    {
+      "name": "System design",
+      "postings": 4,
+      "percent": 10,
+      "employers": 4,
+      "students": 3,
+      "coveragePercent": 3,
+      "priority": false
+    },
+    {
+      "name": "AutoCAD",
+      "postings": 1,
+      "percent": 2,
+      "employers": 1,
+      "students": 6,
+      "coveragePercent": 5,
+      "priority": false
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "state": "ready",
+  "audience": "campus",
+  "testDataNotice": false,
+  "gate": {
+    "canBrowseListings": true,
+    "profileComplete": true,
+    "hasResume": true,
+    "browseGateTitle": null,
+    "browseGateMessage": null,
+    "profileMissingLabels": []
+  },
+  "filters": {
+    "days": 365,
+    "types": [
+      "drive",
+      "internship",
+      "short_project"
+    ],
+    "relevant": true
+  },
+  "availableTypes": [
+    "drive",
+    "internship",
+    "short_project",
+    "hackathon"
+  ],
+  "branchMatchingApplied": false,
+  "sample": {
+    "counted": 20,
+    "withoutSkills": 4,
+    "employers": 6,
+    "limited": true,
+    "insufficientReason": null,
+    "from": "2025-12-29T04:30:00.000Z",
+    "to": "2026-12-29T04:30:00.000Z"
+  },
+  "tooLargeReason": null,
+  "hasProfileSkills": false,
+  "skills": [
+    {
+      "name": "Communication",
+      "postings": 20,
+      "percent": 100,
+      "recorded": null
+    },
+    {
+      "name": "SQL",
+      "postings": 8,
+      "percent": 40,
+      "recorded": null
+    },
+    {
+      "name": "Python",
+      "postings": 7,
+      "percent": 35,
+      "recorded": null
+    },
+    {
+      "name": "Power BI",
+      "postings": 6,
+      "percent": 30,
+      "recorded": null
+    },
+    {
+      "name": "Tally",
+      "postings": 5,
+      "percent": 25,
+      "recorded": null
+    },
+    {
+      "name": "Docker",
+      "postings": 3,
+      "percent": 15,
+      "recorded": null
+    },
+    {
+      "name": "Microsoft Excel",
+      "postings": 1,
+      "percent": 5,
+      "recorded": null
+    }
+  ]
+}

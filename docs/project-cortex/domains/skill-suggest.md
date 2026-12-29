@@ -41,6 +41,7 @@ flowchart TD
 - Env names: `DEEPSEEK_API_KEY`, `DEEPSEEK_API_BASE_URL`, `SKILL_SUGGEST_MODEL`, `SKILL_SUGGEST_AI_ENABLED`, `SKILL_SUGGEST_AI_APPROVED_NOTICE`, `SKILL_SUGGEST_AI_TIMEOUT_MS`, `SKILL_SUGGEST_MAX_AI_CHARS`, `SKILL_SUGGEST_PER_HOUR` / `_PER_DAY`, `SKILL_SUGGEST_AI_PER_HOUR` / `_AI_PER_DAY`.
 - A suggested skill must be supported by the text.
 - Posting skills and other students' skills are not used as keyword terms.
+- Since 2026-12-29 (on Vercel) Skill Insights also reads the dictionary through `getSkillDictionary()` and the shared naming helpers in `src/lib/suggestSkillsFromResume.js`. Changing an alias also changes how insights group skills. Insights uses no part of this pipeline and writes nothing (`src/lib/skillInsights/skills.js`).
 
 ## Constraints
 
