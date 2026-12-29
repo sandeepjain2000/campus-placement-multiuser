@@ -69,6 +69,38 @@ test('retry after reload asks for the password', async () => {
   expect(calls('/retry')[0][1].body.get('password')).toBe('Str0ng!Passw0rd');
 });
 
+async function openHistory(over, history = []) {
+  const r = { ...record, triggerCount: 0, actions: [], ...over };
+  mock({ '/records?': () => reply({ records: [r], total: 1, page: 1, pages: 1 }), '/records/r1': () => reply({ record: r, history }) });
+  fireEvent.click(await screen.findByRole('tab', { name: 'Tracking' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'History: Tracked College' }));
+  return within(await screen.findByRole('dialog'));
+}
+
+test.each([
+  ['already_registered', 'Already Registered', 'This email is already registered in PlacementHub.'],
+  ['excluded', 'Excluded', 'Same as row 3.'],
+  ['excluded', 'Excluded', ''],
+])('history explains a skipped %s row', async (registrationStatus, title, error) => {
+  const dialog = await openHistory({ registrationStatus, error });
+  expect(await dialog.findByText(title)).toBeInTheDocument();
+  expect(dialog.getByText(`${error} No registration was attempted for this row.`.trim())).toBeInTheDocument();
+  expect(dialog.queryByText('No attempts yet.')).not.toBeInTheDocument();
+});
+
+test('history keeps attempts under the reason', async () => {
+  const dialog = await openHistory({ registrationStatus: 'already_registered', error: 'Taken.' },
+    [{ id: 'h1', type: 'register', phase: 'finished', outcome: 'already_registered', actor: 'Admin', at: '2026-12-29T10:00:00Z' }]);
+  expect(await dialog.findByText('Taken.')).toBeInTheDocument();
+  expect(dialog.getByRole('listitem')).toHaveTextContent('Register · Already Registered');
+});
+
+test('history of a pending row still waits for attempts', async () => {
+  const dialog = await openHistory({ registrationStatus: 'pending', error: 'Register this row on its own.', actions: ['register'] });
+  expect(await dialog.findByText('No attempts yet.')).toBeInTheDocument();
+  expect(dialog.queryByText(/Register this row/)).not.toBeInTheDocument();
+});
+
 test('empty tracking list', async () => {
   mock({ '/records?': () => reply({ records: [], total: 0, page: 1, pages: 1 }) });
   fireEvent.click(await screen.findByRole('tab', { name: 'Tracking' }));

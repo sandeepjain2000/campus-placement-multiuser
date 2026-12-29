@@ -193,16 +193,28 @@ function historyText(h) {
   return REGISTRATION_LABELS[h.outcome] || 'Finished';
 }
 
+/** Why a row stopped at Already Registered or Excluded. Rows skipped on upload have no attempts. */
+function StoppedNote({ record: r, attempted }) {
+  return (
+    <Notice title={REGISTRATION_LABELS[r.registrationStatus]}>
+      {[r.error, attempted ? '' : 'No registration was attempted for this row.'].filter(Boolean).join(' ')}
+    </Notice>
+  );
+}
+
 export function HistoryDialog({ record, onClose }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => { api(`/records/${record.id}`).then(setData, (e) => setError(e.message)); }, [record.id]);
+  const current = data?.record || record;
+  const stopped = ['already_registered', 'excluded'].includes(current.registrationStatus);
   return (
     <Shell wide title={`History: ${record.collegeName || `Row ${record.rowNumber}`}`}
       description={`${record.fileName}${record.sheetName ? `, worksheet ${record.sheetName}` : ''}, row ${record.rowNumber}`}
       onClose={onClose} footer={<Button variant="outline" onClick={onClose}>Done</Button>}>
+      {!error && data && stopped ? <StoppedNote record={current} attempted={data.history.length > 0} /> : null}
       {error ? <Notice error title={error} /> : !data ? <p role="status" className="m-0">Loading…</p> : !data.history.length ? (
-        <p className="text-muted-foreground m-0">No attempts yet.</p>
+        stopped ? null : <p className="text-muted-foreground m-0">No attempts yet.</p>
       ) : (
         <ol className="m-0 flex list-none flex-col divide-y p-0">
           {data.history.map((h) => (
