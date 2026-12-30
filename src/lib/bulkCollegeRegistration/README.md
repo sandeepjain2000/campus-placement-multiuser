@@ -6,7 +6,7 @@ Super Admin upload of a CSV, `.xls` or `.xlsx` college list. Page `/dashboard/ad
 |---|---|
 | `statuses.js` | Limits and labels. Safe to import in the browser |
 | `parse.js` | File checks, worksheet choice, header aliases. Keeps passwords in a separate map |
-| `validate.js`, `names.js` | Row categories, duplicates, conflicts, bulk-only name rules |
+| `validate.js`, `names.js` | Row categories, duplicates, conflicts. The contact column is not validated: any text is kept, a blank one uses the college name |
 | `credentials.js` | Password lookup for one request and bcrypt hashing |
 | `service.js` | Preview, save, claims, account creation, email outcome, retry, resend, fresh registration, reconciliation |
 | `queries.js` | Tracking reads, live verification status, college history |

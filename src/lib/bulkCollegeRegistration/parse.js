@@ -7,7 +7,7 @@ import { MAX_FILE_BYTES, MAX_ROWS } from './statuses';
 
 const FIELDS = {
   collegeName: { label: 'College Name', required: true, aliases: ['college name', 'college', 'college full name', 'institution', 'institution name', 'institute name'] },
-  contactName: { label: 'Contact Person / TPO', required: true, aliases: ['contact person tpo', 'contact person', 'contact name', 'tpo', 'tpo name', 'name'] },
+  contactName: { label: 'Contact Person / TPO', required: false, aliases: ['contact person tpo', 'contact person', 'contact name', 'tpo', 'tpo name', 'name'] },
   email: { label: 'Email ID', required: true, aliases: ['email id', 'email', 'email address', 'e mail'] },
   phone: { label: 'Phone Number', required: false, aliases: ['phone number', 'phone', 'mobile', 'mobile number', 'contact number'] },
   status: { label: 'Status', required: true, aliases: ['status', 'outreach status'] },

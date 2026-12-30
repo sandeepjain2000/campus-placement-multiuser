@@ -30,12 +30,62 @@ describe('contact names', () => {
     ['R Kumar', 'R Kumar', ''], ['R. Kumar', 'R. Kumar', ''], ['K.S. Anand Rao', 'K.S. Anand', 'Rao'], ['Anand K Rao', 'Anand', 'K Rao'],
     ['Kumar R', 'Kumar R', ''], ['K.Rao', 'K. Rao', ''], ['Dr. A. P. J. Rao', 'A. P. J. Rao', ''], ['Mary-Jane Watson', 'Mary-Jane', 'Watson'],
   ])('%s', (input, firstName, lastName) => expect(parseContactName(input)).toEqual({ firstName, lastName }));
-  test.each(['Principal', 'TPO', 'Dr.', 'R', 'R. K.', 'R TPO', 'Training and Placement Officer', 'Asha 2', 'A/B'])('rejects %s', (n) => {
-    expect(parseContactName(n).error).toBeTruthy();
+  // The contact column has no validation: whatever is typed is kept, and only blank text has no name.
+  test.each([
+    ['Principal', 'Principal'], ['TPO', 'TPO'], ['Dr.', 'Dr.'], ['R', 'R'], ['R. K.', 'R. K.'], ['R TPO', 'R TPO'],
+    ['Training and Placement Officer', 'Training and Placement Officer'], ['Asha 2', 'Asha 2'], ['A/B', 'A/B'],
+    ['Placement Cell', 'Placement Cell'], ['ABC Institute of Technology (Autonomous)', 'ABC Institute of Technology (Autonomous)'],
+  ])('keeps %s as typed', (input, full) => {
+    const name = parseContactName(input);
+    expect(name.error).toBeUndefined();
+    expect(`${name.firstName} ${name.lastName}`.trim()).toBe(full);
+  });
+  test('never rejects, and cleans only what the database cannot store', () => {
+    expect(parseContactName('')).toEqual({ firstName: '', lastName: '' });
+    expect(parseContactName('A\u0000B\tC')).toEqual({ firstName: 'A B C', lastName: '' });
+    const long = parseContactName(`1${'x'.repeat(300)}`);
+    expect(long.error).toBeUndefined();
+    expect(long.firstName.length).toBe(100);
   });
   test('shared validation is unchanged', () => {
     expect(validatePersonName('R')).toBeTruthy();
     expect(validateRegistration({ firstName: 'Kumar', lastName: 'R' }).errors.lastName).toBeTruthy();
+  });
+});
+
+describe('contact column is not validated', () => {
+  const odd = ['Principal', 'TPO', 'R', 'A/B', 'Asha 2', 'Placement Cell', 'TPO Cell', 'Training and Placement Officer', 'x'.repeat(300), ''];
+  test.each(odd)('row with contact "%s" is eligible', (p) => {
+    const out = validateRows(csv([row(1, { p })]))[0];
+    expect(out).toMatchObject({ category: 'eligible', message: '' });
+  });
+  test('a file with no contact column is accepted', () => {
+    const noContact = H.filter((h) => h !== 'Contact Person / TPO');
+    const rows = [row(1), row(2)].map((r) => r.filter((_, i) => i !== 1));
+    const out = validateRows(csv(rows, noContact));
+    expect(out.map((r) => r.category)).toEqual(['eligible', 'eligible']);
+    expect(out[0].contactName).toBe('');
+  });
+  test('other required columns are still required', () => {
+    const noEmail = H.filter((h) => h !== 'Email ID');
+    expect(() => csv([row(1).filter((_, i) => i !== 2)], noEmail)).toThrow(/Email ID/);
+  });
+  test('the account name falls back to the college name when the contact is blank', async () => {
+    const { checkFields } = await import('../validate');
+    const blank = checkFields({ collegeName: 'North College', contactName: '', email: 'n@example.test', phone: '' }, 'Str0ng!Pass1');
+    expect(blank.ok).toBe(true);
+    expect(`${blank.firstName} ${blank.lastName}`.trim()).toBe('North College');
+    const typed = checkFields({ collegeName: 'North College', contactName: 'TPO Cell', email: 'n@example.test', phone: '' }, 'Str0ng!Pass1');
+    expect(`${typed.firstName} ${typed.lastName}`.trim()).toBe('TPO Cell');
+    const long = checkFields({ collegeName: 'North College', contactName: 'x'.repeat(300), email: 'n@example.test', phone: '' }, 'Str0ng!Pass1');
+    expect(long.ok).toBe(true);
+    expect(long.firstName.length).toBeLessThanOrEqual(100);
+  });
+  test('other row checks still apply with an odd contact', () => {
+    expect(cats([row(1, { p: 'TPO', e: 'bad' }), row(2, { p: '', pw: '' }), row(3, { p: 'R', ph: '123' })])).toEqual(['invalid_email', 'missing', 'invalid']);
+  });
+  test('rows that differ only in the contact still conflict', () => {
+    expect(cats([row(1, { p: 'TPO' }), row(1, { p: 'Principal' })])).toEqual(['conflict', 'conflict']);
   });
 });
 
@@ -101,7 +151,7 @@ describe('validation', () => {
     expect(cats([
       row(1, { s: ' Interested ' }), row(2, { s: 'interested' }), row(3, { s: '' }), row(4, { p: '' }), row(5, { pw: '' }),
       row(6, { e: 'bad' }), row(7, { ph: '123' }), row(8, { pw: 'weak' }), row(9, { c: 'x'.repeat(256) }),
-    ])).toEqual(['eligible', 'excluded', 'excluded', 'missing', 'missing', 'invalid_email', 'invalid', 'invalid', 'invalid']);
+    ])).toEqual(['eligible', 'excluded', 'excluded', 'eligible', 'missing', 'invalid_email', 'invalid', 'invalid', 'invalid']);
     expect(validateRows(csv([row(1, { s: 'INTERESTED' }), row(2, { s: 'Not Interested' })]))[0].message).toBe('Status is not Interested.');
   });
   test('duplicates and conflicts', () => {
@@ -177,7 +227,7 @@ describe('validation', () => {
     test('matching an existing, excluded or invalid row does not block a new college', () => {
       const existing = { emails: new Set(['c1@example.test']), colleges: new Set(['college 2']) };
       expect(cats([s(1), s(2), s(3, { s: 'Not Interested' }), s(4, { e: 'bad' }), s(5, { p: '' }), s(6)], existing))
-        .toEqual(['already_registered', 'already_registered', 'excluded', 'invalid_email', 'missing', 'eligible']);
+        .toEqual(['already_registered', 'already_registered', 'excluded', 'invalid_email', 'eligible', 'eligible']);
     });
     test.each(['Sh0rt!a', 'NOLOWER!CASE1', 'noupper!case1', 'NoNumber!Here', 'NoSpecial1234', `Aa1!${'x'.repeat(69)}`, `Aa1!${'é'.repeat(40)}`])(
       'invalid shared password %# is still refused', (bad) => {

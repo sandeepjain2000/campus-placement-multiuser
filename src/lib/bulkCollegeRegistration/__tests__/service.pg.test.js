@@ -151,6 +151,23 @@ d('bulk college registration on isolated Postgres', () => {
     expect((await call('records', { query: `?batchId=${b.id}` })).body.total).toBe(2);
   });
 
+  test('the contact column is not validated: odd and blank contacts register', async () => {
+    const [a, b, c, e] = [fresh(), fresh(), fresh(), fresh()];
+    const file = csv(line(a, { p: 'TPO Cell' }), line(b, { p: 'Principal' }), line(c, { p: '' }), line(e, { p: 'R' }));
+    const pre = await call('preview', { form: { file } });
+    expect(pre.body.rows.map((r) => r.category)).toEqual(['eligible', 'eligible', 'eligible', 'eligible']);
+    const batch = await save(file);
+    const out = (await run(batch)).body.results;
+    expect(out.map((r) => r.outcome)).toEqual(['initiated', 'initiated', 'initiated', 'initiated']);
+    const name = async (i) => { const u = await user(i); return `${u.first_name} ${u.last_name || ''}`.trim(); };
+    expect(await name(a)).toBe('TPO Cell');
+    expect(await name(b)).toBe('Principal');
+    expect(await name(c)).toBe(`Bulk College ${c}`);
+    expect(await name(e)).toBe('R');
+    expect((await user(c)).is_active).toBeDefined();
+    expect(mails).toHaveLength(4);
+  });
+
   test('colleges sharing one password register, resume and retry', async () => {
     const [a, b2, c] = [fresh(), fresh(), fresh()];
     const shared = pw(700);

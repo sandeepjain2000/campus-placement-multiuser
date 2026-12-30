@@ -10,8 +10,8 @@ This plan covers what is still on Vercel and locally after the AWS releases `202
 
 | Question | Answer |
 |---|---|
-| What ships | Everything left: GitHub `main` `7615144` (the code Vercel runs, including the email retry queue) plus the uncommitted student import fixes. One release |
-| Size | 139 new source files, 167 changed, 3 removed. 4 new pages and 22 new APIs |
+| What ships | Everything left: the code Vercel runs now. GitHub `main` is `c0397f2` (2026-12-30 evening), which has everything except the Bulk College Registration contact change, which is live on AWS and Vercel but not yet committed (see section 11). One release |
+| Size | Compared again 2026-12-30 (last review), excluding 158 test files: 150 files not on AWS, 171 changed source files, 10 changed script, comment and seed files, 3 files removed (`extractResumeText.js`, `helpFaqOpenai.js`, `suggestSkillsFromResumeOpenai.js`). Earlier count: 139 new, 167 changed, 3 removed. 4 new pages and 22 new APIs |
 | Schema | Migrations 120–129. Eight before the code swap, two after it. Tables go from 94 to 98 |
 | Backfill | One: 23 student gender values are rewritten by migration 124 itself. Nothing else |
 | Required setting | `SANDBOX_DEFAULT_PASSWORD`. Without it colleges cannot add or import students |
@@ -26,7 +26,7 @@ Evidence: **Compared** = live AWS pack compared file by file with the local tree
 
 | Item | State | Evidence |
 |---|---|---|
-| AWS code | `20261230-mail-queue`: the `20261230-bulk-registration` tree (`6410734` + three UI fixes + Bulk College Registration, simpler student import, Help Chat fix) plus the email retry queue from `7615144`. Crontab runs `/api/cron/mail-queue` every 5 minutes | Recorded |
+| AWS code | `20261230-contact-name` (2026-12-30 evening) = `20261230-colleges-paging` + the contact column change (3 files). Before that `20261230-mail-queue`: the `20261230-bulk-registration` tree (`6410734` + three UI fixes + Bulk College Registration, simpler student import, Help Chat fix) plus the email retry queue from `7615144`. Crontab runs `/api/cron/mail-queue` every 5 minutes | Recorded |
 | Vercel and GitHub | Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17`, GitHub `main` `7615144` | Recorded |
 | Local only | Import fixes PH-FN-31, 32, 33 (4 files: `bulk-upload/route.js`, `collegeStudentsCsv.js`, its test and a README line), uncommitted. Already live on AWS, missing on GitHub and Vercel. The AWS copy of `collegeStudentsCsv.js` differs only by the AWS-only gender label workaround, which migration 124 and the new code replace | Compared 2026-12-30 |
 | AWS schema | 119 + 130–133; 120–129 pending. 94 Placement Hub tables (`~/ph-db/ph-tables.txt`). PostgreSQL 18.3, no `uuid-ossp` | Recorded |
@@ -142,7 +142,7 @@ Values are added only to the staged copy of the live `.env`. No existing key is 
 - **Backward compatibility:** `preferredLocations` on the student profile API changes from text to a list. The screens that read it ship together.
 - **Verification:** Vercel smoke check. The pack contains the import fixes and the 2026-12-23 UI fixes, and has no `.env*`, `data/cursor_prompts.sqlite`, `integrations/college-onboarding` or stray backup files. Save the file list and sha256.
 - **Order:** GitHub and Vercel before AWS.
-- **Risk:** packing `7615144` as it is would undo the import fixes on AWS. Packing `9f08475` or older would also remove the email queue.
+- **Risk:** packing a commit that lacks the contact column change would undo it on AWS (section 11, M1). Packing `7615144` as it is would undo the import fixes on AWS. Packing `9f08475` or older would also remove the email queue.
 
 ### Phase 2: local rehearsal
 
@@ -165,7 +165,7 @@ Values are added only to the staged copy of the live `.env`. No existing key is 
 - **Scope:** upload, extract to `~/placementhub-new`, copy the live `.env`, add approved names, build detached. Adapt the scripts from `push-2026-12-30-mail-queue` (newer; it guards the crontab). Do not reuse its `rollback.sh`, which removes the crontab entry. The queue entry must stay in place through the swap.
 - **API / DB / frontend:** none live.
 - **Backward compatibility:** the live app keeps serving.
-- **Verification:** at least 5 GB free; checksum matches; `BLOCK2_OK`; the 26 new routes and `/api/cron/mail-queue` are in the build; the staged `.env` still has `CRON_SECRET`; `extractChild.mjs` and the Linux canvas package are present. Read one synthetic PDF and DOCX with the extractor.
+- **Verification:** at least 5 GB free (AWS had 3.0 GB free on 2026-12-30; free space first, section 11 M3); checksum matches; `BLOCK2_OK`; the 26 new routes and `/api/cron/mail-queue` are in the build; the staged `.env` still has `CRON_SECRET`; `extractChild.mjs` and the Linux canvas package are present. Read one synthetic PDF and DOCX with the extractor.
 - **Order:** before any schema change.
 - **Risk:** build memory. The new config uses the lighter SWC build. A failed build leaves live untouched.
 
@@ -259,3 +259,20 @@ ollback.sh, because it removes the crontab entry. Added tables and queued rows s
 - The queue cron wrapper worked at its release; re-check it after the swap. RDS automated backups and S3 list and delete permissions are unverified. A failed file cleanup is logged and does not block deletion.
 - Dropping only the constraint as the rollback for 124 is a proposal until Phase 2 proves it.
 - Several Known Gaps entries still say "fixed locally". Those fixes are in `9f08475` and on Vercel; `7615144` adds the queue notes.
+
+## 11. Last review additions (2026-12-30, evening)
+
+Read-only review of AWS against GitHub `c0397f2`: every `src`, `db`, `public` and `package.json` file hashed on both sides (1,593 files; 492 differ, of which 158 are test files that are not deployed). Nothing was changed on AWS or GitHub.
+
+| # | Missing item | What to do |
+|---|---|---|
+| M1 | **The contact column change is on AWS and Vercel but not in git.** `names.js`, `validate.js` and `parse.js` under `src/lib/bulkCollegeRegistration/` are newer on AWS than on GitHub. A pack built from `c0397f2` would silently put the old contact rules back | Commit the change before Phase 1. In Phase 1 check the three file hashes against `aws deploy/push-2026-12-30-contact-name/new.sums`. In Phase 5 check that the built code contains the contact change (the same marker check as `block4-verify.sh` of that pack) |
+| M2 | Features and fixes added since this plan was written are not in section 3: **Manage Employers paging** (`api/admin/employers`, `admin/employers/page.js`, new `src/lib/adminListPaging.js`; `adminCollegesList.js` now builds on it, so they ship together), the **error logs column layout**, and the Audit Reports college filter that lists every college (already on AWS in the colleges paging pack; the final `adminCollegesList.js` is newer) | Treat as part of the single release. No schema, backfill or setting. Test status: `Test Ledger and Release Order.md` |
+| M3 | **Disk space blocks Phase 3.** AWS has 3.0 GB free (90% used). The precheck demands 5 GB. Five rollback folders are kept, each about 2.3 GB | Before Phase 3, with owner approval, delete the two oldest rollback folders (`placementhub-old-20261223-1200`, `-20261230-0816`). That frees about 4.6 GB (about 7.6 GB free). Keep the newest three. Do this after taking the Phase 4 dump plan into account, never before the owner agrees |
+| M4 | State numbers changed: 97 users, 66 college admins (12 active, 53 unverified, not 54), bulk registration tables hold 0 batches and 0 records | Phase 0 recount anyway |
+| M5 | `package.json` differs only in scripts (`db:migrate:120` and similar, one test script). No dependency differs, so `npm ci` installs the same packages | None. Confirms "no new packages" |
+| M6 | 13 AWS files match no version in git history. For each one the lines that exist only on AWS were read. They are the known AWS-only gender label and starting-password workarounds (`collegeStudentsCsv.js`, `collegeStudentMapper.js`, `studentProfileDbMap.js`, `sandboxCredentials.js`, `college/students/route.js`), or older working-tree versions of screens and libraries that GitHub has since replaced (`adminCollegesList.js`, `pending-registrations` route and page, `email-logs/page.js`, `DocumentationHelpWidget.jsx`, `dashboardMenu.js`, `apiInputValidation.js`, `package.json`). No hand fix that is missing from GitHub was found | Phase 2 regression list already covers the gender and password paths |
+| M7 | Seven old migration files, `db/schema.sql` and `db/seed.sql` differ from AWS only by comments (demo password text removed). `103` and `110` also gain a guarded delete of stored reviews of archived CVs | **Never re-run old migrations or seed on AWS.** Apply only the files in section 4. The guarded delete is not needed: the review table is created empty by 121 |
+| M8 | Backfill review result: no further backfill. Still needed: gender (124 itself); B1 posting batch year, B2 students without a graduation year and B3 `tenants.short_code` checks (test ledger section 6) | Unchanged |
+
+Files that exist only on AWS and are removed by the swap: `src/lib/extractResumeText.js`, `src/lib/helpFaqOpenai.js`, `src/lib/suggestSkillsFromResumeOpenai.js` (older versions, replaced in GitHub).

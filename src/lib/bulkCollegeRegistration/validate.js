@@ -19,22 +19,21 @@ export function passwordProblem(password) {
   return '';
 }
 
-/** Field checks for one row. Name errors from validateRegistration are replaced by the bulk name rules. */
+/** Field checks for one row. The contact name is never checked. Name errors from validateRegistration are ignored. */
 export function checkFields({ collegeName, contactName, email, phone }, password) {
   const college = normalizeOrganizationName(collegeName);
   const emailKey = normalizeUserEmail(email);
   const missing = [];
   if (!college) missing.push('college name');
   if (!emailKey) missing.push('email');
-  if (!String(contactName || '').trim()) missing.push('contact name');
   if (!password) missing.push('password');
   if (missing.length) return { category: 'missing', message: `Missing: ${missing.join(', ')}.` };
 
   const emailErr = getEmailValidationError(emailKey);
   if (emailErr || emailKey.length > 255) return { category: 'invalid_email', message: plain(emailErr) || 'Email is too long.' };
   if (college.length > 255) return { category: 'invalid', message: 'College name is longer than 255 characters.' };
-  const name = parseContactName(contactName);
-  if (name.error) return { category: 'invalid', message: name.error };
+  // No contact validation. A blank contact uses the college name, as the account needs a name.
+  const name = parseContactName(String(contactName || '').trim() || college);
   const rawPhone = String(phone || '').trim();
   const clean = rawPhone ? cleanPhone(rawPhone) : '';
   if (rawPhone && !clean) return { category: 'invalid', message: 'Enter a valid mobile number, such as 9876543210 or +919876543210.' };

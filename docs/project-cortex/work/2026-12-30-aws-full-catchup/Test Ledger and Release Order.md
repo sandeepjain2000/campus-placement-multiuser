@@ -120,3 +120,19 @@ Already covered and needing nothing more: gender (124), the new nullable prefere
 ### Test data location
 
 All test databases and scripts from the 2026-12-30 checks are in `%TEMP%\ph-isolated-pg` (the throwaway Postgres, the `ph_nine` database, scripts and screenshots), outside `campus-placement-multiuser`. Nothing from them is in the repo, untracked, or on GitHub.
+
+## 7. Test results (2026-12-30, evening)
+
+All nine rows that were class B or C were tested on an isolated local database and app. Nothing touched Vercel, AWS or the shared database.
+
+| Row | Result |
+|---|---|
+| Application outcomes and alumni rules | Passed (employer withdraw and re-apply with the new CV, student withdrawal final, employer decline, offer declined and expired close the application) |
+| Eligibility by graduation year | Passed (a posting for the joining year is refused, a missing graduation year gives a clear reason) |
+| Data export and deletion | Passed for the database and export. Stored-file deletion cannot be tested without S3; stubbed unit tests pass. Still open on AWS: S3 versioning and delete permission |
+| Help Chat limits | Passed (500 characters, 10 a minute signed in, 40 a minute per address, no AI key) |
+| Admin Colleges rewrite, error logs layout, student CSV, bulk-upload savepoints, Audit Reports filter | Passed. The error logs layout got a second fix (date wraps) after the check showed the Actions column sitting behind a scroll at 1280 px |
+| Contact column not validated (added later the same day) | Passed: 73 validation tests, 33 database-backed tests, full Jest 3,042 passing. Live on Vercel and AWS (`20261230-contact-name`) |
+| Manage Employers paging | Passed earlier (22 tests and a 128-employer run) |
+
+Not tested: the employer routes that set Withdraw or Decline (states were seeded and the student side was tested), the drives apply route, and newer help text.
