@@ -60,7 +60,7 @@ Conditions:
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5` (2026-12-30). Shared database has migrations 128, 129, 130, 131 and 132. GitHub `main` has Bulk College Registration (`fd47432`) and the History fix (`fafb41e`); the 2026-12-30 follow-up, migrations 131 and 132 and the shared password change were pushed on top of `fafb41e` the same day. Read-only AWS catch-up assessment 2026-12-30: `../work/2026-12-30-aws-migration-assessment/`. No AWS change was made during that assessment.
+Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` (2026-12-30). Shared database has migrations 128, 129, 130, 131, 132 and 133. GitHub `main` has Bulk College Registration (`fd47432`) and the History fix (`fafb41e`); the 2026-12-30 follow-up, migrations 131 and 132 and the shared password change were pushed on top of `fafb41e` the same day. Read-only AWS catch-up assessment 2026-12-30: `../work/2026-12-30-aws-migration-assessment/`. No AWS change was made during that assessment.
 
 ## Bulk-only AWS plan and folder cleanup (2026-12-30)
 
@@ -281,6 +281,15 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 - **AWS rollback:** `~/placementhub-old-20261208-1050` (newest backup). Removed the two older backups `~/placementhub-old-20261203-1230` and `~/placementhub-old-20261204-1202` and the empty `~/placementhub-new` left by the 4 Dec push. Disk 64% → 56% (13 GB free). InternSafar not restarted (PID `206368`). New PH process logged only the SQLite startup warning.
 - **Unlock any time:** `pm2 restart placementhub` clears all throttle counts (sessions stay signed in).
 - **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
+
+## Email retry queue deploy (2026-12-30) — `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17`
+
+- **Migration:** `133_mail_queue.sql` applied to the shared database before the deploy and re-run cleanly. Additive, no backfill.
+- **Deploy:** `deploy.bat` from a clean copy of `9f08475` plus this change, production READY. No env change. `vercel.json` adds `/api/cron/mail-queue` at `5 0 * * *`.
+- **GitHub:** the same code was committed on top of `9f08475` and pushed to `main`.
+- **Checks:** see `../work/2026-12-30-email-retry-queue/README.md`.
+- **Vercel rollback:** redeploy `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5` and leave the tables. Waiting emails then stay unsent.
+- **AWS:** authorised by the owner, not deployed when this was committed. Plan: the live AWS tree plus only this change, migration 133 before the swap, crontab every 5 minutes.
 
 ## Bulk shared passwords deploy (2026-12-30) — `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5`
 

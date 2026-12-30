@@ -20,7 +20,7 @@ export function buildVerificationLink(token, originOverride, path = VERIFY_EMAIL
  * @param {{ to: string, firstName?: string, token: string, role: string, origin?: string }} opts
  */
 export async function sendVerification(opts) {
-  const { to, firstName, token, role, origin } = opts;
+  const { to, firstName, token, role, origin, queue } = opts;
   const verifyLink = buildVerificationLink(token, origin);
   if (!verifyLink) {
     const err = new Error(
@@ -44,6 +44,7 @@ export async function sendVerification(opts) {
     to,
     subject: 'Confirm your registration on PlacementHub',
     context: 'email_verification',
+    ...(queue ? { queue } : {}),
   });
 }
 

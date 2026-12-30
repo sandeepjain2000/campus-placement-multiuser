@@ -32,7 +32,7 @@ Platform administration: onboarding, directory, support, settings, AI switches, 
 | Operations & Risk | Bulk College Registration | `bulk-college-registration/` | `/api/admin/bulk-college-registration/**` |
 | | Feedback inbox | `feedback/` | `/api/feedback` |
 | | Error logs | `error-logs/` | `/api/admin/error-logs` (`platform_error_logs`) |
-| | Email logs | `email-logs/` | `/api/admin/email-logs` (`mail_delivery_logs`) |
+| | Email logs | `email-logs/` | `/api/admin/email-logs` (`mail_delivery_logs`), `/api/admin/email-logs/queue` (`mail_queue`) |
 | | Audit reports | `audit-reports/` | `/api/audit/*` |
 | | Menu highlighting | `menu-highlight/` | `/api/admin/menu-highlight` (+ `/entities`), migration 118 |
 | | Settings | `settings/` | `/api/admin/settings` (platform settings, CV Review, Skill Dictionary and Certification catalogue tabs) |
@@ -56,6 +56,15 @@ Page `/dashboard/admin/bulk-college-registration`. It replaces the removed BIZAT
 - Tracking reads verification live, defaults to 10 rows, and can show 25 or 50. Already Registered rows show the matching college account’s verification when email and college name both match; this upload’s email status stays Not Sent. A student email or a different college name does not inherit another account’s verification. A blank verification expiry is still usable, matching `/api/auth/verify-email`. History is one college timeline built from related records and genuine audit rows; the first page is 400 events, with Load older history when more remain. Attempt history stays in `audit_logs` (`BULK_COLLEGE_ATTEMPT`, `BULK_COLLEGE_BATCH_CREATED`, `tenant_id` NULL).
 - Register, retry, resend and register-again reserve one daily email slot before sending. Concurrent requests cannot exceed the remaining allowance or use the 10-email reserve. A failed or skipped send releases the slot. An unconfirmed send keeps the slot until it is 5 minutes old. An invalid replacement file keeps the previous preview and selection.
 - Without migrations 130, 131 and 132 the page reports that it is unavailable. 131 and 132 were applied to the shared database on 2026-12-30 before the Vercel deploy. AWS still needs them. The same day the two showcase uploads and the 16 Demo college accounts they created were removed from the shared database so the page can start empty.
+
+## Email retry queue (2026-12-30)
+
+On Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` and GitHub `main`. AWS: authorised by the owner on 2026-12-30, not deployed when this was committed. Rules: `src/lib/mailQueue/README.md`.
+
+- Email Logs opens with the **Email retry queue** panel (`src/components/admin/MailQueuePanel.jsx`): priority, status, retries, last attempt, next attempt and reason. Linked delivery log rows show the same details.
+- Actions: **Send due emails now**, **Retry** (one more attempt for failed or unconfirmed emails) and **Cancel**. Each writes an audit row.
+- **Previously missed emails** is a read-only report with CSV download. It sends nothing.
+- Approving, rejecting, resending verification or creating a college at the daily limit shows a warning that the email is queued.
 
 ## Approval
 

@@ -12,6 +12,10 @@ import {
   isZeptoConfigured,
   sendViaZeptoMail,
 } from '@/lib/zeptomail';
+import { backoffMinutes, classifySendError, describeSendError, mailPolicy } from '@/lib/mailQueue/policy';
+import {
+  cancelSuperseded, drainMailQueue, enqueueEmail, isMailQueueReady, linkLog, reserveSlot, settleSlot,
+} from '@/lib/mailQueue/queue';
 
 function createTransport() {
   const host = process.env.SMTP_HOST || 'smtp.gmail.com';
@@ -29,6 +33,9 @@ function createTransport() {
     port,
     secure: port === 465,
     auth: { user, pass },
+    connectionTimeout: 30_000,
+    greetingTimeout: 30_000,
+    socketTimeout: 60_000,
   });
 }
 
@@ -235,12 +242,12 @@ async function persistMailDeliveryLog(row) {
     const includeZeptoCol = await hasColumn('mail_delivery_logs', 'zeptomail_request_id');
 
     if (includeZeptoCol) {
-      await query(
+      const saved = await query(
         `INSERT INTO mail_delivery_logs (
           context, status, skip_reason, original_to, after_communication_to, resolved_to,
           subject_truncated, error_message, error_code, message_id, smtp_response, zeptomail_request_id, user_id,
           recipient_login_email, recipient_user_id, recipient_role, recipient_tenant_id, recipient_name
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15::uuid, $16, $17::uuid, $18)`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::uuid, $14, $15::uuid, $16, $17::uuid, $18) RETURNING id`,
         [
           row.context || 'unspecified',
           row.status,
@@ -262,15 +269,15 @@ async function persistMailDeliveryLog(row) {
           audit.recipientName,
         ],
       );
-      return;
+      return saved?.rows?.[0]?.id || null;
     }
 
-    await query(
+    const saved = await query(
       `INSERT INTO mail_delivery_logs (
         context, status, skip_reason, original_to, after_communication_to, resolved_to,
         subject_truncated, error_message, error_code, message_id, smtp_response, user_id,
         recipient_login_email, recipient_user_id, recipient_role, recipient_tenant_id, recipient_name
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::uuid, $13, $14::uuid, $15, $16::uuid, $17)`,
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::uuid, $13, $14::uuid, $15, $16::uuid, $17) RETURNING id`,
       [
         row.context || 'unspecified',
         row.status,
@@ -299,8 +306,10 @@ async function persistMailDeliveryLog(row) {
         audit.recipientName,
       ],
     );
+    return saved?.rows?.[0]?.id || null;
   } catch (e) {
     console.warn('[mail] persistMailDeliveryLog failed (non-fatal):', e.message);
+    return null;
   }
 }
 
@@ -325,6 +334,72 @@ export {
  * @param {boolean} [opts.skipRecipientRedirect] — do not apply OUTBOUND_EMAIL_OVERRIDE (ignored when Test environment is Yes)
  */
 export async function sendMail(opts) {
+  const { queue: queueMeta, ...mail } = opts || {};
+  if (!(await isMailQueueReady())) return deliverMail(mail);
+  const run = { meta: queueMeta || {}, slotId: null, logId: null, outcome: null, managed: true };
+  let result;
+  try {
+    result = await deliverMail(mail, run);
+  } catch (err) {
+    await settleSlot(run.slotId);
+    const policy = mailPolicy(mail.context);
+    if (run.outcome === 'transient' && policy.queueOnFailure && !run.meta.skip) {
+      const queued = await tryEnqueue(mail, run.meta, {
+        code: 'send_failed',
+        reason: `Temporary sending problem. ${describeSendError(err)}`,
+        nextAttemptAt: new Date(Date.now() + backoffMinutes(1) * 60_000),
+        logId: run.logId,
+      });
+      if (queued) return { skipped: true, reason: 'send_failed', ...queuedFields(queued) };
+    }
+    throw err;
+  }
+  await settleSlot(run.slotId, { keepCounted: Boolean(result?.sent) && !run.logId });
+  if (result?.sent) await cancelSuperseded(mail, run.meta);
+  return result;
+}
+
+/** Send due queued emails through the same transport, most urgent first. */
+export function runMailQueue(options = {}) {
+  return drainMailQueue({
+    ...options,
+    send: async (mail, { queueId, claimId }) => {
+      const run = { queueId, claimId, logId: null, outcome: null, managed: true };
+      const result = await deliverMail(mail, run);
+      return { ...result, logId: run.logId };
+    },
+  });
+}
+
+async function tryEnqueue(mail, meta, why) {
+  try {
+    return await enqueueEmail(mail, meta, why);
+  } catch (e) {
+    console.error('[mail] could not queue email:', e.message);
+    return null;
+  }
+}
+
+function queuedFields(q) {
+  return { queued: true, queueId: q.id, nextAttemptAt: q.nextAttemptAt ? new Date(q.nextAttemptAt).toISOString() : null };
+}
+
+async function logAttempt(run, row) {
+  const id = await persistMailDeliveryLog(row);
+  if (run) {
+    run.logId = id;
+    if (run.queueId) await linkLog(id, run.queueId, run.claimId);
+  }
+  return id;
+}
+
+function tagOutcome(run, err, outcome) {
+  if (!run) return;
+  run.outcome = outcome;
+  if (err && typeof err === 'object' && Object.isExtensible(err)) err.mailOutcome = outcome;
+}
+
+async function deliverMail(opts, run = null) {
   const {
     context,
     userId,
@@ -436,7 +511,16 @@ export async function sendMail(opts) {
     }
   }
 
-  const dailyLimit = await getSmtpDailyLimitState();
+  let dailyLimit = { reached: false };
+  if (run?.queueId) {
+    // The queue worker already reserved this slot.
+  } else if (run) {
+    const slot = await reserveSlot(context);
+    run.slotId = slot.slotId;
+    dailyLimit = { reached: !slot.granted, sentToday: slot.sentToday, limit: slot.limit, resetsAt: slot.resetsAt };
+  } else {
+    dailyLimit = await getSmtpDailyLimitState();
+  }
   if (dailyLimit.reached) {
     console.warn(
       `${logCtx} skip: daily SMTP send limit reached (%s/%s for today)`,
@@ -444,18 +528,22 @@ export async function sendMail(opts) {
       dailyLimit.limit,
     );
     console.warn(`${logCtx} would-send to=%s subject=%s`, String(originalTo), mailOpts.subject);
-    await persistMailDeliveryLog({
+    const logId = await persistMailDeliveryLog({
       ...logBase,
       status: 'skipped',
       skipReason: 'daily_limit_reached',
       afterCommunicationTo,
       resolvedTo: to,
     });
+    const queued = run && !run.meta.skip
+      ? await tryEnqueue(opts, run.meta, { code: 'daily_limit_reached', nextAttemptAt: dailyLimit.resetsAt, waiting: true, logId })
+      : null;
     return {
       skipped: true,
       reason: 'daily_limit_reached',
       sentToday: dailyLimit.sentToday,
       dailyLimit: dailyLimit.limit,
+      ...(queued ? queuedFields(queued) : {}),
     };
   }
 
@@ -480,7 +568,7 @@ export async function sendMail(opts) {
         info.messageId ?? '(none)',
         info.response ?? '(none)',
       );
-      await persistMailDeliveryLog({
+      await logAttempt(run, {
         ...logBase,
         status: 'sent',
         afterCommunicationTo,
@@ -509,11 +597,16 @@ export async function sendMail(opts) {
     }
   }
 
-  if (!transport || !gmailFrom) {
+  const zeptoOutcome = zeptoError ? classifySendError(zeptoError, 'http') : null;
+  // A queued retry must not go out twice when the first provider may have accepted it.
+  const stopFallback = Boolean(run?.queueId) && zeptoOutcome === 'uncertain';
+
+  if (!transport || !gmailFrom || stopFallback) {
     const e = zeptoError || new Error('No Gmail SMTP backup available after ZeptoMail failure');
+    tagOutcome(run, e, zeptoOutcome || 'transient');
     console.error(`${logCtx} SEND FAILED to=%s subject=%s`, String(to), mailOpts.subject);
     console.error(`${logCtx} error: %s`, e.message);
-    await persistMailDeliveryLog({
+    await logAttempt(run, {
       ...logBase,
       status: 'failed',
       afterCommunicationTo,
@@ -544,7 +637,7 @@ export async function sendMail(opts) {
       info.messageId ?? '(none)',
       info.response ?? '(none)',
     );
-    await persistMailDeliveryLog({
+    await logAttempt(run, {
       ...logBase,
       status: 'sent',
       afterCommunicationTo,
@@ -564,6 +657,7 @@ export async function sendMail(opts) {
     };
   } catch (err) {
     const e = err && typeof err === 'object' ? err : new Error(String(err));
+    tagOutcome(run, e, zeptoOutcome === 'uncertain' ? 'uncertain' : classifySendError(e, 'smtp'));
     console.error(`${logCtx} SEND FAILED to=%s subject=%s`, String(to), mailOpts.subject);
     console.error(`${logCtx} error: %s`, e.message);
     if (zeptoError) console.error(`${logCtx} prior ZeptoMail error: %s`, zeptoError.message);
@@ -574,7 +668,7 @@ export async function sendMail(opts) {
     if (process.env.NODE_ENV === 'development' && e.stack) {
       console.error(`${logCtx} stack: %s`, e.stack.split('\n').slice(0, 8).join('\n'));
     }
-    await persistMailDeliveryLog({
+    await logAttempt(run, {
       ...logBase,
       status: 'failed',
       afterCommunicationTo,

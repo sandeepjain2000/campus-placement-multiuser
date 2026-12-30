@@ -240,7 +240,7 @@ export function classifyMail(result, error) {
 async function deliver(actor, { id, claimId, type, collegeId, to, firstName, token, holdId }) {
   let mail;
   try {
-    mail = classifyMail(await sendSignupVerificationEmail({ to, firstName, token, role: 'college_admin' }));
+    mail = classifyMail(await sendSignupVerificationEmail({ to, firstName, token, role: 'college_admin', queue: { skip: true } }));
   } catch (e) {
     console.error('Bulk registration email error:', e?.code || e?.name || 'error');
     mail = classifyMail(null, e || new Error('send failed'));

@@ -23,6 +23,7 @@ Other email sources outside this folder: system templates editable by the super 
 2. `demoMailSafe.js` rewrites demo logins and known bounce domains to the safe inbox. This runs even when Test environment is off and `OUTBOUND_EMAIL_OVERRIDE` is unset.
 3. Test environment / `OUTBOUND_EMAIL_OVERRIDE` redirect (unless the caller opts out).
 4. Send with ZeptoMail if configured, else SMTP. Every attempt is written to `mail_delivery_logs` (super admin Email logs).
+5. Each send reserves a daily slot. At the limit the email is stored in the retry queue (`src/lib/mailQueue/README.md`) and `sendMail` returns `skipped: true, queued: true`. Give a new email type a priority in `mailQueue/policy.js`.
 
 ## Rules
 

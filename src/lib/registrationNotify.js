@@ -68,6 +68,7 @@ export async function notifyRegistrationSubmitted({ role, email, firstName, tena
       text: `A new ${role} account is awaiting platform approval.\n\nRegistrant: ${firstName} <${email}>\n${label}\n\nReview pending registrations: ${abs}`,
       html,
       context: 'registration_pending_superadmin',
+      queue: { subjectEmail: email },
     });
   }
 
@@ -127,7 +128,7 @@ export async function notifyRegistrationResolved({ email, firstName, approved, r
     </div>
   `;
 
-  await sendMail({
+  return sendMail({
     to: email,
     subject: approved
       ? '[PlacementHub] Your account is approved'
@@ -216,7 +217,7 @@ export async function notifyCollegeEnrollmentKey({ collegeAdminEmail, firstName,
     </div>
   `;
 
-  await sendMail({
+  return sendMail({
     to: collegeAdminEmail,
     subject: '[PlacementHub] Campus enrollment key (share with students)',
     text: `Hi ${firstName},\n\nYour institution "${collegeName}" is approved on PlacementHub.\n\nStudents must enter this enrollment key when they register:\n${surfaceToken}\n\nYou can also copy it anytime from College Administration → Enrollment key.\n\nTreat this like a password: only share it through official channels.`,

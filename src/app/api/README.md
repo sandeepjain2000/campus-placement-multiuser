@@ -50,6 +50,7 @@ export const GET = __platformApiHandlers.GET;
 | `hiring-assessment`, `academic-taxonomy` | 1 each | Signed-in; writes super admin only | |
 | `help/` | 2 | **No session check** | `ask` (Help Chat, DeepSeek / RAG over `documentation_help_chunks`; 500-character question limit; per-user or per-IP rate limit in `src/lib/helpChatLimits.js`), `faq` (keyword search only). Must never return developer-only text or credentials (PH-SEC-03) |
 | `cron/semester-rollover` | 1 | `CRON_SECRET` / `SEMESTER_ROLLOVER_CRON_SECRET` bearer | Scheduled semester rollover |
+| `cron/mail-queue` | 1 | `CRON_SECRET` bearer | Sends due queued emails. Admin side: `admin/email-logs/queue` |
 | `demo/` | 12 | Only when `isDemoDataApiEnabled()` (`demoDataAccess.js`) + session | Demo data creation and purge for sandbox use. Never on production data |
 | `debug/` | 2 | Only when `DEBUG_INGEST_ENABLED` | Client debug log ingest |
 | `guided-runner/` | 3 | Only when the guided runner is enabled (`guidedRunnerConfig.js`) | Local QA runner state (SQLite) |

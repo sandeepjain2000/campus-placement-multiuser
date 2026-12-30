@@ -11,7 +11,7 @@ PostgreSQL schema, migrations, seeds, and which database has which migration.
 | `src/lib/db.js` | `pg` pool: `query`, `getClient`, `transaction`. Pool max 1 on serverless, 20 otherwise |
 | `src/lib/pgSsl.js` | SSL options |
 | `db/schema.sql` | Base schema. Not complete |
-| `db/migrations/` | Numbered changes `002`–`132` |
+| `db/migrations/` | Numbered changes `002`–`133` |
 | `scripts/db_exec_sql_file.js` | Applies one SQL file in one transaction |
 | `docs/help/developer/database-schema.md` | Generated full schema (`npm run db:generate-docs`) |
 
@@ -19,7 +19,7 @@ PostgreSQL schema, migrations, seeds, and which database has which migration.
 
 | Database | Used by | Migration state (recorded 2026-12-30) |
 |---|---|---|
-| Supabase (shared) | Local dev **and** Vercel | Through 123; **124 applied** (gender CHECK present); **125 applied 2026-12-24**; **126 applied 2026-12-24**; **127 applied 2026-12-26**; **128 applied 2026-12-26** (`willing_to_travel` present, existing rows `NULL`); **129 applied 2026-12-26** (`preferred_job_types` present, existing rows `NULL`); **130 applied 2026-12-29** (bulk registration tables); **131 applied 2026-12-30** (`linked_record_id`, status `linked`); **132 applied 2026-12-30** (`college_registration_mail_holds`) |
+| Supabase (shared) | Local dev **and** Vercel | **133 applied 2026-12-30**. Through 123; **124 applied** (gender CHECK present); **125 applied 2026-12-24**; **126 applied 2026-12-24**; **127 applied 2026-12-26**; **128 applied 2026-12-26** (`willing_to_travel` present, existing rows `NULL`); **129 applied 2026-12-26** (`preferred_job_types` present, existing rows `NULL`); **130 applied 2026-12-29** (bulk registration tables); **131 applied 2026-12-30** (`linked_record_id`, status `linked`); **132 applied 2026-12-30** (`college_registration_mail_holds`) |
 | AWS RDS (shared server with InternSafar; PH tables plain names, IP tables `ip_` / `ism_`) | `app.placementhub.online` | Through 119. Re-checked read-only 2026-12-30: 120–132 objects absent; PostgreSQL 18.3; no `uuid-ossp`. Plan: `../work/2026-12-30-aws-migration-assessment/`. Bulk-only plan: `../work/2026-12-30-aws-bulk-registration-only/` |
 
 A migration or seed run locally changes Vercel's data at once. Never restore a whole-database snapshot on AWS: it would roll InternSafar back too.
@@ -58,6 +58,7 @@ erDiagram
 | Platform | `platform_settings` (JSON namespaces, including `skillDictionary` and `certificationCatalogue`), `menu_highlight_config` (118), `system_email_templates` (+ versions, 116), `notifications`, `documentation_help_chunks`, `feature_ideas`, `user_data_exports`, `login_support_messages`, `marketplace_*` (108) |
 | Logs | `platform_error_logs`, `mail_delivery_logs`, audit log tables |
 | Bulk college registration | `college_registration_batches`, `college_registration_records` (130, 131), `college_registration_mail_holds` (132). `registration_status`: pending, processing, initiated, failed, already_registered, excluded, linked. `linked_record_id` points at earlier outstanding work. `email_status`: not_sent, sending, sent, skipped, failed, unknown. Holds reserve one daily email slot (`held`, `consumed`, `released`). Links to `users` and `tenants` are ON DELETE SET NULL |
+| Email retry queue | `mail_queue`, `mail_queue_logs`, `mail_send_slots` (133). `payload` is encrypted and cleared at a final state. |
 
 ## Migration eras
 
@@ -69,6 +70,7 @@ erDiagram
 | 090–116 | Internship outcomes, taxonomy, CVs, placement committee, rollover, marketplace, email template versions |
 | 117–129 | Project attachments, menu highlight, approval timestamp, drafts, CV reviews, gender, student certifications, job-search preference columns, student opportunity exclusions, willingness to travel, preferred job types |
 | 130–132 | Bulk college registration tracking, linked outstanding rows, mail-slot holds |
+| 133 | Email retry queue and daily slot reservations |
 
 ### Notable recent migrations
 
@@ -90,6 +92,7 @@ erDiagram
 | 130 | `bulk_college_registration` | `college_registration_batches`, `college_registration_records`. Additive, needs 119, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the tables | **applied 2026-12-29** | **not applied** |
 | 131 | `bulk_college_registration_links` | Adds `linked_record_id` and status `linked`. Additive, needs 130, no backfill. Rollback leaves the column and CHECK value | **applied 2026-12-30** | **not applied** |
 | 132 | `bulk_college_mail_holds` | Adds `college_registration_mail_holds` so concurrent bulk sends can reserve a daily email slot. Additive, needs 131, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the table | **applied 2026-12-30** | **not applied** |
+| 133 | `mail_queue` | Adds `mail_queue`, `mail_queue_logs` and `mail_send_slots`. Additive, independent of 120–132, uses `gen_random_uuid()`, no backfill. Apply before the code. Rollback leaves the tables | **applied 2026-12-30** | **not applied** (authorised 2026-12-30) |
 
 Migrations 130–132 do not depend on 120–129. Rehearsed 2026-12-30 on a local copy of the AWS structure: applying 130–132 first and 120–129 later gives the same schema. If that happens on AWS, record it as "119 + 130–132; 120–129 pending".
 
@@ -123,6 +126,7 @@ New columns blank on old rows: one-time fill with values that keep today's behav
 | Hiring result | Applied, Not Applied, Shortlist, Reject, Select, Decline, Withdraw (`hiringResult.js`) |
 | `job_posting_visibility.college_status` | `pending` on insert; college approves |
 | Student gender (124) | `male`, `female`, `other`, `prefer_not_to_say`, or NULL |
+| `mail_queue.status` (133) | `pending`, `sending`, `sent`, `failed`, `unknown`, `cancelled`, `expired` |
 
 Application outcomes that the status column cannot store are markers in `applications.notes` / `program_applications.notes` (`applicationOutcome.js`, 2026-12-23).
 

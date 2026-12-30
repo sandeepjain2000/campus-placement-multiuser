@@ -82,6 +82,7 @@ export default function AdminPendingRegistrationsPage() {
           : 'Registration rejected.',
         'success',
       );
+      if (json?.emailNotice) addToast(json.emailNotice, 'warning', 12000);
       setRejectFor(null);
       setRejectNote('');
       await load();
@@ -102,7 +103,7 @@ export default function AdminPendingRegistrationsPage() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error || 'Failed to resend');
-      addToast(json?.message || 'Verification email resent.', 'success');
+      addToast(json?.message || 'Verification email resent.', json?.emailQueued ? 'warning' : 'success', json?.emailQueued ? 12000 : undefined);
     } catch (e) {
       addToast(e.message || 'Failed to resend verification', 'error');
     } finally {

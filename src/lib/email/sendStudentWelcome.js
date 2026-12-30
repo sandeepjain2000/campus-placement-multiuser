@@ -39,7 +39,7 @@ export async function sendStudentWelcome(p) {
   const platform = await getPlatformSettings();
   const yopInbox = String(platform?.systemNotificationInboxEmail || '').trim();
 
-  await dispatchTemplatedEmail({
+  const result = await dispatchTemplatedEmail({
     to: loginEmail,
     subject: STUDENT_WELCOME_SUBJECT,
     html,
@@ -64,8 +64,12 @@ export async function sendStudentWelcome(p) {
       userId,
       skipRecipientRedirect: true,
       skipCommunicationRouting: true,
+    }).catch((e) => {
+      if (!result?.queued) throw e;
+      console.error('[mail:student_welcome_yop_copy] failed:', e.message);
     });
   }
+  return result;
 }
 
 /** @deprecated Use sendStudentWelcome */

@@ -39,6 +39,7 @@ stateDiagram-v2
 - After email verification, the account still cannot sign in until a super admin approves it.
 - Approval sets `users.is_active`; a DB trigger stamps `registration_approved_at` (migration 119).
 - Students are created by their college (Add Student or CSV) and receive a welcome email with a starting password. Since 2026-12-23 that starting password comes from `SANDBOX_DEFAULT_PASSWORD` (`src/lib/sandboxCredentials.js`); without it, new students are refused.
+- Since 2026-12-30, verification, password reset, approval, enrollment key and welcome emails blocked by the daily limit are queued (`src/lib/mailQueue/`). A queued verification link that expires (48 hours) is dropped, so a Super Admin must resend it. A reset link that was never delivered is replaced by a fresh one-hour link when sent, only if the request is untouched and the password unchanged.
 - **Process check (2026-12-22):** approval does not depend on documents uploaded after sign-in, so there is no chicken-and-egg today. If a future rule requires documents before approval, sign-in after email verification (with posting hidden) must be allowed first.
 
 ### Sign-in (`src/lib/auth.js`)

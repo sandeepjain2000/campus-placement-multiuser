@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/semester-rollover",
       "schedule": "0 3 1,15 5,6 *"
+    },
+    {
+      "path": "/api/cron/mail-queue",
+      "schedule": "5 0 * * *"
     }
   ]
 }

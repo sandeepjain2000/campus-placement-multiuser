@@ -67,6 +67,7 @@ export default function AdminAddCollegePage() {
       if (!res.ok) throw new Error(json?.error || 'Failed to create college');
       setCreated(json);
       addToast('College created and admin account activated', 'success');
+      if (json?.emailNotice) addToast(json.emailNotice, 'warning', 12000);
     } catch (e) {
       setError(e.message || 'Failed to create college');
     } finally {

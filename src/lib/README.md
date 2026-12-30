@@ -14,6 +14,7 @@ Tests: `__tests__/` (about 100 Jest suites) plus `__tests__` inside feature subf
 | `skillDictionary/` | Super admin Skill Dictionary used by Suggest Skills | [`skillDictionary/README.md`](skillDictionary/README.md) |
 | `skillInsights/` | Read-only skill demand analytics for Skill Insights and the college Skill Demand page (on Vercel 2026-12-29) | [`skillInsights/README.md`](skillInsights/README.md) |
 | `bulkCollegeRegistration/` | Bulk college registration from CSV or Excel (on Vercel 2026-12-29) | [`bulkCollegeRegistration/README.md`](bulkCollegeRegistration/README.md) |
+| `mailQueue/` | Priority-based retry queue for emails blocked by the daily limit (2026-12-30) | [`mailQueue/README.md`](mailQueue/README.md) |
 | `certificationCatalogue/` | Certification catalogue for My Profile Certifications | [`certificationCatalogue/README.md`](certificationCatalogue/README.md) |
 | `email/` | React Email templates and the send helpers | [`email/README.md`](email/README.md) |
 | `academicTaxonomy/` | Degree / discipline / program taxonomy (migration 096), seed data, tenant settings | [`academicTaxonomy/README.md`](academicTaxonomy/README.md) |

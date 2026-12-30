@@ -20,6 +20,7 @@ Remind the owner of these before packing or running `deploy.bat`. Ask whether to
 
 | Added | Item | Details |
 |-------|------|---------|
+| 2026-12-30 | Email retry queue for AWS (authorised) | Apply migration 133 before the swap, no backfill. Add a crontab entry for `/api/cron/mail-queue` using the existing `CRON_SECRET`. Optional `MAIL_QUEUE_WORKER` stays unset. Rotating `NEXTAUTH_SECRET` makes waiting emails unreadable |
 | 2026-12-14 | Student edit form shows **Academic program \*** as required, but Department alone is enough | `../work/project-health/Known Gaps.md` → PH-UI-31 |
 | 2026-12-23 | CSV import Academic Year now saves as `academicYearLabel`; default is 2026-27. Fixed locally | `../work/project-health/Known Gaps.md` → PH-FN-02 |
 | 2026-12-23 | Student import requires only Name, Roll and Email. Optional columns are saved only when filled. Sections removed. Photo URL is optional and saved when filled. The iLEAD and K.R. College files were left as they were. Existing imported students were not rewritten | `../work/project-health/Known Gaps.md` → PH-FN-03 |

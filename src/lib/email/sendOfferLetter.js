@@ -53,5 +53,6 @@ export async function sendOfferLetter(opts) {
     text,
     context: 'student_formal_offer',
     recipientUserId,
+    ...(offerId ? { queue: { offerId: String(offerId) } } : {}),
   });
 }

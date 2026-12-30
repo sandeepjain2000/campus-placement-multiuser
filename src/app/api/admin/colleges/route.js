@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { queuedEmailNotice } from '@/lib/mailQueue/notice';
 import { getServerSession } from 'next-auth/next';
 import { hash } from 'bcryptjs';
 import { authOptions } from '@/lib/auth';
@@ -201,13 +202,13 @@ async function __platform_POST(request) {
       };
     });
 
-    await notifyRegistrationResolved({
+    const approvedMail = await notifyRegistrationResolved({
       email: created.admin.email,
       firstName: created.admin.first_name,
       approved: true,
       role: 'college_admin',
     });
-    await notifyCollegeEnrollmentKey({
+    const keyMail = await notifyCollegeEnrollmentKey({
       collegeAdminEmail: created.admin.email,
       firstName: created.admin.first_name,
       collegeName: created.collegeName,
@@ -244,6 +245,7 @@ async function __platform_POST(request) {
           firstName: created.admin.first_name,
         },
         enrollmentKey: created.surfaceToken,
+        ...(queuedEmailNotice([approvedMail, keyMail]) ? { emailQueued: true, emailNotice: queuedEmailNotice([approvedMail, keyMail]) } : {}),
       },
       { status: 201 }
     );

@@ -4,6 +4,7 @@ import {
   inferApiErrorContext,
   logApiResponseIfFailure,
 } from '@/lib/platformErrorLog';
+import { scheduleMailQueueRun } from '@/lib/mailQueue/trigger';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
@@ -47,6 +48,7 @@ export function withApiHandlers(handlers, options = {}) {
       const context =
         baseContext || inferApiErrorContext(new URL(request.url).pathname, method);
       try {
+        scheduleMailQueueRun();
         const response = await handler(request, routeContext);
         return await logApiResponseIfFailure(request, response, { context });
       } catch (error) {

@@ -31,9 +31,19 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 | Super Admin | Super Admin |
 | Student | Arjun Verma |
 
+### 2026-12-30 — Email retry queue
+
+**PH-OPS-09 — OPEN 2026-12-30 — Platform — limits of the email retry queue**
+- A queued verification link still expires 48 hours after it was issued. If the backlog lasts longer, the email is dropped as expired and a Super Admin must resend it.
+- On Vercel the scheduled run is once a day. Other retries wait for API traffic. AWS uses a 5-minute crontab.
+- Forgot password gives the same reply whether or not the email was queued, so the user is not told about the delay.
+- Emails whose callers keep their own records (Bulk College Registration, manual shares, interview slots and others listed in `src/lib/mailQueue/policy.js`) are not queued.
+- *Where in code:* `src/lib/mailQueue/`.
+
 ### 2026-12-30 — AWS bulk registration planning
 
-**PH-OPS-07 — OPEN 2026-12-30 — Platform — the daily email limit on AWS skipped verification emails**
+**PH-OPS-07 — PARTLY FIXED 2026-12-30 (Vercel and GitHub; AWS authorised) — Platform — the daily email limit on AWS skipped verification emails**
+- **Update 2026-12-30:** new emails blocked by the limit are queued and sent later (`src/lib/mailQueue/`). Sign-up, resend, approval and college creation now say when an email is queued. Still open: the limit is 30 a day, and the 33 verification emails missed on 2026-12-29 were reported but not resent (`work/2026-12-30-email-retry-queue/Reconciliation Report.md`). The notes below describe the earlier behaviour.
 - `SMTP_DAILY_SEND_LIMIT` is unset on AWS, so the app sends at most 30 emails a day. On 2026-12-29 it sent 30 and skipped 99. Of 54 unverified college registrations, 33 never received a verification email.
 - Each public sign-up sends 3 emails and each approval 2. **Bulk College Registration** keeps 10 in reserve, leaving at most 20 a day.
 - **Needs:** an owner-chosen limit within the provider's allowance, then **Resend verification email** in **Onboard colleges & employers**. Do not mark accounts verified.

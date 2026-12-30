@@ -4,6 +4,7 @@ Each piece of work gets a folder here once it starts. Project health is the catc
 
 | Folder | What it is |
 |--------|------------|
+| `2026-12-30-email-retry-queue/` | Priority-based email retry queue and migration 133. On Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` and GitHub `main`. AWS: authorised by the owner on 2026-12-30, not deployed when this was committed. Includes the missed-email reconciliation report. |
 | `2026-12-26-westbridge-showcase/` | Permanent Westbridge showcase data on the shared Vercel/local database. Corrective layout 2026-12-26: alias2 unrestricted, `placementhubsupport+4` locked/placed, alias6 removed. QA Test Co approved as the second Westbridge employer and is the cross-employer FCFS viewer; assessment CSVs in `csv/`. Campus/alumni FCFS examples corrected the same day. plus4 joining year aligned to 2022 so profile Batch matches the 2026 cohort. Manual guide: `README.md`. Rollback IDs: `rollback-manifest.json`. AWS unchanged. |
 | `2026-12-23-certifications-entry/` | Certifications Entry. Migration 125 applied to the shared database and deployed to Vercel 2026-12-24. AWS not deployed. See `Implementation Plan.md` and `Implementation Log.md`. |
 | `2026-12-30-aws-bulk-registration-only/` | Plan for deploying only Bulk College Registration to AWS (migrations 130–132, no backfill) plus the Help Chat fix. **Plan only, awaiting approval.** Re-checked against AWS the same day. The log records the 2026-12-30 EC2 folder cleanup. |

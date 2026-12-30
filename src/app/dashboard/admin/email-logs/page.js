@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AdminFilterSelect from '@/components/AdminFilterSelect';
+import MailQueuePanel, { MailQueueBadge, MailQueueDetails } from '@/components/admin/MailQueuePanel';
 
 const fetcher = async (url) => {
   const res = await fetch(url, { credentials: 'include' });
@@ -114,6 +115,13 @@ function EmailLogDetailPanel({ row }) {
           {row.error_code && <DetailField label="Error Code" mono>{row.error_code}</DetailField>}
         </div>
       </section>
+
+      {row.queue ? (
+        <section>
+          <h3 className="text-sm" style={{ margin: '0 0 0.5rem', fontWeight: 700 }}>Retry queue</h3>
+          <MailQueueDetails item={row.queue} />
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -132,7 +140,7 @@ export default function AdminEmailLogsPage() {
     return s ? `?${s}` : '';
   }, [statusFilter, searchQ]);
 
-  const { data, error, isLoading } = useSWR(`/api/admin/email-logs${queryString}`, fetcher, {
+  const { data, error, isLoading, mutate } = useSWR(`/api/admin/email-logs${queryString}`, fetcher, {
     revalidateOnFocus: false,
   });
 
@@ -168,6 +176,8 @@ export default function AdminEmailLogsPage() {
           routing, and final SMTP destination. Recipient login email is stored even if the account is later deleted.
         </p>
       </div>
+
+      <MailQueuePanel onChanged={() => mutate()} />
 
       <Card>
         <CardHeader><CardTitle>Filter delivery logs</CardTitle><CardDescription>Search recipient, subject, context, or delivery identifier.</CardDescription></CardHeader>
@@ -253,9 +263,13 @@ export default function AdminEmailLogsPage() {
                       {row.subject_truncated || '—'}
                     </TableCell>
                     <TableCell>
+                      {row.queue && row.status !== 'sent' ? (
+                        <MailQueueBadge status={row.queue.status} />
+                      ) : (
                       <StatusBadge tone={row.status === 'sent' ? 'green' : row.status === 'failed' ? 'red' : 'gray'} showDot>
                         {(row.status || 'unknown').toUpperCase()}
                       </StatusBadge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button

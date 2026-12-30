@@ -1,6 +1,6 @@
 # `db/migrations/` — numbered schema and data changes
 
-133 SQL files, `002_…` to `132_…` (123 lives in `post-deploy/`). There is no migration table: nothing records which files ran. Each database is tracked by hand in the cortex (`docs/project-cortex/domains/deployment.md`, `STATUS.md`, Known Gaps).
+134 SQL files, `002_…` to `133_…` (123 lives in `post-deploy/`). There is no migration table: nothing records which files ran. Each database is tracked by hand in the cortex (`docs/project-cortex/domains/deployment.md`, `STATUS.md`, Known Gaps).
 
 ## How to apply
 
@@ -37,12 +37,13 @@ The runner wraps the file in one transaction. It uses the database in the curren
 | 130 | `bulk_college_registration` | `college_registration_batches`, `college_registration_records`. Additive, needs 119, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the tables | **applied 2026-12-29** | **not applied** |
 | 131 | `bulk_college_registration_links` | Adds `linked_record_id` and status `linked`. Additive, needs 130, no backfill. Rollback leaves the column and CHECK value | **applied 2026-12-30** | **not applied** |
 | 132 | `bulk_college_mail_holds` | `college_registration_mail_holds` for concurrent bulk email-slot reservation. Additive, needs 131, no backfill. Rollback leaves the table | **applied 2026-12-30** | **not applied** |
+| 133 | `mail_queue` | `mail_queue`, `mail_queue_logs`, `mail_send_slots`. Additive, independent of 120–132, no backfill. Apply before the code. Rollback leaves the tables | **applied 2026-12-30** | **not applied** (authorised 2026-12-30) |
 
 AWS status above was re-checked read-only on 2026-12-30: objects for 120–132 are absent. Confirm again immediately before any AWS apply. Assessment: `docs/project-cortex/work/2026-12-30-aws-migration-assessment/`.
 
 ## Writing a new migration
 
-1. Next free number (`131_…`), lower-case snake name. Header comment: what, why, order relative to code deploy, and a read-only preview query if it changes data.
+1. Next free number (`134_…`), lower-case snake name. Header comment: what, why, order relative to code deploy, and a read-only preview query if it changes data.
 2. Prefer `IF NOT EXISTS` / guarded `DO $$` blocks so a re-run is harmless.
 3. If old code would break once the file runs (drop / rename / new constraint), make it a post-deploy step and say so in the header.
 4. Code that reads a new column or table must cope with it missing until every database has the migration (see `hasColumn` / table probes in `src/lib`).

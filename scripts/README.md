@@ -24,6 +24,8 @@
 
 ## Diagnostics (read-only)
 
+`mail-reconciliation-report.js [--json]`: important emails missed before the retry queue existed. Sends nothing.
+
 `check-*.mjs` / `check_*.js`, `diagnose_*.js`, `diag_drives.js`, `query_*.js` (mail logs), `lookup_error_log.js` (find a platform error by reference), `smoke-*.mjs` / `smoke_*.js`, `verify_071_migration.js`, `scan-use-before-init.mjs`, `compare-login-parity.mjs`.
 
 ## Destructive or sensitive: owner go-ahead first

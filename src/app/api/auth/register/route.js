@@ -185,17 +185,19 @@ async function __platform_POST(request) {
 
     let verificationEmailSent = false;
     let verificationEmailError = null;
+    let verificationEmailQueued = false;
 
     // Send the verification link first so it is not delayed behind the
     // "registration received" / super-admin notify messages.
     try {
-      await sendSignupVerificationEmail({
+      const mailResult = await sendSignupVerificationEmail({
         to: email,
         firstName,
         token: verifyToken,
         role,
       });
-      verificationEmailSent = true;
+      verificationEmailQueued = Boolean(mailResult?.queued);
+      verificationEmailSent = !verificationEmailQueued;
     } catch (mailErr) {
       verificationEmailError = mailErr?.message || String(mailErr);
       console.error('Verification email failed:', mailErr);
@@ -219,7 +221,9 @@ async function __platform_POST(request) {
 
     return NextResponse.json(
       {
-        message: pendingPlatform
+        message: verificationEmailQueued
+          ? 'Account created. Your verification email is delayed and will be sent automatically. After verification, our team can approve your account.'
+          : pendingPlatform
           ? verificationEmailSent
             ? 'Check your email to verify your address. After verification, our team can approve your account.'
             : 'Account created, but the verification email could not be sent. Ask a Super Admin to resend verification or approve without email verification.'
@@ -229,6 +233,7 @@ async function __platform_POST(request) {
         pendingPlatformApproval: pendingPlatform,
         requiresEmailVerification: true,
         verificationEmailSent,
+        ...(verificationEmailQueued ? { verificationEmailQueued } : {}),
         ...(verificationEmailError ? { verificationEmailError } : {}),
         nextUrl: getPostRegistrationLoginPath({ pendingPlatformApproval: pendingPlatform }),
         user: { id: userRow.id, email: userRow.email, role: userRow.role },

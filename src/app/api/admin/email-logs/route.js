@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { hasColumn } from '@/lib/migrationReady';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
+import { queueInfoForLogs } from '@/lib/mailQueue/queue';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -76,8 +77,13 @@ async function __platform_GET(request) {
 
     const logsRes = await query(sql, params);
 
+    const queued = await queueInfoForLogs(logsRes.rows.map((r) => r.id)).catch((e) => {
+      console.error('Failed to load queued email details:', e.message);
+      return {};
+    });
+
     return NextResponse.json({
-      logs: logsRes.rows,
+      logs: logsRes.rows.map((r) => (queued[r.id] ? { ...r, queue: queued[r.id] } : r)),
       totalCount,
     });
   } catch (error) {

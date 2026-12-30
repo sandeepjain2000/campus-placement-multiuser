@@ -115,7 +115,7 @@ src/
 | Core | `db.js`, `auth.js`, `sessionPolicy.js`, `sessionTenant.js`, `collegeAccess.js`, `adminAuth.js`, `platformErrorRoute.js` |
 | Student | `getApplyBlockReason.js`, `student*.js`, `applicationOutcome.js`, `applicationOutcomeSync.js` |
 | Employer | `employer*.js`, `assessment*.js`, `jobPosting*.js`, `offer*.js` |
-| Mail | `mailer.js`, `demoMailSafe.js`, `email/` |
+| Mail | `mailer.js`, `demoMailSafe.js`, `email/`, `mailQueue/` (UI in `src/components/admin/MailQueuePanel.jsx`; routes `/api/cron/mail-queue`, `/api/admin/email-logs/queue`, added 2026-12-30) |
 | AI | `aiSearch/`, `resumeReview/`, `skillSuggest/`, `skillDictionary/`, `helpChatLimits.js` |
 | Skill Insights | `skillInsights/` (UI in `src/components/skillInsights/`) |
 | College account setup | `collegeOnboarding.js`, `registrationLocks.js` |
@@ -130,7 +130,7 @@ Full map: `src/lib/README.md`.
 db/
 ├── schema.sql
 ├── seed.sql
-├── migrations/002_… … 130_…      # 130 applied on shared DB 2026-12-29; 062 retired no-op; 087 and 088 duplicated; 128 and 129 applied on shared DB 2026-12-26
+├── migrations/002_… … 133_…      # 133 email queue applied on shared DB 2026-12-30; 130 applied on shared DB 2026-12-29; 062 retired no-op; 087 and 088 duplicated; 128 and 129 applied on shared DB 2026-12-26
 │   └── post-deploy/123_drop_cv_reviews_expires_at.sql
 ├── seeds/
 ├── scripts/
@@ -148,7 +148,7 @@ db/
 | `src/app/dashboard/` | `src/app/dashboard/README.md` |
 | Role dashboards | `src/app/dashboard/{student,alumni,employer,college,admin}/README.md` |
 | `src/components/`, `ui/` | `src/components/README.md`, `src/components/ui/README.md` |
-| `src/lib/` | `src/lib/README.md` and `aiSearch`, `resumeReview`, `skillSuggest`, `skillDictionary`, `skillInsights`, `bulkCollegeRegistration`, `certificationCatalogue`, `email`, `academicTaxonomy` READMEs |
+| `src/lib/` | `src/lib/README.md` and `aiSearch`, `resumeReview`, `skillSuggest`, `skillDictionary`, `skillInsights`, `bulkCollegeRegistration`, `mailQueue`, `certificationCatalogue`, `email`, `academicTaxonomy` READMEs |
 | `src/config/`, `src/content/` | their README |
 | `db/` | `db/README.md`, `db/migrations/README.md`, `db/seeds/README.md`, `db/sqlite/README.md` |
 | `scripts/`, `qa/` | `scripts/README.md`, `qa/README.md` |

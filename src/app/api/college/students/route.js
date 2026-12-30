@@ -288,9 +288,10 @@ async function __platform_POST(req) {
     });
 
     // Send welcome email to student if new (same template as CSV bulk import)
+    let welcomeQueued = false;
     if (isNew && tempPass) {
       try {
-        await sendStudentWelcomeEmails({
+        const welcome = await sendStudentWelcomeEmails({
           loginEmail: normalizedEmail,
           firstName,
           tempPass,
@@ -298,6 +299,7 @@ async function __platform_POST(req) {
           collegeName,
           userId: session.user.id,
         });
+        welcomeQueued = Boolean(welcome?.queued);
       } catch (mailErr) {
         console.error('[AddStudent] Welcome email failed:', mailErr.message);
       }
@@ -322,7 +324,9 @@ async function __platform_POST(req) {
     return NextResponse.json({
       success: true,
       message: isNew
-        ? `Student added. Welcome email sent to ${normalizedEmail}.`
+        ? welcomeQueued
+          ? `Student added. The welcome email to ${normalizedEmail} is queued and will be sent automatically.`
+          : `Student added. Welcome email sent to ${normalizedEmail}.`
         : `Student profile updated for Roll No "${normalizedRoll}".`,
       studentId,
       systemId,

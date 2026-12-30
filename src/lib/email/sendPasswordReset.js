@@ -30,7 +30,7 @@ export async function sendPasswordReset(p) {
   const platform = await getPlatformSettings();
   const yopInbox = String(platform?.systemNotificationInboxEmail || '').trim();
 
-  await dispatchTemplatedEmail({
+  const result = await dispatchTemplatedEmail({
     to: loginEmail,
     subject: PASSWORD_RESET_SUBJECT,
     html,
@@ -57,8 +57,12 @@ export async function sendPasswordReset(p) {
       recipientUserId: userId,
       skipRecipientRedirect: true,
       skipCommunicationRouting: true,
+    }).catch((e) => {
+      if (!result?.queued) throw e;
+      console.error('[mail:password_reset_yop_copy] failed:', e.message);
     });
   }
+  return result;
 }
 
 /** @deprecated Use sendPasswordReset */

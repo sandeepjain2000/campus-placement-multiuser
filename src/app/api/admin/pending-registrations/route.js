@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { queuedEmailNotice } from '@/lib/mailQueue/notice';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { query } from '@/lib/db';
@@ -163,8 +164,9 @@ async function __platform_POST(request) {
         [userId, verifyToken, verifyExpires]
       );
 
+      let mailResult;
       try {
-        await sendSignupVerificationEmail({
+        mailResult = await sendSignupVerificationEmail({
           to: u.email,
           firstName: u.first_name,
           token: verifyToken,
@@ -188,6 +190,12 @@ async function __platform_POST(request) {
         ipAddress: getRequestClientIp(request),
       });
 
+      if (mailResult?.queued) {
+        return NextResponse.json({ ok: true, emailQueued: true, message: queuedEmailNotice([mailResult]) });
+      }
+      if (mailResult?.skipped) {
+        return NextResponse.json({ error: 'The verification email was not sent. Check Email Logs for the reason.' }, { status: 503 });
+      }
       return NextResponse.json({ ok: true, message: 'Verification email resent successfully.' });
     }
 
@@ -229,7 +237,7 @@ async function __platform_POST(request) {
          WHERE id = $1::uuid`,
         [userId, reason || null]
       );
-      await notifyRegistrationResolved({
+      const rejectedMail = await notifyRegistrationResolved({
         email: u.email,
         firstName: u.first_name,
         approved: false,
@@ -249,7 +257,8 @@ async function __platform_POST(request) {
         }),
         ipAddress: getRequestClientIp(request),
       });
-      return NextResponse.json({ ok: true });
+      const rejectedNotice = queuedEmailNotice([rejectedMail]);
+      return NextResponse.json({ ok: true, ...(rejectedNotice ? { emailQueued: true, emailNotice: rejectedNotice } : {}) });
     }
 
     if (action === 'approve' || action === 'approve_without_verification') {
@@ -272,12 +281,13 @@ async function __platform_POST(request) {
         );
       }
 
-      await notifyRegistrationResolved({
+      const mails = [];
+      mails.push(await notifyRegistrationResolved({
         email: u.email,
         firstName: u.first_name,
         approved: true,
         role: u.role,
-      });
+      }));
 
       if (u.role === 'college_admin' && u.tenant_id) {
         const t = await query(`SELECT name FROM tenants WHERE id = $1::uuid`, [u.tenant_id]);
@@ -288,12 +298,12 @@ async function __platform_POST(request) {
         const collegeName = t.rows[0]?.name || '';
         const surfaceToken = s.rows[0]?.surface_token;
         if (surfaceToken) {
-          await notifyCollegeEnrollmentKey({
+          mails.push(await notifyCollegeEnrollmentKey({
             collegeAdminEmail: u.email,
             firstName: u.first_name,
             collegeName,
             surfaceToken,
-          });
+          }));
         }
       }
 
@@ -319,9 +329,11 @@ async function __platform_POST(request) {
         ipAddress: getRequestClientIp(request),
       });
 
+      const emailNotice = queuedEmailNotice(mails);
       return NextResponse.json({
         ok: true,
         skippedEmailVerification: action === 'approve_without_verification',
+        ...(emailNotice ? { emailQueued: true, emailNotice } : {}),
       });
     }
 

@@ -21,6 +21,7 @@ External services and environment variable **names**.
 | NextAuth | Sessions | `src/lib/auth.js`, `assertAuthEnv.js` | `NEXTAUTH_SECRET` (or `AUTH_SECRET`), `NEXTAUTH_URL`, `NEXT_PUBLIC_APP_URL` |
 | AWS S3 | Logos, avatars, CVs, documents, attachments (bucket shared with InternSafar; public access blocked) | `src/lib/s3.js` | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME`, `S3_PRESIGN_EXPIRES_SECONDS`, `S3_PRESIGN_AVATAR_CONTENT_TYPE`, `S3_PRESIGN_DOCUMENT_CONTENT_TYPE` |
 | Email (provider API first, SMTP fallback) | Verification, reset, welcome, notifications, bulk | `src/lib/mailer.js`, `zeptomail.js`, `email/` | `ZEPTOMAIL_API_KEY`, `ZEPTOMAIL_API_URL`, `ZEPTOMAIL_FROM_EMAIL`, `ZEPTOMAIL_FROM_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `SMTP_DAILY_SEND_LIMIT`, `OUTBOUND_EMAIL_OVERRIDE`, `SUPERADMIN_NOTIFY_EMAILS` |
+| Email retry queue | Holds emails blocked by the daily limit or a temporary failure | `src/lib/mailQueue/`, `src/app/api/cron/mail-queue/route.js` | `CRON_SECRET`, `NEXTAUTH_SECRET` (encrypts stored emails), optional `MAIL_QUEUE_WORKER` |
 | DeepSeek | AI opportunity search, CV review, Suggest Skills, Help Chat | `src/lib/deepseekClient.js`, `aiSearch/`, `resumeReview/`, `skillSuggest/`, `helpChatDeepseek.js` | `DEEPSEEK_API_KEY`, `DEEPSEEK_API_BASE_URL`, `DEEPSEEK_SEARCH_MODEL`; `AI_SEARCH_*`; `RESUME_REVIEW_*`; `SKILL_SUGGEST_*`; `HELP_CHAT_AI_ENABLED`, `HELP_CHAT_MODEL`, `HELP_CHAT_TIMEOUT_MS`. Help Chat limits: `src/lib/helpChatLimits.js` |
 | NVIDIA → OpenAI (older chain) | Header screen search (`/api/screens/ai-match`); OpenAI embeddings for help search. Help FAQ (`/api/help/faq`) is keyword-only since 2026-12-23 | `src/lib/llmChatConfig.js` (NVIDIA keys rotated, OpenAI fallback), `screenSearchOpenai.js`, `helpEmbeddings.js`, `helpChatLimits.js` | `NVIDIA_API_KEY`, `NVIDIA_API_KEY_2`, `NVIDIA_API_BASE_URL`, `NVIDIA_CHAT_MODEL`, `NVIDIA_KEY_FILE`, `NVIDIA_KEYS_DIR`, `OPENAI_API_KEY`, `OPENAI_HELP_MODEL`, `OPENAI_HELP_EMBED_MODEL` |
 | Facebook Page | Share a posting to the platform page | `src/lib/facebookPageShare.js` | `FACEBOOK_PAGE_ID`, `FACEBOOK_PAGE_ACCESS_TOKEN`, `FACEBOOK_GRAPH_API_VERSION` |
@@ -32,6 +33,17 @@ External services and environment variable **names**.
 | Build info | Version shown in the app | `appVersion.js` | `NEXT_PUBLIC_APP_VERSION`, `NEXT_PUBLIC_APP_GIT_SHA`, `NEXT_PUBLIC_BUILD_TIME`, Vercel system vars (`VERCEL*`, `NEXT_PUBLIC_VERCEL*`) |
 
 Detailed AI limits, defaults and release gates: `ai-opportunity-search.md`, `resume-strength-review.md`, `skill-suggest.md`, `help-chat.md`.
+
+## Email retry queue (2026-12-30)
+
+On Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` and GitHub `main`. AWS: authorised by the owner on 2026-12-30, not deployed when this was committed. Full rules: `src/lib/mailQueue/README.md`.
+
+- Every `sendMail` call reserves a daily slot under one database lock. At the limit the email is stored encrypted in `mail_queue` and `sendMail` returns `{ skipped: true, reason, queued: true, queueId, nextAttemptAt }`.
+- Order: password reset, verification, approval / enrollment key / welcome, offers and interviews, default, notices. Up to 5 retries. Account, link, key and offer state are checked again before sending.
+- Scheduling: `/api/cron/mail-queue` (Vercel daily at 00:05 UTC; AWS crontab every 5 minutes) plus a background run after API traffic, at most once a minute per instance.
+- `MAIL_QUEUE_WORKER=off` stops automatic sending. It is unset on both hosts, so production sends automatically and local development does not. Each host sends only what it queued.
+- Changing `NEXTAUTH_SECRET` makes waiting emails unreadable; they fail and are not sent.
+- Without migration 133, `sendMail` behaves as before.
 
 ## Rules
 
