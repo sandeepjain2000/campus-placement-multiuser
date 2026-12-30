@@ -34,10 +34,12 @@ export default function RunProgress({ run, onStop, onClose, onView }) {
           <ul className="m-0 max-h-64 list-none divide-y overflow-y-auto p-0 text-sm">
             {run.results.map((r) => {
               const [label, tone] = OUTCOMES[r.outcome] || [r.outcome, 'gray'];
+              const mail = r.outcome === 'initiated' ? (r.emailStatus === 'sent' ? 'Email sent' : r.emailStatus === 'unknown' ? 'Email unconfirmed' : 'Email failed') : r.outcome === 'failed' ? 'Email not sent' : '';
               const warn = r.outcome === 'initiated' && r.emailStatus !== 'sent';
               return (
                 <li key={r.id} className="flex flex-wrap items-center gap-2 py-2">
                   <StatusBadge tone={warn ? 'amber' : tone}>{label}</StatusBadge>
+                  {mail ? <StatusBadge tone={r.emailStatus === 'sent' ? 'green' : 'amber'}>{mail}</StatusBadge> : null}
                   <span className="font-medium break-words">{run.names[r.id]}</span>
                   <span className="text-muted-foreground">{r.message}</span>
                 </li>

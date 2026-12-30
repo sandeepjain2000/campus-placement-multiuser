@@ -5,8 +5,9 @@
 import { randomUUID } from 'crypto';
 import { query, transaction } from '@/lib/db';
 import { auditNewValues } from '@/lib/auditLog';
-import { capacityAllowsSend, getMailCapacity } from '@/lib/collegeOnboarding';
+import { getMailCapacity, MAIL_CAPACITY_RESERVE } from '@/lib/collegeOnboarding';
 import { newEmailVerificationToken, sendSignupVerificationEmail } from '@/lib/emailVerification';
+import { getSmtpDailySendLimit } from '@/lib/mailDailyLimit';
 import { assertCollegeNameAvailable, organizationNameKey } from '@/lib/organizationNames';
 import { lockRegistrationIdentity } from '@/lib/registrationLocks';
 import { generateSurfaceToken } from '@/lib/shardBinding';
@@ -16,7 +17,7 @@ import { hashPassword } from './credentials';
 import { BulkError } from './errors';
 import {
   AUDIT_ATTEMPT, AUDIT_BATCH, INTERRUPTED_MESSAGE, STALE_SQL, UNKNOWN_MESSAGE,
-  accountState, batchRows, findExisting, findPrevious, getRow, mapBatch,
+  accountState, batchRows, findExisting, findPendingWork, findPrevious, getRow, mapBatch, matchPendingWork,
 } from './queries';
 import { ATTEMPT_LABELS, EMAIL_LABELS, MAX_ELIGIBLE } from './statuses';
 import { checkFields, countRows, identityKey, validateRows } from './validate';
@@ -25,11 +26,48 @@ const TIME_BUDGET_MS = 40_000;
 const CAPACITY_MESSAGE = 'Today’s email allowance for bulk registration is used up. Try again tomorrow.';
 const expiry = () => new Date(Date.now() + 48 * 60 * 60 * 1000);
 
+async function heldMailCount(executor = { query }) {
+  const r = await executor.query(`SELECT COUNT(*)::int AS n FROM college_registration_mail_holds WHERE state = 'held' AND created_at >= NOW() - INTERVAL '5 minutes'`);
+  return r.rows[0]?.n || 0;
+}
+
 export async function capacity() {
   const c = await getMailCapacity();
-  return { limit: c.limit, remaining: c.remaining, reserve: c.reserve, available: c.limit == null ? null : Math.max(0, c.remaining - c.reserve), resetsAt: c.resetsAt };
+  const held = await heldMailCount();
+  return {
+    limit: c.limit, remaining: c.remaining, reserve: c.reserve,
+    available: c.limit == null ? null : Math.max(0, c.remaining - held - c.reserve),
+    resetsAt: c.resetsAt,
+  };
 }
-const canSend = async () => capacityAllowsSend(await getMailCapacity());
+const canSend = async () => {
+  const c = await capacity();
+  return c.limit == null || c.available > 0;
+};
+
+async function releaseStaleHolds(executor) {
+  await executor.query(`UPDATE college_registration_mail_holds SET state = 'released' WHERE state = 'held' AND created_at < NOW() - INTERVAL '5 minutes'`);
+}
+
+async function reserveMailSlot(recordId) {
+  return transaction(async (client) => {
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('bulk-college-mail-holds'))`);
+    await releaseStaleHolds(client);
+    const limit = getSmtpDailySendLimit();
+    if (limit != null) {
+      const sent = (await client.query(`SELECT COUNT(*)::int AS n FROM mail_delivery_logs WHERE status = 'sent' AND created_at >= CURRENT_DATE`)).rows[0].n;
+      const held = await heldMailCount(client);
+      if (limit - sent - held <= MAIL_CAPACITY_RESERVE) return null;
+    }
+    return (await client.query(
+      `INSERT INTO college_registration_mail_holds (record_id, state) VALUES ($1, 'held') RETURNING id`, [recordId])).rows[0].id;
+  });
+}
+
+async function settleMailHold(holdId, state) {
+  if (!holdId) return;
+  await query(`UPDATE college_registration_mail_holds SET state = $2 WHERE id = $1 AND state = 'held'`, [holdId, state]);
+}
 
 async function audit(client, actor, { action = AUDIT_ATTEMPT, entityId, summary, ...values }) {
   await client.query(
@@ -56,19 +94,56 @@ async function evaluate(parsed) {
   return { rows, counts };
 }
 
+async function withPendingWork(rows) {
+  const pending = await findPendingWork(rows.filter((r) => r.category === 'eligible'));
+  return rows.map((r) => {
+    const hit = r.category === 'eligible' ? matchPendingWork(r, pending) : null;
+    return hit ? { ...r, pendingElsewhere: { batchId: hit.batch_id, rowNumber: hit.row_number, fileName: hit.file_name } } : { ...r, pendingElsewhere: null };
+  });
+}
+
 export async function preview(parsed) {
   const { rows, counts } = await evaluate(parsed);
-  const prev = await findPrevious(parsed.fingerprint, rows.filter((r) => r.interested && r.emailKey).map((r) => r.emailKey));
+  const marked = await withPendingWork(rows);
+  const prev = await findPrevious(parsed.fingerprint, marked.filter((r) => r.interested && r.emailKey).map((r) => r.emailKey));
+  const waiting = marked.filter((r) => r.pendingElsewhere).length;
   return {
     fileName: parsed.fileName, sheetName: parsed.sheetName, ignoredSheets: parsed.ignoredSheets, ignoredColumns: parsed.ignoredColumns,
-    counts, ...prev, capacity: await capacity(),
-    rows: rows.map((r) => ({ ...r, emailKey: undefined, collegeKey: undefined })),
+    counts, ...prev, pendingElsewhere: waiting, capacity: await capacity(),
+    rows: marked.map((r) => ({ ...r, emailKey: undefined, collegeKey: undefined })),
   };
+}
+
+async function lockEligible(client, rows) {
+  const keys = [...new Set(rows.filter((r) => r.category === 'eligible').flatMap((r) => {
+    const out = [];
+    if (r.emailKey) out.push(`reg-email:${r.emailKey}`);
+    if (r.collegeKey) out.push(`reg-college:${r.collegeKey}`);
+    return out;
+  }))].sort();
+  for (const key of keys) await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [key]);
+}
+
+async function outstandingForFingerprint(executor, fingerprint) {
+  const resume = await executor.query(
+    `SELECT b.id, COUNT(*)::int AS outstanding FROM college_registration_batches b
+     JOIN college_registration_records r ON r.batch_id = b.id
+     WHERE b.content_sha256 = $1 AND NOT r.requires_confirmation AND r.registration_status IN ('pending', 'failed', 'processing')
+     GROUP BY b.id, b.created_at ORDER BY b.created_at DESC LIMIT 1`, [fingerprint]);
+  return resume.rows[0] || null;
 }
 
 export async function createBatch(parsed, requestKey, actor) {
   const { rows, counts } = await evaluate(parsed);
   const batch = await transaction(async (client) => {
+    await lockEligible(client, rows);
+    const existingKey = (await client.query(`SELECT * FROM college_registration_batches WHERE request_key = $1`, [requestKey])).rows[0];
+    if (existingKey) {
+      if (existingKey.content_sha256 !== parsed.fingerprint) throw new BulkError('This upload was already saved with different content. Choose the file again.', 409, 'conflict');
+      return existingKey;
+    }
+    const outstanding = await outstandingForFingerprint(client, parsed.fingerprint);
+    if (outstanding) throw new BulkError('An earlier upload of this file still has outstanding registrations. Resume that upload instead of saving a duplicate.', 409, 'resume_required');
     const ins = await client.query(
       `INSERT INTO college_registration_batches (file_name, sheet_name, content_sha256, request_key, total_rows, interested_rows, eligible_rows, created_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (request_key) DO NOTHING RETURNING *`,
@@ -78,15 +153,20 @@ export async function createBatch(parsed, requestKey, actor) {
       if (old.content_sha256 !== parsed.fingerprint) throw new BulkError('This upload was already saved with different content. Choose the file again.', 409, 'conflict');
       return old;
     }
-    const data = rows.map((r) => ({
-      n: r.rowNumber, c: r.collegeName, p: r.contactName, e: r.email, ek: r.emailKey, ck: r.collegeKey, ph: r.phone, s: r.status,
-      cat: r.category, m: r.message || null, rc: r.requiresConfirmation,
-      st: r.category === 'eligible' ? 'pending' : r.category === 'already_registered' ? 'already_registered' : 'excluded',
-    }));
+    const pending = await findPendingWork(rows.filter((r) => r.category === 'eligible'), client);
+    const data = rows.map((r) => {
+      const hit = r.category === 'eligible' ? matchPendingWork(r, pending) : null;
+      return {
+        n: r.rowNumber, c: r.collegeName, p: r.contactName, e: r.email, ek: r.emailKey, ck: r.collegeKey, ph: r.phone, s: r.status,
+        cat: r.category, m: hit ? `Already waiting in ${hit.file_name}, row ${hit.row_number}.` : (r.message || null), rc: r.requiresConfirmation,
+        st: hit ? 'linked' : r.category === 'eligible' ? 'pending' : r.category === 'already_registered' ? 'already_registered' : 'excluded',
+        lk: hit ? hit.id : null,
+      };
+    });
     await client.query(
-      `INSERT INTO college_registration_records (batch_id, row_number, college_name, contact_name, email, email_key, college_key, phone, source_status, validation_category, validation_message, requires_confirmation, registration_status)
-       SELECT $1, n, c, p, e, ek, ck, ph, s, cat, m, rc, st FROM jsonb_to_recordset($2::jsonb)
-       AS x(n int, c text, p text, e text, ek text, ck text, ph text, s text, cat text, m text, rc boolean, st text)`,
+      `INSERT INTO college_registration_records (batch_id, row_number, college_name, contact_name, email, email_key, college_key, phone, source_status, validation_category, validation_message, requires_confirmation, registration_status, linked_record_id)
+       SELECT $1, n, c, p, e, ek, ck, ph, s, cat, m, rc, st, lk FROM jsonb_to_recordset($2::jsonb)
+       AS x(n int, c text, p text, e text, ek text, ck text, ph text, s text, cat text, m text, rc boolean, st text, lk uuid)`,
       [ins.rows[0].id, JSON.stringify(data)]);
     await audit(client, actor, { action: AUDIT_BATCH, entityId: ins.rows[0].id, summary: `Bulk college registration upload saved (${counts.total} rows)`, total: counts.total, eligible: counts.categories.eligible });
     return ins.rows[0];
@@ -98,6 +178,7 @@ export async function createBatch(parsed, requestKey, actor) {
 /* ---------- claims ---------- */
 
 async function recoverStale(client, actor) {
+  await releaseStaleHolds(client);
   const r = await client.query(
     `UPDATE college_registration_records r SET
        registration_status = CASE WHEN r.registration_status = 'processing' THEN 'failed' ELSE r.registration_status END,
@@ -156,7 +237,7 @@ export function classifyMail(result, error) {
   return { status: 'unknown', code: 'email_unknown', message: UNKNOWN_MESSAGE };
 }
 
-async function deliver(actor, { id, claimId, type, collegeId, to, firstName, token }) {
+async function deliver(actor, { id, claimId, type, collegeId, to, firstName, token, holdId }) {
   let mail;
   try {
     mail = classifyMail(await sendSignupVerificationEmail({ to, firstName, token, role: 'college_admin' }));
@@ -178,6 +259,8 @@ async function deliver(actor, { id, claimId, type, collegeId, to, firstName, tok
     console.error('Bulk registration outcome not saved:', e?.code || 'error');
     mail = { status: 'unknown', message: UNKNOWN_MESSAGE };
   }
+  if (mail.status === 'sent') await settleMailHold(holdId, 'consumed');
+  else if (mail.status === 'failed' || mail.status === 'skipped') await settleMailHold(holdId, 'released');
   return mail;
 }
 
@@ -194,7 +277,7 @@ async function finishWithoutAccount(actor, id, claimId, type, status, code, mess
   });
 }
 
-async function createAccount(actor, { id, claimId, type, fields, password }) {
+async function createAccount(actor, { id, claimId, type, fields, password, holdId }) {
   const token = newEmailVerificationToken();
   let created;
   try {
@@ -224,6 +307,7 @@ async function createAccount(actor, { id, claimId, type, fields, password }) {
     const conflict = CONFLICTS[e?.message];
     if (conflict) {
       await finishWithoutAccount(actor, id, claimId, type, 'already_registered', 'already_registered', conflict);
+      await settleMailHold(holdId, 'released');
       return refuse(id, 'already_registered', conflict);
     }
     // The commit may have succeeded even though the connection failed.
@@ -233,10 +317,11 @@ async function createAccount(actor, { id, claimId, type, fields, password }) {
       console.error('Bulk registration create failed:', e?.code || (e?.message === 'CLAIM_LOST' ? 'CLAIM_LOST' : 'error'));
       const message = 'The account could not be created. Retry to try again.';
       await finishWithoutAccount(actor, id, claimId, type, 'failed', 'create_failed', message);
+      await settleMailHold(holdId, 'released');
       return refuse(id, 'failed', message, 500);
     }
   }
-  const mail = await deliver(actor, { id, claimId, type, collegeId: created.tenantId, to: fields.email, firstName: fields.firstName, token });
+  const mail = await deliver(actor, { id, claimId, type, collegeId: created.tenantId, to: fields.email, firstName: fields.firstName, token, holdId });
   return { id, outcome: 'initiated', emailStatus: mail.status, message: mail.message || `Registered. Email: ${EMAIL_LABELS[mail.status]}.` };
 }
 
@@ -258,6 +343,9 @@ async function registerOne(actor, id, credentials, { allowed, confirmed = false,
   const cred = checkCredentials(row, credentials);
   if (cred.error) return refuse(id, 'refused', cred.error, 400);
 
+  const holdId = await reserveMailSlot(id);
+  if (!holdId && getSmtpDailySendLimit() != null) return refuse(id, 'capacity', CAPACITY_MESSAGE, 429);
+
   let claim;
   try {
     claim = await transaction(async (client) => {
@@ -270,14 +358,56 @@ async function registerOne(actor, id, credentials, { allowed, confirmed = false,
       return { type, claimId: await takeClaim(client, actor, id, type) };
     });
   } catch (e) {
+    await settleMailHold(holdId, 'released');
     if (isClaimRace(e)) return refuse(id, 'in_progress', BUSY);
     throw e;
   }
-  if (claim.stop) return claim.stop;
-  return createAccount(actor, { id, ...claim, ...cred });
+  if (claim.stop) {
+    await settleMailHold(holdId, 'released');
+    return claim.stop;
+  }
+  try {
+    return await createAccount(actor, { id, ...claim, ...cred, holdId });
+  } catch (e) {
+    await settleMailHold(holdId, 'released');
+    throw e;
+  }
+}
+
+const RESOLVED_EMAIL = 'This email is already registered in PlacementHub.';
+const RESOLVED_COLLEGE = 'A college with this name already exists in PlacementHub.';
+
+/** Marks pending or failed rows whose college now exists. Sends no email and creates no account. */
+export async function finalizeResolved(batchId, actor) {
+  const rows = await batchRows(batchId);
+  if (!rows.length) throw new BulkError('Upload not found.', 404, 'not_found');
+  const open = rows.filter((r) => ['pending', 'failed'].includes(r.reg) && !(r.claim_id && !r.stale));
+  if (!open.length) return { resolved: 0 };
+  const existing = await findExisting(open.map((r) => ({ interested: true, emailKey: r.email_key, collegeKey: r.college_key })));
+  let resolved = 0;
+  for (const r of open) {
+    if (!existing.emails.has(r.email_key) && !existing.colleges.has(r.college_key)) continue;
+    const done = await transaction(async (client) => {
+      await lockRegistrationIdentity(client, { email: r.email_key, collegeName: r.college_name });
+      const locked = await lockRow(client, r.id);
+      if (!locked || locked.batch_id !== batchId) return false;
+      if (!['pending', 'failed'].includes(locked.reg) || (locked.claim_id && !locked.stale)) return false;
+      const again = await findExisting([{ interested: true, emailKey: locked.email_key, collegeKey: locked.college_key }], client);
+      if (!again.emails.has(locked.email_key) && !again.colleges.has(locked.college_key)) return false;
+      const message = again.emails.has(locked.email_key) ? RESOLVED_EMAIL : RESOLVED_COLLEGE;
+      await client.query(
+        `UPDATE college_registration_records SET registration_status = 'already_registered', error_code = 'reconciled', error_message = $2
+         WHERE id = $1 AND registration_status IN ('pending', 'failed')`, [locked.id, message]);
+      await attempt(client, actor, locked.id, { attemptId: randomUUID(), type: 'reconcile', phase: 'finished', outcome: 'already_registered', errorCode: 'reconciled' });
+      return true;
+    });
+    if (done) resolved += 1;
+  }
+  return { resolved };
 }
 
 export async function processGroup(actor, batchId, ids, credentials, { resume = false, confirmed = false } = {}) {
+  await finalizeResolved(batchId, actor);
   const started = Date.now();
   const results = [];
   let stopReason = null;
@@ -285,6 +415,7 @@ export async function processGroup(actor, batchId, ids, credentials, { resume = 
     if (results.length && Date.now() - started > TIME_BUDGET_MS) { stopReason = 'time'; break; }
     if (!(await canSend())) { stopReason = 'capacity'; break; }
     const res = await registerOne(actor, id, credentials, { allowed: resume ? ['pending', 'failed'] : ['pending'], confirmed, batchId });
+    if (res.outcome === 'capacity') { stopReason = 'capacity'; break; }
     delete res.status;
     results.push(res);
   }
@@ -306,6 +437,8 @@ export async function retry(actor, id, credentials, { confirmed = false } = {}) 
 export async function resend(actor, id) {
   if (!(await canSend())) throw new BulkError(CAPACITY_MESSAGE, 429, 'capacity');
   const token = newEmailVerificationToken();
+  const holdId = await reserveMailSlot(id);
+  if (!holdId && getSmtpDailySendLimit() != null) throw new BulkError(CAPACITY_MESSAGE, 429, 'capacity');
   let claim;
   try {
     claim = await transaction(async (client) => {
@@ -327,11 +460,12 @@ export async function resend(actor, id) {
       return { u, claimId: await takeClaim(client, actor, id, 'resend') };
     });
   } catch (e) {
+    await settleMailHold(holdId, 'released');
     if (isClaimRace(e)) throw new BulkError(BUSY, 409, 'in_progress');
     throw e;
   }
   const { u, claimId } = claim;
-  const mail = await deliver(actor, { id, claimId, type: 'resend', collegeId: u.tenant_id, to: u.email, firstName: u.first_name, token });
+  const mail = await deliver(actor, { id, claimId, type: 'resend', collegeId: u.tenant_id, to: u.email, firstName: u.first_name, token, holdId });
   return { id, outcome: 'resent', emailStatus: mail.status, message: mail.message || 'Verification email sent.' };
 }
 
@@ -349,6 +483,8 @@ export async function reregister(actor, id, credentials) {
   check(row);
   const cred = checkCredentials(row, credentials);
   if (cred.error) throw new BulkError(cred.error, 400, 'refused');
+  const holdId = await reserveMailSlot(id);
+  if (!holdId && getSmtpDailySendLimit() != null) throw new BulkError(CAPACITY_MESSAGE, 429, 'capacity');
   let claim;
   try {
     claim = await transaction(async (client) => {
@@ -368,10 +504,16 @@ export async function reregister(actor, id, credentials) {
       return { id: newId, claimId: await takeClaim(client, actor, newId, 'reregister') };
     });
   } catch (e) {
+    await settleMailHold(holdId, 'released');
     if (isClaimRace(e)) throw new BulkError(BUSY, 409, 'in_progress');
     throw e;
   }
-  return orThrow(await createAccount(actor, { ...claim, type: 'reregister', ...cred }));
+  try {
+    return orThrow(await createAccount(actor, { ...claim, type: 'reregister', ...cred, holdId }));
+  } catch (e) {
+    await settleMailHold(holdId, 'released');
+    throw e;
+  }
 }
 
 /* ---------- reconcile ---------- */

@@ -3,7 +3,7 @@ jest.mock('@/lib/bulkCollegeRegistration/http', () => ({ handlers: new Proxy({},
 
 const ROUTES = {
   template: { GET: 'template' }, preview: { POST: 'preview' }, batches: { GET: 'batches', POST: 'createBatch' },
-  'batches/[id]/reconcile': { POST: 'reconcile' }, 'batches/[id]/process': { POST: 'process' },
+  'batches/[id]/reconcile': { POST: 'reconcile' }, 'batches/[id]/resolve': { POST: 'resolve' }, 'batches/[id]/process': { POST: 'process' },
   records: { GET: 'records' }, 'records/[id]': { GET: 'record' }, 'records/[id]/retry': { POST: 'retry' },
   'records/[id]/resend': { POST: 'resend' }, 'records/[id]/reregister': { POST: 'reregister' }, export: { GET: 'export' },
 };

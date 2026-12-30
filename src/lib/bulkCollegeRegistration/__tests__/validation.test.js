@@ -73,6 +73,27 @@ describe('parsing', () => {
   test('fingerprint ignores passwords', () => {
     expect(csv([row(1)]).fingerprint).toBe(csv([row(1, { pw: 'Other!Pass123' })]).fingerprint);
   });
+  test('CSV blank lines keep the original source row number', () => {
+    const p = parseUpload('a.csv', Buffer.from(`${H.join(',')}\n\n${row(1).join(',')}\n`));
+    expect(p.rows[0].rowNumber).toBe(3);
+    expect(p.passwords.get(3)).toBe('Str0ng!Pass1');
+  });
+  test('CSV keeps quoted commas, escaped quotes and multiline values', () => {
+    const quoted = parseUpload('a.csv', Buffer.from(`${H.join(',')}\n"Demo, College",Asha Rao,c1@example.test,,Interested,Str0ng!Pass1\n`));
+    expect(validateRows(quoted)[0]).toMatchObject({ collegeName: 'Demo, College', category: 'eligible' });
+    const escaped = parseUpload('a.csv', Buffer.from(`${H.join(',')}\n"Demo ""North"" College",Asha Rao,c1@example.test,,Interested,Str0ng!Pass1\n`));
+    expect(escaped.rows[0].collegeName).toBe('Demo "North" College');
+    const multi = parseUpload('a.csv', Buffer.from(`${H.join(',')}\n"Demo\nCollege",Asha Rao,c1@example.test,,Interested,Str0ng!Pass1\nNext College,Asha Rao,c2@example.test,,Interested,Str0ng!Pass2\n`));
+    expect(multi.rows.map((r) => r.rowNumber)).toEqual([2, 4]);
+    expect(multi.rows[0].collegeName).toBe('Demo\nCollege');
+  });
+  test('rejects malformed CSV quotes without echoing cell values', () => {
+    expect(() => parseUpload('a.csv', Buffer.from(`${H.join(',')}\n"Demo College,Asha Rao,c1@example.test,,Interested,Secret!Pass1\n`))).toThrow(/unclosed quote/);
+    expect(() => parseUpload('a.csv', Buffer.from(`${H.join(',')}\nDemo"College,Asha Rao,c1@example.test,,Interested,Secret!Pass1\n`))).toThrow(/quotation mark/);
+    try { parseUpload('a.csv', Buffer.from(`${H.join(',')}\n"Demo College,Asha Rao,c1@example.test,,Interested,Secret!Pass1\n`)); } catch (e) {
+      expect(String(e.message)).not.toMatch(/Secret/);
+    }
+  });
 });
 
 describe('validation', () => {
@@ -81,22 +102,108 @@ describe('validation', () => {
       row(1, { s: ' Interested ' }), row(2, { s: 'interested' }), row(3, { s: '' }), row(4, { p: '' }), row(5, { pw: '' }),
       row(6, { e: 'bad' }), row(7, { ph: '123' }), row(8, { pw: 'weak' }), row(9, { c: 'x'.repeat(256) }),
     ])).toEqual(['eligible', 'excluded', 'excluded', 'missing', 'missing', 'invalid_email', 'invalid', 'invalid', 'invalid']);
+    expect(validateRows(csv([row(1, { s: 'INTERESTED' }), row(2, { s: 'Not Interested' })]))[0].message).toBe('Status is not Interested.');
   });
   test('duplicates and conflicts', () => {
     expect(cats([row(1), row(1)])).toEqual(['eligible', 'duplicate']);
+    expect(validateRows(csv([row(1), row(1)]))[1].message).toBe('Duplicate of row 2. Only the original record is eligible for registration.');
     expect(cats([row(1), row(2, { e: 'c1@example.test' }), row(3, { c: 'college  2' }), row(4)])).toEqual(['conflict', 'conflict', 'conflict', 'eligible']);
     expect(cats([row(1), row(1, { pw: 'Another!Pass1' })])).toEqual(['conflict', 'conflict']);
     expect(cats([row(1, { s: 'No' }), row(1)])).toEqual(['excluded', 'eligible']);
   });
-  test('repeated passwords block every row involved, even when one is registered', () => {
+  test('duplicate rows keep a self-contained reason from the original row', () => {
+    const copies = validateRows(csv([row(1), row(1), row(1)]), { colleges: new Set(['college 1']) });
+    expect(copies.map((r) => r.category)).toEqual(['already_registered', 'duplicate', 'duplicate']);
+    expect(copies[1].message).toBe('Duplicate of row 2. A college with this name already exists in PlacementHub.');
+    expect(copies[2].message).toBe('Duplicate of row 2. A college with this name already exists in PlacementHub.');
+    const email = validateRows(csv([row(1), row(1)]), { emails: new Set(['c1@example.test']) });
+    expect(email[0].category).toBe('already_registered');
+    expect(email[1].message).toBe('Duplicate of row 2. This email is already registered in PlacementHub.');
+    const role = validateRows(csv([row(1), row(1)]), { emails: new Set(['c1@example.test']), emailRoles: new Map([['c1@example.test', 'student']]) });
+    expect(role[1].message).toMatch(/^Duplicate of row 2\. This email is already registered to a /);
+    expect(role[1].message).not.toMatch(/college is already registered/i);
+    const confirm = validateRows(csv([row(1), row(1)]), { closedEmails: new Set(['c1@example.test']) });
+    expect(confirm[0]).toMatchObject({ category: 'eligible', requiresConfirmation: true });
+    expect(confirm[1].message).toBe('Duplicate of row 2. Only the original record can be registered, after its own confirmation.');
+    const shared = validateRows(csv([row(1), row(1), row(2, { pw: 'Str0ng!Pass1' })]));
+    expect(shared.map((r) => r.category)).toEqual(['eligible', 'duplicate', 'eligible']);
+    expect(shared[1].message).toBe('Duplicate of row 2. Only the original record is eligible for registration.');
+    const spaced = validateRows(csv(Array.from({ length: 30 }, (_, i) => (i === 0 || i === 29 ? row(1) : row(i + 2)))));
+    expect(spaced[29]).toMatchObject({ category: 'duplicate', message: 'Duplicate of row 2. Only the original record is eligible for registration.' });
+  });
+  test('an invalid duplicate password does not refuse the otherwise valid row', () => {
+    const parsed = csv([row(1), row(1, { pw: 'weak' }), row(1)]);
+    expect(validateRows(parsed).map((r) => r.category)).toEqual(['eligible', 'invalid', 'duplicate']);
+    expect(credentialsFromFile(parsed).lookup('c1@example.test', 'college 1').password).toBe('Str0ng!Pass1');
+    const missing = csv([row(1), row(1, { pw: '' }), row(1)]);
+    expect(validateRows(missing).map((r) => r.category)).toEqual(['eligible', 'missing', 'duplicate']);
+    expect(credentialsFromFile(missing).lookup('c1@example.test', 'college 1').password).toBe('Str0ng!Pass1');
+  });
+  test('passwords longer than 72 bytes are invalid', () => {
+    const long = `Aa1!${'x'.repeat(80)}`;
+    const uni = `Aa1!${'é'.repeat(40)}`;
+    expect(validateRows(csv([row(1, { pw: long })]))[0]).toMatchObject({ category: 'invalid', passwordStatus: 'invalid' });
+    expect(validateRows(csv([row(2, { pw: uni })]))[0].category).toBe('invalid');
+    expect(validateRows(csv([row(3, { pw: `Aa1!${'x'.repeat(68)}` })]))[0].category).toBe('eligible');
+    expect(JSON.stringify(validateRows(csv([row(1, { pw: long })])))).not.toContain(long);
+  });
+  test('different colleges in one file may share a password', () => {
     const rows = [row(1), row(2, { pw: 'Str0ng!Pass1' }), row(3)];
-    expect(cats(rows)).toEqual(['repeated_password', 'repeated_password', 'eligible']);
-    expect(cats(rows, { emails: new Set(['c1@example.test']) })).toEqual(['already_registered', 'repeated_password', 'eligible']);
-    expect(credentialsFromFile(csv(rows)).lookup('c2@example.test', 'college 2').error).toMatch(/same password/);
+    expect(cats(rows)).toEqual(['eligible', 'eligible', 'eligible']);
+    expect(validateRows(csv(rows)).map((r) => r.passwordStatus)).toEqual(['valid', 'valid', 'valid']);
+    expect(cats(rows, { emails: new Set(['c1@example.test']) })).toEqual(['already_registered', 'eligible', 'eligible']);
+    expect(validateRows(parseUpload('a.xlsx', book(rows))).map((r) => r.category)).toEqual(['eligible', 'eligible', 'eligible']);
+    const credentials = credentialsFromFile(csv(rows));
+    expect(credentials.lookup('c1@example.test', 'college 1')).toEqual({ password: 'Str0ng!Pass1' });
+    expect(credentials.lookup('c2@example.test', 'college 2')).toEqual({ password: 'Str0ng!Pass1' });
+    expect(cats([row(1, { pw: 'weak' }), row(2, { pw: 'weak' })])).toEqual(['invalid', 'invalid']);
+    expect(cats([row(1), row(2, { e: 'c1@example.test', pw: 'Str0ng!Pass1' })])).toEqual(['conflict', 'conflict']);
+  });
+  describe('shared initial password', () => {
+    const pw = 'Shared!Pass1';
+    const s = (i, o = {}) => row(i, { pw, ...o });
+    const ten = Array.from({ length: 10 }, (_, i) => s(i + 1));
+
+    test('ten different colleges are all eligible in CSV and Excel', () => {
+      for (const parsed of [csv(ten), parseUpload('a.xlsx', book(ten)), parseUpload('a.xls', book(ten, 'biff8'))]) {
+        const out = validateRows(parsed);
+        expect(out.every((r) => r.category === 'eligible' && r.passwordStatus === 'valid' && !r.message)).toBe(true);
+        expect(countRows(out).categories.eligible).toBe(10);
+        expect(JSON.stringify({ out, counts: countRows(out) })).not.toMatch(/repeat|Shared!Pass1/i);
+        const credentials = credentialsFromFile(parsed);
+        for (const r of out) expect(credentials.lookup(r.emailKey, r.collegeKey)).toEqual({ password: pw });
+      }
+    });
+    test('matching an existing, excluded or invalid row does not block a new college', () => {
+      const existing = { emails: new Set(['c1@example.test']), colleges: new Set(['college 2']) };
+      expect(cats([s(1), s(2), s(3, { s: 'Not Interested' }), s(4, { e: 'bad' }), s(5, { p: '' }), s(6)], existing))
+        .toEqual(['already_registered', 'already_registered', 'excluded', 'invalid_email', 'missing', 'eligible']);
+    });
+    test.each(['Sh0rt!a', 'NOLOWER!CASE1', 'noupper!case1', 'NoNumber!Here', 'NoSpecial1234', `Aa1!${'x'.repeat(69)}`, `Aa1!${'é'.repeat(40)}`])(
+      'invalid shared password %# is still refused', (bad) => {
+        const parsed = csv([s(1, { pw: bad }), s(2, { pw: bad })]);
+        for (const r of validateRows(parsed)) expect(r).toMatchObject({ category: 'invalid', passwordStatus: 'invalid' });
+        expect(credentialsFromFile(parsed).lookup('c1@example.test', 'college 1').error).toBeTruthy();
+      });
+    test('duplicate and conflict rules still apply', () => {
+      expect(cats([s(1), s(1), s(2)])).toEqual(['eligible', 'duplicate', 'eligible']);
+      expect(cats([s(1), s(2, { c: 'College 1' }), s(3)])).toEqual(['conflict', 'conflict', 'eligible']);
+      expect(cats([s(1), s(2, { e: 'C1@example.test' }), s(3)])).toEqual(['conflict', 'conflict', 'eligible']);
+      expect(cats([s(1), s(1, { p: 'Ravi Menon' }), s(2)])).toEqual(['conflict', 'conflict', 'eligible']);
+      expect(cats([s(1), s(1, { ph: '9876543210' }), s(2)])).toEqual(['conflict', 'conflict', 'eligible']);
+      const other = csv([s(1), s(1, { pw: 'Another!Pass1' }), s(2)]);
+      expect(validateRows(other).map((r) => r.category)).toEqual(['conflict', 'conflict', 'eligible']);
+      expect(credentialsFromFile(other).lookup('c1@example.test', 'college 1').error).toMatch(/conflicting/);
+      expect(credentialsFromFile(other).lookup('c2@example.test', 'college 2')).toEqual({ password: pw });
+    });
+    test('a deleted account still needs its own confirmation', () => {
+      const out = validateRows(csv([s(1), s(2)]), { closedEmails: new Set(['c1@example.test']) });
+      expect(out.map((r) => r.requiresConfirmation)).toEqual([true, false]);
+    });
   });
   test('existing and deleted accounts', () => {
     const out = validateRows(csv([row(1), row(2)]), { colleges: new Set(['college 1']), closedEmails: new Set(['c2@example.test']) });
-    expect(out[0].category).toBe('already_registered');
+    expect(out[0]).toMatchObject({ category: 'already_registered', message: 'A college with this name already exists in PlacementHub.' });
     expect(out[1].requiresConfirmation).toBe(true);
     expect(countRows(out)).toMatchObject({ total: 2, interested: 2, excluded: 0 });
   });

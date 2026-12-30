@@ -60,7 +60,13 @@ Conditions:
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz` (2026-12-29). Shared database has migrations 128, 129 and 130. GitHub `main` has the 2026-12-29 tree including Bulk College Registration, on top of `b46a7fd`.
+Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5` (2026-12-30). Shared database has migrations 128, 129, 130, 131 and 132. GitHub `main` has Bulk College Registration (`fd47432`) and the History fix (`fafb41e`); the 2026-12-30 follow-up, migrations 131 and 132 and the shared password change were pushed on top of `fafb41e` the same day. Read-only AWS catch-up assessment 2026-12-30: `../work/2026-12-30-aws-migration-assessment/`. No AWS change was made during that assessment.
+
+## Bulk-only AWS plan and folder cleanup (2026-12-30)
+
+- **Plan only:** `../work/2026-12-30-aws-bulk-registration-only/Implementation Plan.md`. Base is the `20261223-ui` pack plus Bulk College Registration. Migrations 130–132 before the swap, no backfill. Also includes the PH-SEC-03 Help Chat fix. Re-checked against AWS the same day: no missing schema or backfill. Awaiting owner approval.
+- **Cleanup (owner asked):** removed older rollback `~/placementhub-old-20261208-1050` and the empty `~/placementhub-new`. Kept live `~/placementhub` and `~/placementhub-old-20261223-1200`. InternSafar folders untouched. Disk 65% → 56% (13 GB free). Both apps kept the same PIDs.
+- **Backup warning:** `~/ph-db/ph-tables.txt` lists 86 tables and AWS has 88. Regenerate the list before the next dump (PH-OPS-08).
 
 ## UI-only AWS release (2026-12-23) — executed on AWS only
 
@@ -275,6 +281,26 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 - **AWS rollback:** `~/placementhub-old-20261208-1050` (newest backup). Removed the two older backups `~/placementhub-old-20261203-1230` and `~/placementhub-old-20261204-1202` and the empty `~/placementhub-new` left by the 4 Dec push. Disk 64% → 56% (13 GB free). InternSafar not restarted (PID `206368`). New PH process logged only the SQLite startup warning.
 - **Unlock any time:** `pm2 restart placementhub` clears all throttle counts (sessions stay signed in).
 - **Note for deploys:** `deploy.bat` makes the Vercel CLI rewrite `.env.local` each run. Check it still has its keys (`DATABASE_URL`, `NEXTAUTH_*`) after a deploy.
+
+## Bulk shared passwords deploy (2026-12-30) — `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5`
+
+- **Deploy:** `deploy.bat`, account `lawcarelegal20-6778`, production READY, aliased to `https://campus-placement-omega.vercel.app`. Bulk College Registration accepts one password for several colleges in a file. No migration or env change. AWS not involved. No `.vercel` folder left. `.env.local` still has 25 names.
+- **GitHub:** the same code, including the earlier 2026-12-30 follow-up, migrations 131 and 132 and the `resolve` route, was committed on top of `fafb41e` and pushed to `main`.
+- **Smoke:** `/` redirected to `/login`. `/login` 200. Signed out, `/dashboard/admin/bulk-college-registration` redirected to `/login`; bulk GET `/batches`, `/records`, `/template` and `/export` returned 401. No signed-in check and no mail.
+- **Rollback:** redeploy `dpl_E5ghjcwAQdy2yRNHqLkPz3YqqyD2`. Colleges already registered keep their passwords.
+
+## Bulk College Registration follow-up deploy (2026-12-30) — `dpl_E5ghjcwAQdy2yRNHqLkPz3YqqyD2`
+
+- **Migration:** `node scripts/db_exec_sql_file.js` applied `131_bulk_college_registration_links.sql` then `132_bulk_college_mail_holds.sql` on the shared database before the deploy. Both re-ran cleanly. `linked_record_id` and status `linked` are present; `college_registration_mail_holds` is present with CHECK `held`/`consumed`/`released`. Existing 2 batches and 146 records were unchanged; 0 linked rows and 0 holds. No blank-fill.
+- **Deploy:** `deploy.bat`, account `lawcarelegal20-6778`, production READY, aliased to `https://campus-placement-omega.vercel.app`. Working tree, including the 2026-12-30 Bulk College Registration follow-up. No env change. GitHub was not pushed. AWS not involved. No `.vercel` folder left. `.env.local` still has 25 names, including `DATABASE_URL`, `NEXTAUTH_SECRET` and `NEXTAUTH_URL`.
+- **Smoke:** `/` redirected to `/login`. `/login` 200. Signed out, `/dashboard/admin/bulk-college-registration` redirected to `/login`; bulk GET `/batches`, `/records`, `/template` and `/export` returned 401. No signed-in check and no mail.
+- **Rollback:** redeploy `dpl_FFA5Am3V68uuBzqBNzEPNLrpMcAL` and leave the new column, CHECK value and holds table. Old code ignores them.
+
+## Bulk History reason deploy (2026-12-29) — `dpl_FFA5Am3V68uuBzqBNzEPNLrpMcAL`
+
+- **Deploy:** `deploy.bat`, account `lawcarelegal20-6778`, production READY. Code `fafb41e`: the History dialog in `src/components/admin/bulkCollegeRegistration/Dialogs.jsx` explains why an Already Registered or Excluded row stopped. No migration or env change. AWS not involved.
+- **Checks:** 59 targeted Jest tests passed. `/login` 200; signed out, the page redirected to `/login`. No signed-in check.
+- **Rollback:** redeploy `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz`.
 
 ## Bulk College Registration deploy (2026-12-29) — `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz`
 

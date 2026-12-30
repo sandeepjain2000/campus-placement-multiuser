@@ -1,6 +1,7 @@
+import bcrypt from 'bcryptjs';
 import { cleanPhone } from '@/lib/collegeOnboarding';
 import { normalizeOrganizationName, organizationNameKey } from '@/lib/organizationNames';
-import { normalizeUserEmail } from '@/lib/userEmail';
+import { normalizeUserEmail, roleAccountLabel } from '@/lib/userEmail';
 import { getEmailValidationError, getPasswordValidationError, validateRegistration } from '@/lib/validators';
 import { stripValidationErrorCode } from '@/lib/validationErrorCode';
 import { parseContactName } from './names';
@@ -12,7 +13,10 @@ export const identityKey = (emailKey, collegeKey) => `${emailKey}\n${collegeKey}
 const contentKey = (r, pw) => JSON.stringify([r.collegeKey, r.emailKey, r.contactName.replace(/\s+/g, ' '), cleanPhone(r.phone) || r.phone, pw]);
 
 export function passwordProblem(password) {
-  return plain(getPasswordValidationError(password));
+  const err = plain(getPasswordValidationError(password));
+  if (err) return err;
+  if (bcrypt.truncates(String(password ?? ''))) return 'Password is longer than 72 bytes.';
+  return '';
 }
 
 /** Field checks for one row. Name errors from validateRegistration are replaced by the bulk name rules. */
@@ -38,6 +42,8 @@ export function checkFields({ collegeName, contactName, email, phone }, password
   const { errors } = validateRegistration({ email: emailKey, password, phone: clean, role: 'college_admin', firstName: name.firstName, lastName: name.lastName });
   const other = Object.entries(errors).find(([k]) => k !== 'firstName' && k !== 'lastName');
   if (other) return { category: 'invalid', message: plain(other[1]) };
+  const pwErr = passwordProblem(password);
+  if (pwErr) return { category: 'invalid', message: pwErr };
   return { ok: true, collegeName: college, email: emailKey, phone: clean, firstName: name.firstName, lastName: name.lastName };
 }
 
@@ -52,7 +58,7 @@ export function validateRows(parsed, existing = {}) {
       interested: src.status === 'Interested', category: null, message: '', warning: '', passwordStatus: null, requiresConfirmation: false,
     };
     if (src.malformed) return Object.assign(r, { category: 'invalid', message: 'This row has more cells than the header. Put values that contain commas in quotes.' });
-    if (!r.interested) return Object.assign(r, { category: 'excluded', message: 'Status is not exactly “Interested”.' });
+    if (!r.interested) return Object.assign(r, { category: 'excluded', message: 'Status is not Interested.' });
     const pw = passwords.get(r.rowNumber) || '';
     r.passwordStatus = !pw ? 'missing' : passwordProblem(pw) ? 'invalid' : 'valid';
     if (pw && pw !== pw.trim()) r.warning = 'Password starts or ends with a space.';
@@ -81,31 +87,18 @@ export function validateRows(parsed, existing = {}) {
     if (new Set(g.map(key)).size > 1) {
       for (const r of g) Object.assign(r, { category: 'conflict', message: `Conflicts with row ${list(g.filter((o) => o !== r))} (same email or college). Correct the file.` });
     } else {
-      for (const r of g.slice(1)) Object.assign(r, { category: 'duplicate', message: `Same as row ${g[0].rowNumber}.` });
+      for (const r of g.slice(1)) Object.assign(r, { category: 'duplicate', duplicateOf: g[0] });
     }
   }
 
-  const byPassword = new Map();
-  for (const r of rows) {
-    if (r.passwordStatus !== 'valid') continue;
-    const pw = passwords.get(r.rowNumber);
-    byPassword.set(pw, [...(byPassword.get(pw) || []), r]);
-  }
-  for (const g of byPassword.values()) {
-    if (g.length < 2) continue;
-    for (const r of g) {
-      const others = g.filter((o) => key(o) !== key(r));
-      if (!others.length) continue;
-      r.passwordStatus = 'repeated';
-      r.repeatMessage = `Same password as row ${list(others)}. Each college needs its own password.`;
-    }
-  }
-
+  // Different colleges may share a password: the team hands passwords over separately.
   for (const r of rows) {
     if (!r.category) {
-      if (has(existing.emails, r.emailKey)) Object.assign(r, { category: 'already_registered', message: 'This email is already registered in PlacementHub.' });
+      if (has(existing.emails, r.emailKey)) {
+        const role = existing.emailRoles?.get(r.emailKey);
+        Object.assign(r, { category: 'already_registered', message: role ? `This email is already registered to a ${roleAccountLabel(role)}.` : 'This email is already registered in PlacementHub.' });
+      }
       else if (has(existing.colleges, r.collegeKey)) Object.assign(r, { category: 'already_registered', message: 'A college with this name already exists in PlacementHub.' });
-      else if (r.repeatMessage) Object.assign(r, { category: 'repeated_password', message: r.repeatMessage });
       else {
         r.category = 'eligible';
         if (has(existing.closedEmails, r.emailKey) || has(existing.closedColleges, r.collegeKey)) {
@@ -114,9 +107,21 @@ export function validateRows(parsed, existing = {}) {
         }
       }
     }
-    delete r.repeatMessage;
+  }
+  for (const r of rows) {
+    if (r.category !== 'duplicate') continue;
+    r.message = duplicateReason(r.duplicateOf);
+    delete r.duplicateOf;
   }
   return rows;
+}
+
+function duplicateReason(orig) {
+  const lead = `Duplicate of row ${orig.rowNumber}.`;
+  if (orig.category === 'already_registered') return `${lead} ${orig.message}`;
+  if (orig.requiresConfirmation) return `${lead} Only the original record can be registered, after its own confirmation.`;
+  if (orig.category === 'eligible') return `${lead} Only the original record is eligible for registration.`;
+  return `${lead} ${orig.message || 'The original row is not eligible for registration.'}`;
 }
 
 function list(rows) {

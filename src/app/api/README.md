@@ -1,6 +1,6 @@
 # `src/app/api/` — JSON API
 
-287 `route.js` handlers (counted 2026-12-29). The middleware does **not** protect `/api/*` by role: every handler must check the session and role itself. The middleware only adds security headers and, for placement list/detail APIs, `Cache-Control: no-store` (`isPlacementApiPath` in `src/lib/placementReadRoute.js`).
+288 `route.js` handlers (counted 2026-12-30). The middleware does **not** protect `/api/*` by role: every handler must check the session and role itself. The middleware only adds security headers and, for placement list/detail APIs, `Cache-Control: no-store` (`isPlacementApiPath` in `src/lib/placementReadRoute.js`).
 
 ## Handler conventions
 

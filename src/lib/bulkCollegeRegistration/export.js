@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { rowsToCsv } from '@/lib/csvExport';
-import { CATEGORY_LABELS, EMAIL_LABELS, REGISTRATION_LABELS, TEMPLATE_HEADERS, VERIFICATION_LABELS } from './statuses';
+import { CATEGORY_LABELS, EMAIL_LABELS, REGISTRATION_LABELS, RETIRED_CATEGORY_LABELS, TEMPLATE_HEADERS, VERIFICATION_LABELS } from './statuses';
 
 export function safeCsvCell(value) {
   const s = value == null ? '' : String(value);
@@ -29,7 +29,7 @@ export function resultsFile(format, records) {
   const headers = ['File', 'Worksheet', 'Row', 'College Name', 'Contact Person', 'Email', 'Phone', 'Outreach Status', 'Validation',
     'Registration Status', 'Email Status', 'Last Triggered', 'Trigger Count', 'Verification Status', 'Error Details'];
   return file('bulk-college-registration-results', format, headers, records.map((r) => [
-    r.fileName, r.sheetName || '', r.rowNumber, r.collegeName, r.contactName, r.email, r.phone, r.sourceStatus, CATEGORY_LABELS[r.category] || r.category,
+    r.fileName, r.sheetName || '', r.rowNumber, r.collegeName, r.contactName, r.email, r.phone, r.sourceStatus, CATEGORY_LABELS[r.category] || RETIRED_CATEGORY_LABELS[r.category] || r.category,
     REGISTRATION_LABELS[r.registrationStatus], EMAIL_LABELS[r.emailStatus], r.lastTriggeredAt || '', r.triggerCount,
     r.verification ? [VERIFICATION_LABELS[r.verification], r.verificationNote].filter(Boolean).join(' - ') : '', r.error,
   ]));

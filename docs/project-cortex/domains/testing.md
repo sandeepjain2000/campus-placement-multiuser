@@ -32,6 +32,10 @@ Do not treat one script’s pass count as the whole suite. Say which runner ran.
 
 Workbooks and their state: `docs/test-cases/README.md` (main suite 313 cases; delta sheets 06–10 hold manual Job Tracker, AI search, pass-out year, CV review and Not interested cases). Never regenerate the main or delta workbook. Folder details: `qa/README.md`.
 
+## Isolated test Super Admin stays off Vercel and AWS (owner, 2026-12-30)
+
+The Bulk College Registration isolated checks used a throwaway Super Admin, `admin@example.test`, only on the local isolated database. Do **not** create, copy, seed or deploy that account, or any other `@example.test` user, onto the shared Vercel/local database or onto AWS. Checked 2026-12-30: the shared database has one Super Admin, `admin@placementhub.com`, and no `@example.test` users.
+
 ## Core accounts are not for testing (2026-10-21)
 
 Do not test the 20 core accounts. Testing uses a genuine account only.
@@ -165,6 +169,6 @@ Coverage, priorities and period differences are visible only in the fixture scre
 
 Jest: `src/lib/__tests__/collegeOnboarding.unit.test.js` and `pending-registrations/__tests__/page.test.jsx`. Isolated database: `src/lib/__tests__/collegeOnboarding.pg.test.js` with `PH_ISOLATED_TEST_DATABASE_URL` (localhost `ph_isolated_test`), `--runInBand --forceExit`, once as-is and once with `VERCEL=1`. It calls the service directly and mocks every sender. The BIZATHON monitoring suites were removed with that feature.
 
-## Bulk College Registration (2026-12-29)
+## Bulk College Registration (2026-12-30)
 
-Jest: `src/lib/bulkCollegeRegistration/__tests__/` and `src/app/dashboard/admin/bulk-college-registration/__tests__/`. Isolated database: `service.pg.test.js` with the same `PH_ISOLATED_TEST_DATABASE_URL` setup as above. Do not register colleges through this feature on the shared database for testing. The end-to-end walkthrough used a production build, a throwaway database, a synthetic Super Admin and a local SMTP sink at 1440 and 390 px.
+Jest: `src/lib/bulkCollegeRegistration/__tests__/` and `src/app/dashboard/admin/bulk-college-registration/__tests__/`. Isolated database: `service.pg.test.js` with the same `PH_ISOLATED_TEST_DATABASE_URL` setup as above. Do not register colleges through this feature on the shared database for testing. 2026-12-30 isolated checks: validation, routes, page tests, and `service.pg.test.js` covering resume refusal, linked later uploads, resolve without mail, verification filter, college history, derived outstanding counts, password-only re-upload, and student-email wording. Later the same day, CSV source-row, malformed-quote, 72-byte password and credential-lookup checks were added. Duplicate-row messages are covered in `validation.test.js`. Later the same day, isolated regression checks covered history beyond 400 events, concurrent email allowance, Already Registered verification, invalid replacement files and blank verification expiry. Browser checks used a throwaway database and a synthetic Super Admin. Mail in those checks was mocked or not sent. After migrations 131 and 132 on the shared database, Vercel `dpl_E5ghjcwAQdy2yRNHqLkPz3YqqyD2` signed-out smoke: the bulk page redirected to `/login` and bulk GET APIs returned 401. No signed-in Vercel check and no mail. Shared passwords (2026-12-30): 112 bulk Jest tests passed, covering ten colleges with one password in one run, resume, retry, the email allowance, unchanged existing accounts, retained strength and conflict rules, and earlier Repeated password rows staying excluded. An isolated browser run registered ten such colleges with Register all eligible, then used Register, Register selected, Retry and Resume with the same password. The same 112 tests and 5 audit coverage tests passed on a local copy of the AWS code with only the bulk files added. After Vercel `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5` the same signed-out smoke passed; no signed-in check and no mail.

@@ -17,7 +17,7 @@ Role `super_admin`. Operates the whole platform: onboarding, directory, support,
 | | Archived students | `archived-students/` | `/api/admin/archived-students` |
 | Communication & Support | Email templates (system templates + versions) | `email-templates/` | `/api/admin/email-templates` |
 | Operations & Risk | Onboard colleges & employers | `pending-registrations/` | `/api/admin/pending-registrations` (approve / reject; sets `registration_approved_at`, migration 119) |
-| Operations & Risk | Bulk College Registration | `bulk-college-registration/` | `/api/admin/bulk-college-registration/**` (CSV/Excel upload, registration, tracking; migration 130) |
+| Operations & Risk | Bulk College Registration | `bulk-college-registration/` | `/api/admin/bulk-college-registration/**` (CSV/Excel upload, registration, tracking; migrations 130, 131 and 132) |
 | | Feedback inbox | `feedback/` | `/api/feedback` |
 | | Error logs | `error-logs/` | `/api/admin/error-logs` (`platform_error_logs`) |
 | | Email logs | `email-logs/` | `/api/admin/email-logs` (`mail_delivery_logs`) |

@@ -1,7 +1,6 @@
 /** Reads an uploaded CSV or Excel file in memory. Passwords are returned apart from the rows. */
 import { createHash } from 'crypto';
 import * as XLSX from 'xlsx';
-import { parseCsv } from '@/lib/csvExport';
 import { normalizeHeader } from '@/lib/csvImportUtils';
 import { BulkError } from './errors';
 import { MAX_FILE_BYTES, MAX_ROWS } from './statuses';
@@ -89,15 +88,74 @@ function readWorkbook(buf, ext) {
 
 const tooMany = () => new BulkError(`This file has more than ${MAX_ROWS.toLocaleString('en-US')} rows. Split it into smaller files.`, 400, 'too_many_rows');
 
+/**
+ * Bulk-only CSV reader. Shared `parseCsv` stays unchanged for other imports.
+ * Row numbers are the physical line where the record starts. Blank lines are skipped
+ * and keep later line numbers. A quoted field that spans lines still belongs to that starting line.
+ */
+function parseBulkCsv(text) {
+  const records = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  let quoted = false;
+  let line = 1;
+  let startLine = 1;
+  const s = text.replace(/^\uFEFF/, '');
+  const bad = (message) => { throw new BulkError(message, 400, 'malformed_csv'); };
+  const endField = () => { row.push(field); field = ''; quoted = false; };
+  const endRecord = () => {
+    endField();
+    if (row.some((cell) => String(cell).trim() !== '')) records.push({ rowNumber: startLine, cells: row });
+    row = [];
+  };
+
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (s[i + 1] === '"') { field += '"'; i += 1; }
+        else inQuotes = false;
+      } else {
+        if (c === '\n') line += 1;
+        field += c;
+      }
+    } else if (c === '"') {
+      if (field !== '' || quoted) bad('This CSV has a quotation mark in an unquoted field.');
+      inQuotes = true;
+      quoted = true;
+    } else if (c === ',') {
+      endField();
+    } else if (c === '\n') {
+      line += 1;
+      endRecord();
+      startLine = line;
+    } else if (c === '\r') {
+      /* CRLF: the following LF ends the record */
+    } else if (quoted) {
+      if (c !== ' ' && c !== '\t') bad('This CSV has text after a closing quote.');
+    } else {
+      field += c;
+    }
+  }
+  if (inQuotes) bad('This CSV has an unclosed quote.');
+  if (field !== '' || row.length || quoted) endRecord();
+  if (!records.length) return { headers: null, rows: [] };
+  return {
+    headers: { rowNumber: records[0].rowNumber, cells: records[0].cells.map((h) => String(h).trim()) },
+    rows: records.slice(1),
+  };
+}
+
 function readCsv(buf) {
   if (buf.includes(0)) throw new BulkError('This is not a valid CSV file. Save it as CSV UTF-8.', 400, 'wrong_type');
   let text;
   try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch {
     throw new BulkError('This CSV is not UTF-8. Save it as “CSV UTF-8” and retry.', 400, 'wrong_type');
   }
-  const { headers, rows } = parseCsv(text);
-  if (!headers.length) throw new BulkError('This file is empty.', 400, 'empty_file');
-  return { grid: [headers, ...rows].map((cells, i) => ({ rowNumber: i + 1, cells })), sheetName: null, ignoredSheets: [] };
+  const { headers, rows } = parseBulkCsv(text);
+  if (!headers) throw new BulkError('This file is empty.', 400, 'empty_file');
+  return { grid: [headers, ...rows], sheetName: null, ignoredSheets: [] };
 }
 
 export function parseUpload(fileName, buffer) {

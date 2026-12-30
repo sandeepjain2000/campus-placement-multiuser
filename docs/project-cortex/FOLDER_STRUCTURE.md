@@ -73,7 +73,7 @@ src/
 │   │   ├── college/             # domains/college.md
 │   │   ├── admin/               # domains/superadmin.md
 │   │   └── alerts/, feedback/, help/, my-exports/
-│   └── api/                     # 276 route.js handlers
+│   └── api/                     # 288 route.js handlers
 ├── components/
 ├── lib/
 ├── config/

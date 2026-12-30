@@ -39,19 +39,23 @@ Platform administration: onboarding, directory, support, settings, AI switches, 
 
 Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`), `/api/admin/resume-review/usage`, `/api/admin/settings/certification-catalogue`.
 
+The isolated Bulk College Registration Super Admin `admin@example.test` is local-only. Do not create it on the shared Vercel database or on AWS.
+
 Certification catalogue (Vercel 2026-12-24): SuperAdmin can add, edit, deactivate, activate, delete, reset to the built-in list, and restore missing starter entries. Saves send `baseVersion` and return 409 on a stale version. Impersonation is refused. General settings GET omits `certificationCatalogue`. Signed-in SuperAdmin catalogue smoke was not run: no authorised SuperAdmin test account was configured.
 
-## Bulk College Registration (2026-12-29, Vercel `dpl_4D4mNj5kJxAw2t6J2MqgtnPzBoSz`)
+## Bulk College Registration (2026-12-30; Vercel `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5` and GitHub `main`)
 
 Page `/dashboard/admin/bulk-college-registration`. It replaces the removed BIZATHON automation. Code and rules: `src/lib/bulkCollegeRegistration/README.md`.
 
-- Upload `.csv`, `.xls` or `.xlsx` (2 MB, 1,000 rows, 200 eligible). Excel uses the first visible sheet. Only Status exactly `Interested` qualifies. Every row is saved when registration starts.
+- Upload `.csv`, `.xls` or `.xlsx` (2 MB, 1,000 rows, 200 eligible). Excel uses the first visible sheet. CSV row numbers are the physical line where the record starts; blank lines are skipped. Malformed CSV quotes are refused. Only Status exactly `Interested` after trim qualifies. Status is case-sensitive. Preview does not save rows or send mail. Passwords longer than 72 bytes are refused in this module. Different colleges may share a password (since 2026-12-30). This holds for preview, every register action, retry and resume. Rows saved earlier as Repeated password stay excluded in that upload and are never reclassified. Uploading the file again shows them as eligible in a normal preview, once that upload has no outstanding rows. Duplicate preview rows keep the original row number and also state the original row’s outcome, so a later copy is still understandable when the original is off the current page or hidden by a filter.
 - Titles are removed from contact names, initials are accepted and a designation alone is refused. 10-digit Indian mobiles become `+91…`.
 - Registration runs in groups of 10 while the page is open. It stops when 10 or fewer emails remain in the daily limit.
-- Retry covers failed creation. Resend covers unverified pending accounts. Resume compares the supplied file with history and continues only outstanding rows.
+- Retry covers failed creation. Resend covers unverified pending accounts. Resume compares the supplied file with history and continues only outstanding rows. An identical file with outstanding rows must be resumed. A later different file that repeats the same email and college is stored as `linked`.
+- Pending or failed rows whose college now exists are left stored until Update tracking or processing closes them. Outstanding counts ignore those rows. That path creates no account and sends no email.
 - A deleted account can be registered again once, after confirmation, if the original college is also gone.
-- Tracking reads verification live. Attempt history is in `audit_logs` (`BULK_COLLEGE_ATTEMPT`, `BULK_COLLEGE_BATCH_CREATED`, `tenant_id` NULL).
-- Without migration 130 the page reports that it is unavailable.
+- Tracking reads verification live, defaults to 10 rows, and can show 25 or 50. Already Registered rows show the matching college account’s verification when email and college name both match; this upload’s email status stays Not Sent. A student email or a different college name does not inherit another account’s verification. A blank verification expiry is still usable, matching `/api/auth/verify-email`. History is one college timeline built from related records and genuine audit rows; the first page is 400 events, with Load older history when more remain. Attempt history stays in `audit_logs` (`BULK_COLLEGE_ATTEMPT`, `BULK_COLLEGE_BATCH_CREATED`, `tenant_id` NULL).
+- Register, retry, resend and register-again reserve one daily email slot before sending. Concurrent requests cannot exceed the remaining allowance or use the 10-email reserve. A failed or skipped send releases the slot. An unconfirmed send keeps the slot until it is 5 minutes old. An invalid replacement file keeps the previous preview and selection.
+- Without migrations 130, 131 and 132 the page reports that it is unavailable. 131 and 132 were applied to the shared database on 2026-12-30 before the Vercel deploy. AWS still needs them. The same day the two showcase uploads and the 16 Demo college accounts they created were removed from the shared database so the page can start empty.
 
 ## Approval
 

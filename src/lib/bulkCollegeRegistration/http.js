@@ -7,9 +7,9 @@ import { credentialsFromFile, credentialsFromPassword } from './credentials';
 import { BulkError } from './errors';
 import { resultsFile, templateFile } from './export';
 import { parseUpload } from './parse';
-import { exportRecords, getHistory, getRow, listBatches, listRecords, mapRecord, tablesReady } from './queries';
+import { exportRecords, getCollegeHistory, getRow, listBatches, listRecords, mapRecord, pageSizeOf, tablesReady } from './queries';
 import * as service from './service';
-import { GROUP_SIZE, MAX_FILE_BYTES } from './statuses';
+import { BATCH_PAGE_SIZE, GROUP_SIZE, MAX_FILE_BYTES, VERIFICATION_FILTERS } from './statuses';
 
 const MAX_BODY = MAX_FILE_BYTES + 64 * 1024;
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -95,14 +95,31 @@ function download(f) {
 function filters(search) {
   const batchId = search.get('batchId') || '';
   if (batchId && !isUuid(batchId)) throw new BulkError('Unknown upload.');
-  return { batchId, q: (search.get('q') || '').trim().slice(0, 100), status: search.get('status') || '', emailStatus: search.get('emailStatus') || '' };
+  const verification = search.get('verification') || '';
+  if (verification && !VERIFICATION_FILTERS[verification]) throw new BulkError('Unknown verification filter.');
+  return {
+    batchId, q: (search.get('q') || '').trim().slice(0, 100), status: search.get('status') || '',
+    emailStatus: search.get('emailStatus') || '', verification,
+  };
 }
 const format = (search) => (search.get('format') === 'xlsx' ? 'xlsx' : 'csv');
 
 export const handlers = {
   template: guarded(async ({ search }) => download(templateFile(format(search)))),
   preview: guarded(async ({ request }) => service.preview(await readFile(await readForm(request)))),
-  batches: guarded(async () => ({ batches: await listBatches(), capacity: await service.capacity() })),
+  batches: guarded(async ({ search }) => {
+    const focusId = search.get('focusId') || '';
+    if (focusId && !isUuid(focusId)) throw new BulkError('Unknown upload.');
+    return {
+      ...(await listBatches({
+        q: (search.get('q') || '').trim().slice(0, 100),
+        page: parseInt(search.get('page'), 10) || 1,
+        pageSize: pageSizeOf(search.get('pageSize'), [BATCH_PAGE_SIZE], BATCH_PAGE_SIZE),
+        focusId,
+      })),
+      capacity: await service.capacity(),
+    };
+  }),
   createBatch: guarded(async ({ request, actor }) => {
     const form = await readForm(request);
     const key = text(form, 'requestKey');
@@ -110,6 +127,7 @@ export const handlers = {
     return service.createBatch(await readFile(form), key, actor);
   }),
   reconcile: guarded(async ({ request, id }) => service.reconcile(id, credentialsFromFile(await readFile(await readForm(request))))),
+  resolve: guarded(async ({ actor, id }) => service.finalizeResolved(id, actor)),
   process: guarded(async ({ request, actor, id }) => {
     const form = await readForm(request);
     let ids;
@@ -122,11 +140,13 @@ export const handlers = {
       resume: text(form, 'resume') === 'true', confirmed: ids.length === 1 && text(form, 'confirmed') === 'true',
     });
   }),
-  records: guarded(async ({ search }) => listRecords(filters(search), parseInt(search.get('page'), 10) || 1)),
-  record: guarded(async ({ id }) => {
-    const row = await getRow(id);
-    if (!row) throw new BulkError('Record not found.', 404, 'not_found');
-    return { record: mapRecord(row), history: await getHistory(id) };
+  records: guarded(async ({ search }) => listRecords(filters(search), parseInt(search.get('page'), 10) || 1, pageSizeOf(search.get('pageSize')))),
+  record: guarded(async ({ id, search }) => {
+    const historyBeforeId = search.get('historyBeforeId') || '';
+    if (historyBeforeId && !isUuid(historyBeforeId)) throw new BulkError('Record not found.', 404, 'not_found');
+    const data = await getCollegeHistory(id, { historyBeforeId: historyBeforeId || null });
+    if (!data) throw new BulkError('Record not found.', 404, 'not_found');
+    return data;
   }),
   retry: guarded(async ({ request, actor, id }) => {
     const form = await readForm(request);
@@ -138,5 +158,12 @@ export const handlers = {
     if (text(form, 'confirmed') !== 'true') throw new BulkError('Confirm that you want to register this college again.');
     return service.reregister(actor, id, await readCredentials(form));
   }),
-  export: guarded(async ({ search }) => download(resultsFile(format(search), await exportRecords(filters(search))))),
+  export: guarded(async ({ search }) => {
+    try {
+      return download(resultsFile(format(search), await exportRecords(filters(search))));
+    } catch (e) {
+      if (e?.code === 'export_too_large') throw new BulkError(e.message, 413, 'export_too_large');
+      throw e;
+    }
+  }),
 };

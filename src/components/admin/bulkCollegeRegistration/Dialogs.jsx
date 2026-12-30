@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { ATTEMPT_LABELS, EMAIL_LABELS, REGISTRATION_LABELS } from '@/lib/bulkCollegeRegistration/statuses';
 import { allowanceText, api, FileInput, fileProblem, Notice, plural, when } from './shared';
 
 export function Shell({ title, description, busy, onClose, children, footer, wide }) {
@@ -58,7 +57,7 @@ const ACTION_COPY = {
 };
 
 /** One college. Asks for the file or a password unless the file is still open. */
-export function CredentialDialog({ action, record, heldFile, capacity, onDone, onClose }) {
+export function CredentialDialog({ action, record, heldFile, capacity, onDone, onFailed, onClose }) {
   const [useHeld, setUseHeld] = useState(Boolean(heldFile));
   const [file, setFile] = useState(null);
   const [password, setPassword] = useState('');
@@ -87,6 +86,7 @@ export function CredentialDialog({ action, record, heldFile, capacity, onDone, o
     } catch (err) {
       setError(err.message); setBusy(false);
       if (useHeld) setUseHeld(false);
+      if (err.status && err.status !== 400) onFailed?.();
     }
   };
 
@@ -104,7 +104,7 @@ export function CredentialDialog({ action, record, heldFile, capacity, onDone, o
           <Field>
             <FieldLabel htmlFor="bcr-password">Original password</FieldLabel>
             <Input id="bcr-password" type="password" autoComplete="new-password" value={password} disabled={busy || Boolean(file)} onChange={(e) => setPassword(e.target.value)} />
-            <FieldDescription>Passwords are not kept. Enter the one from your file. A typed password cannot be checked against other colleges.</FieldDescription>
+            <FieldDescription>Passwords are not kept. Enter the one from your file.</FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor="bcr-one-file">Or choose the original file</FieldLabel>
@@ -133,7 +133,7 @@ function RowList({ title, rows }) {
   );
 }
 
-export function ResumeDialog({ batchId, fileName, heldFile, onStart, onClose }) {
+export function ResumeDialog({ batchId, fileName, heldFile, onStart, onResolved, onClose }) {
   const [file, setFile] = useState(heldFile || null);
   const [summary, setSummary] = useState(null);
   const [busy, setBusy] = useState(Boolean(heldFile));
@@ -152,6 +152,7 @@ export function ResumeDialog({ batchId, fileName, heldFile, onStart, onClose }) 
   };
 
   const n = summary?.outstanding.length || 0;
+  const resolvedOnly = Boolean(summary && !n && summary.nowRegistered);
   const facts = summary ? [
     ['Ready to continue', n], ['Completed, skipped', summary.completed], ['In progress, skipped', summary.inProgress],
     ['Now registered elsewhere, skipped', summary.nowRegistered], ['Need their own confirmation', summary.needsConfirmation],
@@ -161,7 +162,12 @@ export function ResumeDialog({ batchId, fileName, heldFile, onStart, onClose }) 
   return (
     <Shell wide title="Resume registration" description={`Completed colleges in ${fileName} are skipped. Only outstanding ones continue.`} onClose={onClose} footer={<>
       <Button variant="outline" onClick={onClose}>Cancel</Button>
-      <Button disabled={!n || busy || summary.capacity?.available === 0} onClick={() => onStart({ file, items: summary.outstanding })}>Resume {plural(n)}</Button>
+      {resolvedOnly ? (
+        <Button disabled={busy} onClick={async () => { await api(`/batches/${batchId}/resolve`, {}); onResolved?.(); onClose(); }}>Update tracking</Button>
+      ) : (
+        <Button disabled={!n || busy || summary.capacity?.available === 0} title={summary?.capacity?.available === 0 ? 'Today’s email allowance is used up.' : undefined}
+          onClick={() => onStart({ file, items: summary.outstanding })}>Resume {plural(n)}</Button>
+      )}
     </>}>
       <Field>
         <FieldLabel htmlFor="bcr-resume-file">Original file</FieldLabel>
@@ -178,52 +184,55 @@ export function ResumeDialog({ batchId, fileName, heldFile, onStart, onClose }) 
           <RowList title="Will continue" rows={summary.outstanding} />
           <RowList title="Cannot continue with this file" rows={summary.blocked} />
           <RowList title="Not part of this upload, ignored" rows={summary.unmatched} />
-          {n ? <AllowanceNote count={n} capacity={summary.capacity} /> : <Notice title="Nothing in this file can be resumed." />}
+          {n ? <AllowanceNote count={n} capacity={summary.capacity} /> : resolvedOnly ? <Notice title="Some colleges registered elsewhere">Update tracking to close those outstanding rows. No account is created and no email is sent.</Notice> : <Notice title="Nothing in this file can be resumed." />}
         </>
       ) : null}
     </Shell>
   );
 }
 
-function historyText(h) {
-  if (h.phase === 'started') return 'Started';
-  if (h.phase === 'created') return 'Account created';
-  if (h.outcome === 'interrupted') return 'Interrupted';
-  if (h.outcome?.startsWith('email_')) return `Email: ${EMAIL_LABELS[h.outcome.slice(6)] || h.outcome}`;
-  return REGISTRATION_LABELS[h.outcome] || 'Finished';
-}
-
-/** Why a row stopped at Already Registered or Excluded. Rows skipped on upload have no attempts. */
-function StoppedNote({ record: r, attempted }) {
-  return (
-    <Notice title={REGISTRATION_LABELS[r.registrationStatus]}>
-      {[r.error, attempted ? '' : 'No registration was attempted for this row.'].filter(Boolean).join(' ')}
-    </Notice>
-  );
-}
-
 export function HistoryDialog({ record, onClose }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [loadingMore, setLoadingMore] = useState(false);
   useEffect(() => { api(`/records/${record.id}`).then(setData, (e) => setError(e.message)); }, [record.id]);
-  const current = data?.record || record;
-  const stopped = ['already_registered', 'excluded'].includes(current.registrationStatus);
+  const timeline = data?.timeline || [];
+  const loadOlder = async () => {
+    if (!data?.historyCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const more = await api(`/records/${record.id}?historyBeforeId=${encodeURIComponent(data.historyCursor)}`);
+      setData((prev) => {
+        const seen = new Set((prev.timeline || []).map((e) => e.id));
+        return { ...more, timeline: [...(prev.timeline || []), ...(more.timeline || []).filter((e) => !seen.has(e.id))] };
+      });
+      setError('');
+    } catch (e) { setError(e.message); }
+    setLoadingMore(false);
+  };
   return (
     <Shell wide title={`History: ${record.collegeName || `Row ${record.rowNumber}`}`}
-      description={`${record.fileName}${record.sheetName ? `, worksheet ${record.sheetName}` : ''}, row ${record.rowNumber}`}
+      description="Registration events for this college, newest first. Each line names the upload and row it belongs to."
       onClose={onClose} footer={<Button variant="outline" onClick={onClose}>Done</Button>}>
-      {!error && data && stopped ? <StoppedNote record={current} attempted={data.history.length > 0} /> : null}
-      {error ? <Notice error title={error} /> : !data ? <p role="status" className="m-0">Loading…</p> : !data.history.length ? (
-        stopped ? null : <p className="text-muted-foreground m-0">No attempts yet.</p>
+      {error ? <Notice error title={error} /> : !data ? <p role="status" className="m-0">Loading…</p> : !timeline.length ? (
+        <p className="text-muted-foreground m-0">No registration history is available for this college yet.</p>
       ) : (
-        <ol className="m-0 flex list-none flex-col divide-y p-0">
-          {data.history.map((h) => (
-            <li key={h.id} className="flex flex-wrap justify-between gap-x-4 py-2">
-              <span><strong>{ATTEMPT_LABELS[h.type] || h.type}</strong> · {historyText(h)}{h.late ? ' (arrived late, not applied)' : ''}</span>
-              <span className="text-muted-foreground">{h.actor} · {when(h.at)}</span>
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className="m-0 flex list-none flex-col divide-y p-0">
+            {timeline.map((h) => (
+              <li key={h.id} className="flex flex-col gap-1 py-2">
+                <div className="flex flex-wrap justify-between gap-x-4">
+                  <strong>{h.title}</strong>
+                  <span className="text-muted-foreground">{[h.actor, h.at ? when(h.at) : ''].filter(Boolean).join(' · ')}</span>
+                </div>
+                <span className="text-muted-foreground text-sm">{h.detail}{h.late ? ' Arrived late, not applied.' : ''}</span>
+              </li>
+            ))}
+          </ol>
+          {data.timelineHasMore ? (
+            <Button variant="outline" disabled={loadingMore} onClick={loadOlder}>{loadingMore ? 'Loading…' : 'Load older history'}</Button>
+          ) : null}
+        </>
       )}
     </Shell>
   );

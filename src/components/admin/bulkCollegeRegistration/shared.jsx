@@ -48,7 +48,7 @@ export async function runGroups({ batchId, ids, file, resume, confirmed, shouldS
 }
 
 export const plural = (n, word = 'college') => `${n} ${word}${n === 1 ? '' : 's'}`;
-export const when = (v) => (v ? new Date(v).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+export const when = (v) => (v ? new Date(v).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
 export function allowanceText(c) {
   if (!c) return '';
@@ -94,11 +94,18 @@ export function Picker({ label, value, onChange, options }) {
   );
 }
 
-export function Pager({ page, pages, total, onPage }) {
+export function Pager({ page, pages, total, pageSize, onPage, onPageSize, pageSizes, label = 'row' }) {
+  const size = pageSize || total || 1;
+  const from = total ? (page - 1) * size + 1 : 0;
+  const to = Math.min(page * size, total);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm">
-      <span className="text-muted-foreground">{plural(total, 'row')} · Page {page} of {pages}</span>
-      <div className="flex gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-sm">
+      <span className="text-muted-foreground tabular-nums">{total ? `${from}–${to} of ${total}` : `0 ${label}s`} · Page {page} of {pages}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        {pageSizes && onPageSize ? (
+          <Picker label="Rows" value={String(size)} onChange={(v) => onPageSize(Number(v))}
+            options={pageSizes.map((n) => ({ value: String(n), label: String(n) }))} />
+        ) : null}
         <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
         <Button size="sm" variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
       </div>

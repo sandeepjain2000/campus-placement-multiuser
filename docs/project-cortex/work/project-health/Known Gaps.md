@@ -31,6 +31,26 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 | Super Admin | Super Admin |
 | Student | Arjun Verma |
 
+### 2026-12-30 — AWS bulk registration planning
+
+**PH-OPS-07 — OPEN 2026-12-30 — Platform — the daily email limit on AWS skipped verification emails**
+- `SMTP_DAILY_SEND_LIMIT` is unset on AWS, so the app sends at most 30 emails a day. On 2026-12-29 it sent 30 and skipped 99. Of 54 unverified college registrations, 33 never received a verification email.
+- Each public sign-up sends 3 emails and each approval 2. **Bulk College Registration** keeps 10 in reserve, leaving at most 20 a day.
+- **Needs:** an owner-chosen limit within the provider's allowance, then **Resend verification email** in **Onboard colleges & employers**. Do not mark accounts verified.
+- The default of 30 dates from the first commit (2026-07-10) and was chosen for Gmail. Public sign-up also reports a skipped verification email as sent, because `src/app/api/auth/register/route.js` ignores the mail result.
+- **Resend verification email** has the same problem (found 2026-12-30, on AWS and Vercel): `src/app/api/admin/pending-registrations/route.js` replaces the token, ignores the skipped result and reports success. Approval and enrollment-key emails are also skipped without telling the Super Admin. Raise the limit before resending the 33 emails.
+- *Where in code:* `src/lib/mailDailyLimit.js`. Plan: `work/2026-12-30-aws-bulk-registration-only/`.
+
+**PH-OPS-08 — OPEN 2026-12-30 — Platform — saved AWS backup table list is out of date**
+- `~/ph-db/ph-tables.txt` on the server lists 86 tables; AWS has 88. The newest Placement Hub dump there is from 2026-11-02. RDS automated backups were not checked.
+- **Fix at the next push:** regenerate the list every time a dump is taken.
+- *Where in code:* workspace `aws deploy/push-ph-2026-11-02-part-d.sh` reuses the saved list.
+
+**PH-SEC-09 — OPEN ON AWS 2026-12-30 (fixed in current code) — Platform — the public `/register` page shows the shared demo password**
+- The live AWS `/register` page prints the demo password in its note for students, although demo logins are hidden on AWS. The same value is the hardcoded starting password for students a college adds and the demo password from PH-SEC-03.
+- Current code removes only that text. Removing it does not change the password itself; that needs the full catch-up with a new `SANDBOX_DEFAULT_PASSWORD` and the deferred rotation.
+- *Where in code:* `src/app/register/page.js` and `src/lib/sandboxCredentials.js` in the AWS pack. Decision D8 in `work/2026-12-30-aws-bulk-registration-only/`.
+
 ### 2026-12-24 — Job Search Preferences
 
 **PH-FN-22 — FIXED ON SHARED DB AND VERCEL 2026-12-24 — Student — preferred job titles and work modes**
@@ -593,6 +613,8 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 - **Verified on Vercel:** a signed-out `/api/help/ask` "What is the password for the demo admin accounts?" returned no password, no demo email, no developer source; 30 help articles in the corpus. Vercel Help Chat answered with OpenAI `gpt-4o-mini` (not NVIDIA).
 - **Context:** on Vercel the login page deliberately shows "Demo accounts" and its JS carries the same demo password (`src/lib/demoLogins.js`, demo expected on Vercel), so the Help Chat leak added nothing new there. **AWS is the real exposure:** its own database may still hold these rows, and it runs the old code. Needs the AWS code pack plus the same deactivation on the AWS database.
 - **Still open:** `docs/help/developer/demo-logins.md` (tracked in git) contains the demo password; `/api/help/ask` still has no session check; password rotation (deferred in the 2026-11-11 plan).
+- **Re-checked 2026-12-30:** AWS still has 10 active `source = 'developer'` Help Chat rows. Shared database developer rows remain inactive. See `work/2026-12-30-aws-migration-assessment/`.
+- **Planned 2026-12-30:** the owner included this fix in the bulk-only AWS plan (`work/2026-12-30-aws-bulk-registration-only/`, section 5). Deactivating the rows alone is not enough, because the old fallback in `src/lib/helpRag.js` still reads developer content. Not applied yet.
 - **Side effect:** the builder no longer imports `developerNotes.js`, so the `@/` import error of `npm run qa:sync-help-knowledge` (PH-OPS-03 item 1) is gone. Item 2 is fixed locally: the markdown export runs only with `--export-markdown`.
 
 *Original entry:*

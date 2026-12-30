@@ -6,6 +6,8 @@ Each piece of work gets a folder here once it starts. Project health is the catc
 |--------|------------|
 | `2026-12-26-westbridge-showcase/` | Permanent Westbridge showcase data on the shared Vercel/local database. Corrective layout 2026-12-26: alias2 unrestricted, `placementhubsupport+4` locked/placed, alias6 removed. QA Test Co approved as the second Westbridge employer and is the cross-employer FCFS viewer; assessment CSVs in `csv/`. Campus/alumni FCFS examples corrected the same day. plus4 joining year aligned to 2022 so profile Batch matches the 2026 cohort. Manual guide: `README.md`. Rollback IDs: `rollback-manifest.json`. AWS unchanged. |
 | `2026-12-23-certifications-entry/` | Certifications Entry. Migration 125 applied to the shared database and deployed to Vercel 2026-12-24. AWS not deployed. See `Implementation Plan.md` and `Implementation Log.md`. |
+| `2026-12-30-aws-bulk-registration-only/` | Plan for deploying only Bulk College Registration to AWS (migrations 130–132, no backfill) plus the Help Chat fix. **Plan only, awaiting approval.** Re-checked against AWS the same day. The log records the 2026-12-30 EC2 folder cleanup. |
+| `2026-12-30-aws-migration-assessment/` | Read-only AWS catch-up assessment. Plan only. AWS unchanged. Start at `README.md`. |
 | `project-health/` | `Known Gaps.md` and `Implementation Log.md` (UI audit from 2026-10-10, updated as items are fixed) |
 | `2026-11-02-env-sync-push/` | AWS executed 2026-11-02 (`4ed6263…` + migration `117`, no account backfill). Vercel still pending. See `Implementation Plan.md` + `Implementation Log.md` |
 | `2026-11-06-published-desc-push/` | AWS executed 2026-11-06 — `657ea3e` published description-save fix. **No schema / no backfill.** Vercel not in this pass. |

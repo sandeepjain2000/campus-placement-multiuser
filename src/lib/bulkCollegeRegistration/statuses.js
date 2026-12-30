@@ -5,6 +5,11 @@ export const MAX_ROWS = 1000;
 export const MAX_ELIGIBLE = 200;
 export const GROUP_SIZE = 10;
 export const PAGE_SIZE = 25;
+export const TRACKING_PAGE_SIZE = 10;
+export const TRACKING_PAGE_SIZES = [10, 25, 50];
+export const BATCH_PAGE_SIZE = 20;
+export const EXPORT_CHUNK = 500;
+export const EXPORT_MAX = 50000;
 export const TEMPLATE_HEADERS = ['College Name', 'Contact Person / TPO', 'Email ID', 'Phone Number', 'Status', 'Password'];
 
 export const CATEGORY_LABELS = {
@@ -16,15 +21,17 @@ export const CATEGORY_LABELS = {
   conflict: 'Conflict',
   duplicate: 'Duplicate',
   already_registered: 'Already registered',
-  repeated_password: 'Repeated password',
 };
+
+/** Never produced now. Kept so rows saved before shared passwords were allowed still export with a label. */
+export const RETIRED_CATEGORY_LABELS = { repeated_password: 'Repeated password' };
 
 export const CATEGORY_TONES = {
   eligible: 'green', excluded: 'gray', missing: 'red', invalid_email: 'red', invalid: 'red',
-  conflict: 'amber', duplicate: 'gray', already_registered: 'blue', repeated_password: 'red',
+  conflict: 'amber', duplicate: 'gray', already_registered: 'blue',
 };
 
-export const PASSWORD_LABELS = { valid: 'Valid', missing: 'Missing', invalid: 'Invalid', repeated: 'Repeated' };
+export const PASSWORD_LABELS = { valid: 'Valid', missing: 'Missing', invalid: 'Invalid' };
 
 export const REGISTRATION_LABELS = {
   pending: 'Pending',
@@ -33,10 +40,11 @@ export const REGISTRATION_LABELS = {
   failed: 'Failed',
   already_registered: 'Already Registered',
   excluded: 'Excluded',
+  linked: 'Waiting in earlier upload',
 };
 
 export const REGISTRATION_TONES = {
-  pending: 'gray', processing: 'blue', initiated: 'green', failed: 'red', already_registered: 'indigo', excluded: 'gray',
+  pending: 'gray', processing: 'blue', initiated: 'green', failed: 'red', already_registered: 'indigo', excluded: 'gray', linked: 'amber',
 };
 
 export const EMAIL_LABELS = {
@@ -51,4 +59,12 @@ export const VERIFICATION_LABELS = {
 
 export const VERIFICATION_TONES = { pending: 'amber', verified: 'green', rejected: 'red', deleted: 'red' };
 
-export const ATTEMPT_LABELS = { register: 'Register', retry: 'Retry', resend: 'Resend', reregister: 'Register again' };
+export const ATTEMPT_LABELS = { register: 'Register', retry: 'Retry', resend: 'Resend', reregister: 'Register again', reconcile: 'Reconcile' };
+
+export const VERIFICATION_FILTERS = {
+  pending: 'Verification pending',
+  expired: 'Verification link expired',
+  verified: 'Verified',
+  rejected: 'Rejected',
+  deleted: 'Account no longer exists',
+};
