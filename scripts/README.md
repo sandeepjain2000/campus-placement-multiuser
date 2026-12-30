@@ -34,7 +34,7 @@
 |---|---|
 | `clear_all_placement_data.js` (`db:clear-placement`) | Hard-deletes all jobs, programs, drives, applications, logs |
 | `purge_all_program_listings.js`, `purge_internships_drives.mjs` | Soft-delete listings in bulk |
-| `delete_test_employers.py`, `delete_test_college_tenants.py` | Delete accounts (use `--dry-run` first) |
+| `delete_test_employers.py`, `delete_test_college_tenants.py` | Delete accounts (use `--dry-run` first). `delete_test_employers.py` deletes every employer except five demo ones and leaves their logins behind (PH-FN-37) |
 | `restore-from-backup.ps1`, `restore_arjun_demo.js`, `restore_demo_account_names.js` | Overwrite data; core demo accounts must not change on AWS |
 | `add_password_reset.js` | Password changes. Migration `062` is retired (no-op); `db:reset-passwords` was removed |
 | `fix_*.js`, `alias-college-gmail-internsafar.js` | One-off data rewrites |

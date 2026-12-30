@@ -63,3 +63,4 @@ export const GET = __platformApiHandlers.GET;
 - A new handler needs: session check, role gate, server-side tenant scope, `withApiHandlers`, and a safe error message. Add it to this table if it starts a new group.
 - Endpoints that send mail must go through `src/lib/mailer.js` / `src/lib/email/emailService.js`, which apply the demo / bounce guard (`demoMailSafe.js`). Do not call a mail provider directly.
 - Changing a response shape: search `src/app/dashboard`, `src/components`, `qa/` and `src/**/__tests__` for every caller first.
+- A list endpoint with a `LIMIT` must return `total`, accept `page`, and filter and sort before paging. No silent caps. Examples: `admin/colleges/route.js`, `admin/employers/route.js`. Helpers: `src/lib/adminListPaging.js`. Standard: `docs/project-cortex/domains/ui-ux.md` → "Lists and data tables".

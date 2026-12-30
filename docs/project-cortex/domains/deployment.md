@@ -60,13 +60,38 @@ Conditions:
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `6410734` plus three UI-only fixes (`20261223-ui`, 2026-12-23); Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` (2026-12-30). Shared database has migrations 128, 129, 130, 131, 132 and 133. GitHub `main` has Bulk College Registration (`fd47432`) and the History fix (`fafb41e`); the 2026-12-30 follow-up, migrations 131 and 132 and the shared password change were pushed on top of `fafb41e` the same day. Read-only AWS catch-up assessment 2026-12-30: `../work/2026-12-30-aws-migration-assessment/`. No AWS change was made during that assessment.
+Current state is in `STATUS.md`: AWS live on `20261230-colleges-paging` (Manage Colleges pagination added to `20261230-mail-queue`, which added migration 133 and the email queue added to `20261230-bulk-registration`; 2026-12-30: `20261223-ui` plus Bulk College Registration and the simpler student import; migrations 119 + 130–132; 120–129 pending); Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` (2026-12-30). Shared database has migrations 128, 129, 130, 131, 132 and 133. GitHub `main` has Bulk College Registration (`fd47432`) and the History fix (`fafb41e`); the 2026-12-30 follow-up, migrations 131 and 132 and the shared password change were pushed on top of `fafb41e` the same day. Read-only AWS catch-up assessment 2026-12-30: `../work/2026-12-30-aws-migration-assessment/`. No AWS change was made during that assessment.
+
+## Manage Colleges pagination AWS release (2026-12-30) — executed
+
+Log: `../work/2026-12-30-colleges-pagination/README.md`. Released at the owner's direct request.
+
+- **Change:** the `20261230-mail-queue` tree plus only Manage Colleges pagination (2 files added, 4 modified). sha256 `7E8D1915…5BA5`. Scripts: workspace `aws deploy/push-2026-12-30-colleges-paging/` and `~/push-2026-12-30-colpage/`.
+- **Schema / backfill / env / cron:** none. The crontab is unchanged.
+- **Checks:** the new queries ran read-only on the AWS database: all 66 colleges reachable, 11 active and 55 inactive, and the previously hidden college was found by email and contact name. After the swap, public pages 200, admin pages redirect to `/login`, protected APIs 401 and the new page code is served. InternSafar was not restarted. No signed-in check and no mail on AWS.
+- **Rollback:** `bash ~/push-2026-12-30-colpage/rollback.sh 20261230-1005` restores `~/placementhub-old-20261230-1005`. Older rollback folders were kept. Disk after: 82% used (5.4 GB free).
+- **GitHub and Vercel:** not touched. The same code is uncommitted in the local working tree.
+
+## Full AWS catch-up (2026-12-30) — initial draft
+
+`../work/2026-12-30-aws-full-catchup/Implementation Plan.md` lists what remains after `20261230-bulk-registration`: migrations 120–129, the remaining features and `SANDBOX_DEFAULT_PASSWORD`. Waiting for owner approval. Nothing applied.
+
+## Bulk College Registration AWS release (2026-12-30) — executed
+
+Plan and log: `../work/2026-12-30-aws-bulk-registration-only/`. Pack and scripts: workspace `aws deploy/push-2026-12-30-bulk-registration/`.
+
+- **Change:** `20261223-ui` plus Bulk College Registration from `9f08475`, registration locks, the simpler student import with fixes F1–F4, the PH-SEC-03 Help Chat fix, removal of the demo password text on `/register` and the disabled migration 062. 59 file differences. sha256 `703F3C22…7BD2`.
+- **Schema:** 130 → 131 → 132 after the staged build and before the swap. **119 + 130–132; 120–129 pending.** No backfill. 10 developer help rows deactivated. No env change; the email limit stays 30.
+- **Backups:** `~/ph-db/ph_backup_20261230-0815.dump` and `~/placementhub.env.backup-20261230-0815`.
+- **Rollback:** `~/placementhub-old-20261230-0816`, or `bash ~/push-2026-12-30-bulk/rollback.sh 20261230-0816`. Leave the new tables. `~/placementhub-old-20261223-1200` is also kept. Disk 65% used (10 GB free). InternSafar not restarted.
+- **Verify:** signed-out checks passed. The owner's team does the signed-in check. No mail sent.
+- **GitHub and Vercel:** not touched. F1–F3 are uncommitted in the local working tree.
 
 ## Bulk-only AWS plan and folder cleanup (2026-12-30)
 
-- **Plan only:** `../work/2026-12-30-aws-bulk-registration-only/Implementation Plan.md`. Base is the `20261223-ui` pack plus Bulk College Registration. Migrations 130–132 before the swap, no backfill. Also includes the PH-SEC-03 Help Chat fix. Re-checked against AWS the same day: no missing schema or backfill. Awaiting owner approval.
+- **Plan (executed later the same day, see above):** `../work/2026-12-30-aws-bulk-registration-only/Implementation Plan.md`. Base is the `20261223-ui` pack plus Bulk College Registration. Migrations 130–132 before the swap, no backfill. Also includes the PH-SEC-03 Help Chat fix. Re-checked against AWS the same day: no missing schema or backfill. The owner kept the email limit at 30 and added the `/register` text removal and the disabled migration 062. The simpler student import was added for now, with no extra schema change or backfill.
 - **Cleanup (owner asked):** removed older rollback `~/placementhub-old-20261208-1050` and the empty `~/placementhub-new`. Kept live `~/placementhub` and `~/placementhub-old-20261223-1200`. InternSafar folders untouched. Disk 65% → 56% (13 GB free). Both apps kept the same PIDs.
-- **Backup warning:** `~/ph-db/ph-tables.txt` lists 86 tables and AWS has 88. Regenerate the list before the next dump (PH-OPS-08).
+- **Backup warning:** `~/ph-db/ph-tables.txt` lists 88 tables and AWS now has 91. Regenerate the list before every dump (PH-OPS-08).
 
 ## UI-only AWS release (2026-12-23) — executed on AWS only
 
@@ -289,7 +314,11 @@ Log: `work/2026-12-08-login-throttle/Implementation Log.md`.
 - **GitHub:** the same code was committed on top of `9f08475` and pushed to `main`.
 - **Checks:** see `../work/2026-12-30-email-retry-queue/README.md`.
 - **Vercel rollback:** redeploy `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5` and leave the tables. Waiting emails then stay unsent.
-- **AWS:** authorised by the owner, not deployed when this was committed. Plan: the live AWS tree plus only this change, migration 133 before the swap, crontab every 5 minutes.
+- **AWS:** `20261230-mail-queue`, live 2026-12-30 09:07 UTC. The `20261230-bulk-registration` tree plus only the email retry queue from `7615144` (13 files added, 17 modified). Scripts: workspace `aws deploy/push-2026-12-30-mail-queue/` and `~/push-2026-12-30-mailq/`.
+- **AWS schema:** backup `~/ph-db/ph_backup_20261230-0907.dump` (91 tables), then migration 133 before the swap. No backfill; 268 delivery log rows unchanged. `~/ph-db/ph-tables.txt` now lists 94 tables. No env change.
+- **AWS schedule:** crontab `*/5 * * * * /bin/bash /home/ubuntu/placementhub-mail-queue-cron.sh`. It reads `CRON_SECRET` from the live `.env` and logs only active or failed runs to `~/placementhub-mail-queue-cron.log`.
+- **AWS checks:** public pages 200, admin pages redirect to `/login`, protected APIs 401, authorised cron run 200, reconciliation report found 33 emails. InternSafar was not restarted. No signed-in check and no test email on AWS.
+- **AWS rollback:** `bash ~/push-2026-12-30-mailq/rollback.sh 20261230-0907`. It removes the crontab entry, restores `~/placementhub-old-20261230-0907` and leaves the tables. Waiting emails then stay unsent.
 
 ## Bulk shared passwords deploy (2026-12-30) — `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5`
 

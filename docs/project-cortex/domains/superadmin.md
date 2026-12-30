@@ -43,6 +43,24 @@ The isolated Bulk College Registration Super Admin `admin@example.test` is local
 
 Certification catalogue (Vercel 2026-12-24): SuperAdmin can add, edit, deactivate, activate, delete, reset to the built-in list, and restore missing starter entries. Saves send `baseVersion` and return 409 on a stale version. Impersonation is refused. General settings GET omits `certificationCatalogue`. Signed-in SuperAdmin catalogue smoke was not run: no authorised SuperAdmin test account was configured.
 
+## Manage Employers pagination (2026-12-30)
+
+Local only, uncommitted (owner asked for local only on 2026-12-30). Not on GitHub, Vercel or AWS. Page `/dashboard/admin/employers`.
+
+- Paging, search, verification filter and sort run on the server across every employer. 25 rows by default; 10, 50 or 100 can be chosen.
+- Search covers company, industry, email and contact name. Each row shows the sign-in email under the company name.
+- CSV export covers every page. After an edit, approval or (de)activation the list reloads, so a row that no longer matches the filter leaves it.
+- `?view=<id>` links still open any employer, including one on another page.
+
+## Manage Colleges pagination (2026-12-30)
+
+Live on AWS as `20261230-colleges-paging` (2026-12-30). Uncommitted in the local working tree; not on GitHub or Vercel. Page `/dashboard/admin/colleges`.
+
+- Paging, search, status filter and sort run on the server across every college. 25 rows by default; 10, 50 or 100 can be chosen.
+- Search covers college name, email, contact name, city and NAAC. Each row shows the college admin's sign-in email under the name.
+- **Inactive** still includes every college that is not active. The SQL rule `COLLEGE_ACTIVE_SQL` lives beside the resolver in `src/lib/collegePlatformStatus.js`.
+- CSV export covers every page. The Audit reports college filter loads every college.
+
 ## Bulk College Registration (2026-12-30; Vercel `dpl_H1QuQTVHBdDs4qtmMSprbbonUYU5` and GitHub `main`)
 
 Page `/dashboard/admin/bulk-college-registration`. It replaces the removed BIZATHON automation. Code and rules: `src/lib/bulkCollegeRegistration/README.md`.
@@ -55,11 +73,11 @@ Page `/dashboard/admin/bulk-college-registration`. It replaces the removed BIZAT
 - A deleted account can be registered again once, after confirmation, if the original college is also gone.
 - Tracking reads verification live, defaults to 10 rows, and can show 25 or 50. Already Registered rows show the matching college account’s verification when email and college name both match; this upload’s email status stays Not Sent. A student email or a different college name does not inherit another account’s verification. A blank verification expiry is still usable, matching `/api/auth/verify-email`. History is one college timeline built from related records and genuine audit rows; the first page is 400 events, with Load older history when more remain. Attempt history stays in `audit_logs` (`BULK_COLLEGE_ATTEMPT`, `BULK_COLLEGE_BATCH_CREATED`, `tenant_id` NULL).
 - Register, retry, resend and register-again reserve one daily email slot before sending. Concurrent requests cannot exceed the remaining allowance or use the 10-email reserve. A failed or skipped send releases the slot. An unconfirmed send keeps the slot until it is 5 minutes old. An invalid replacement file keeps the previous preview and selection.
-- Without migrations 130, 131 and 132 the page reports that it is unavailable. 131 and 132 were applied to the shared database on 2026-12-30 before the Vercel deploy. AWS still needs them. The same day the two showcase uploads and the 16 Demo college accounts they created were removed from the shared database so the page can start empty.
+- Without migrations 130, 131 and 132 the page reports that it is unavailable. 131 and 132 were applied to the shared database on 2026-12-30 before the Vercel deploy. All three were applied on AWS later the same day with the partial release. The same day the two showcase uploads and the 16 Demo college accounts they created were removed from the shared database so the page can start empty.
 
 ## Email retry queue (2026-12-30)
 
-On Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` and GitHub `main`. AWS: authorised by the owner on 2026-12-30, not deployed when this was committed. Rules: `src/lib/mailQueue/README.md`.
+On Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` and GitHub `main`. Live on AWS as `20261230-mail-queue` (2026-12-30), with migration 133 and a crontab entry every 5 minutes. Rules: `src/lib/mailQueue/README.md`.
 
 - Email Logs opens with the **Email retry queue** panel (`src/components/admin/MailQueuePanel.jsx`): priority, status, retries, last attempt, next attempt and reason. Linked delivery log rows show the same details.
 - Actions: **Send due emails now**, **Retry** (one more attempt for failed or unconfirmed emails) and **Cancel**. Each writes an audit row.

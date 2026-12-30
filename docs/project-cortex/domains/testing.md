@@ -177,4 +177,12 @@ Jest: `src/lib/bulkCollegeRegistration/__tests__/` and `src/app/dashboard/admin/
 
 Jest: `src/lib/mailQueue/__tests__/`. `queue.pg.test.js` needs `PH_ISOLATED_TEST_DATABASE_URL` and `--runInBand --forceExit`, and captures emails. 453 Jest tests passed across 36 suites covering mail, registration, approval and student creation (1 pre-existing skip), including 22 for the queue: limit exhaustion, next-day recovery, priority order, concurrency, duplicates, expired links and interrupted sends.
 
-Vercel: a temporary college with `placementhubsupport+31` to `+34` aliases. Capacity was exhausted with temporary `mail_send_slots` rows. Accounts, queue rows and slots were removed; the delivery log rows stay. Details: `work/2026-12-30-email-retry-queue/README.md`. The Super Admin panel was checked only on the isolated local database.
+Vercel: a temporary college with `placementhubsupport+31` to `+34` aliases. Capacity was exhausted with temporary `mail_send_slots` rows. Accounts, queue rows, slots and skipped log rows were removed; the four sent log rows stay. Details: `work/2026-12-30-email-retry-queue/README.md`. The Super Admin panel was checked only on the isolated local database.
+
+## Manage Employers pagination (2026-12-30, local only)
+
+Jest: `src/lib/__tests__/adminEmployersList.test.js` and `src/app/dashboard/admin/employers/__tests__/page.test.jsx`. 22 targeted tests passed across 5 suites, including the colleges list tests. A production build of the AWS tree with this change was checked against an isolated database with 128 employers: paging, rows per page, sort, verification filter, email search, full CSV export, deactivate and reactivate, edit, empty and error states, a `?view=` link to an employer on a later page, 390 px width and Manage Colleges.
+
+## Manage Colleges pagination (2026-12-30)
+
+Jest: `src/lib/__tests__/adminCollegesList.test.js` and `src/app/dashboard/admin/colleges/__tests__/page.test.jsx`. 73 targeted tests passed across 8 suites. A production build of the AWS tree with this change was checked against an isolated database with 131 colleges: paging, rows per page, sort, status filter, email search, full CSV export, profile and back, empty and error states, 390 px width and the Audit reports college filter. Any new list needs a test with more rows than its page size (`ui-ux.md` → "Lists and data tables").

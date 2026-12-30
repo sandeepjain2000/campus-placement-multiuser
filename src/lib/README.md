@@ -41,7 +41,7 @@ Tests: `__tests__/` (about 100 Jest suites) plus `__tests__` inside feature subf
 | **Platform settings & ops** | `platformSettings*.js`, `menuHighlight*.js`, `featureIdeas.js`, `marketplace*.js`, `marketingWebsiteUrl.js`, `redirectMarketingSite.js`, `facebookPageShare.js`, `sandboxBanner.js`, `sandboxCredentials.js`, `admin*.js` (super admin forms and listings) |
 | **Errors, audit, logging** | `platformError*.js` (`withApiHandlers` in `platformErrorRoute.js`), `errorReference.js`, `publicApiError*.js`, `apiFetchError.js`, `auditLog.js`, `auditLogEntriesGet.js`, `auditReportsFetcher.js`, `auditSystemErrorCodes.js`, `cvSystemErrorCodes.js`, `client*Report.js`, `clientDebugLog.js`, `serverDebugTracer.js`, `debugIngestEnabled.js` |
 | **Validation & input** | `validators.js`, `apiInputValidation.js`, `inputConstraints.js`, `validationErrorCode.js`, `phoneDialCodes.js`, `dateOnly.js`, `timezoneUi.js`, `filterBadgeLabel.js` |
-| **Tables & CSV** | `dataTableQuery.js`, `tableQueryPresets.js`, `csvExport.js`, `csvParse.js`, `downloadCsvFromApi.js`, `fetchJson.js` |
+| **Tables & CSV** | `dataTableQuery.js`, `tableQueryPresets.js`, `adminListPaging.js` (shared server-paging helpers), `adminCollegesList.js` (server-paged colleges list), `csvExport.js`, `csvParse.js`, `downloadCsvFromApi.js`, `fetchJson.js` |
 | **Demo / sandbox / QA** | `demo*.js` (logins, data access/factory, purge, screen allowlist, tester config, account display), `seedDemoStudentIds.js`, `defaultTestCampus.js`, `iitmConstants.js`, `employerIitmTieUp.js`, `registrationJobAid.js`, `guidedRunner*.js`, `guidedTestSignIn.js`, `renderDeveloperMarkdown.js` |
 
 ## Rules

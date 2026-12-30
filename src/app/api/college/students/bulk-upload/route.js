@@ -108,6 +108,10 @@ async function __platform_POST(req) {
         const roll = rollResolved.rollNumber;
         const rowSystemId = rollResolved.systemId;
 
+        // Each row gets its own savepoint, so a failed row is undone without affecting the others.
+        await client.query('SAVEPOINT import_row');
+        const credentialsBefore = credentials.length;
+
         try {
           const { firstName, lastName, fullName } = nameParsed;
 
@@ -266,8 +270,12 @@ async function __platform_POST(req) {
             }
           }
 
+          await client.query('RELEASE SAVEPOINT import_row');
           processed++;
         } catch (e) {
+          await client.query('ROLLBACK TO SAVEPOINT import_row');
+          await client.query('RELEASE SAVEPOINT import_row');
+          credentials.length = credentialsBefore;
           errors.push(`Row ${line} (${email}): ${e.message}`);
         }
       }

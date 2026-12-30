@@ -139,6 +139,15 @@ export const COLLEGE_ADMIN_STATUS_FLAGS_SQL = `
             AND u.registration_rejected_at IS NULL
         ) AS has_signin_capable_college_admin`;
 
+/**
+ * WHERE fragment equal to `resolveCollegePlatformStatus(...).active`, for filtering in SQL.
+ * Use where the tenants table is aliased `t`. Never NULL, so `NOT (...)` is safe.
+ */
+export const COLLEGE_ACTIVE_SQL = `(COALESCE(t.is_active, false) AND EXISTS (
+          SELECT 1 FROM users u
+          WHERE u.tenant_id = t.id AND u.role = 'college_admin' AND u.is_active = true
+        ))`;
+
 /** Map a row that selected COLLEGE_ADMIN_STATUS_FLAGS_SQL. */
 export function collegeStatusFromRow(row) {
   return resolveCollegePlatformStatus({

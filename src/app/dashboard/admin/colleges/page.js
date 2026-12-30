@@ -4,8 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import DataTableToolbar from '@/components/DataTableToolbar';
-import { useDataTableQuery } from '@/hooks/useDataTableQuery';
-import { COMMON_SORT_OPTIONS, STATUS_FILTER_OPTIONS, statusActiveFilterFn } from '@/lib/tableQueryPresets';
+import { TablePagination } from '@/components/table/TablePagination';
+import { COMMON_SORT_OPTIONS, STATUS_FILTER_OPTIONS } from '@/lib/tableQueryPresets';
+import {
+  ADMIN_COLLEGES_PAGE_SIZE,
+  ADMIN_COLLEGES_PAGE_SIZES,
+  adminCollegesUrl,
+  fetchAllAdminColleges,
+  normalizeCollegeSearch,
+} from '@/lib/adminCollegesList';
 import { ExportCsvSplitButton } from '@/components/export/ExportCsvSplitButton';
 import { StandardTableIconAction } from '@/components/ui/StandardTableIconAction';
 import { collegePlacementRate } from '@/lib/adminCollegeProfile';
@@ -14,13 +21,37 @@ import {
   collegePlatformStatusTone,
 } from '@/lib/collegePlatformStatus';
 import { startAdminImpersonation } from '@/lib/adminImpersonationClient';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
+const DEFAULT_SORT = 'name_asc';
+const SEARCH_DEBOUNCE_MS = 300;
+const CSV_HEADERS = ['College', 'City', 'NAAC', 'Students', 'Placed', 'Rate', 'Status'];
+
 function collegeStatusKey(c) {
   return c.platformStatus || (c.active ? 'active' : 'inactive');
+}
+
+function collegeToCsvRow(c) {
+  return [
+    c.name,
+    c.city,
+    c.naac,
+    String(c.students),
+    String(c.placed),
+    `${collegePlacementRate(c.students, c.placed)}%`,
+    collegePlatformStatusLabel(collegeStatusKey(c)),
+  ];
+}
+
+async function fetchColleges(url, signal) {
+  const res = await fetch(url, { credentials: 'include', signal });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error || 'Failed to load colleges');
+  return json;
 }
 
 export default function AdminCollegesPage() {
@@ -28,30 +59,66 @@ export default function AdminCollegesPage() {
   const searchParams = useSearchParams();
   const redirectedView = useRef(false);
   const [colleges, setColleges] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [totalAll, setTotalAll] = useState(0);
+  const [settled, setSettled] = useState({ key: '', error: '' });
+  const [reloadKey, setReloadKey] = useState(0);
   const [proxyBusyId, setProxyBusyId] = useState('');
   const [proxyError, setProxyError] = useState('');
-  const [listError, setListError] = useState('');
+
+  // Server-side query state. Any search, filter, sort or page size change goes back to page 1.
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(ADMIN_COLLEGES_PAGE_SIZE);
+  const [sort, setSort] = useState(DEFAULT_SORT);
+  const [filter, setFilter] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
 
   const openCollege = (id, mode = 'view') => {
     const base = `/dashboard/admin/colleges/${id}`;
     router.push(mode === 'edit' ? `${base}?mode=edit` : base);
   };
 
-  const loadColleges = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch('/api/admin/colleges');
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || 'Failed to load colleges');
-      setColleges(Array.isArray(json.colleges) ? json.colleges : []);
-      setListError('');
-    } catch (e) {
-      setListError(e.message || 'Failed to load colleges');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  useEffect(() => {
+    const next = normalizeCollegeSearch(searchInput);
+    if (next === search) return undefined;
+    const t = setTimeout(() => {
+      setSearch(next);
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [searchInput, search]);
+
+  const listUrl = adminCollegesUrl({ page, limit: pageSize, sort, status: filter, q: search });
+  const requestKey = `${reloadKey}:${listUrl}`;
+  const isLoading = settled.key !== requestKey;
+  const listError = isLoading ? '' : settled.error;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchColleges(listUrl, controller.signal)
+      .then((json) => {
+        if (controller.signal.aborted) return;
+        const nextTotal = Number.isFinite(json.total) ? json.total : 0;
+        const lastPage = Math.max(1, Math.ceil(nextTotal / pageSize));
+        // Page beyond the end (rows removed since): jump to the last real page.
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+        setColleges(Array.isArray(json.colleges) ? json.colleges : []);
+        setTotal(nextTotal);
+        setTotalAll(Number.isFinite(json.totalAll) ? json.totalAll : nextTotal);
+        setSettled({ key: requestKey, error: '' });
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return;
+        setColleges([]);
+        setTotal(0);
+        setSettled({ key: requestKey, error: e.message || 'Failed to load colleges' });
+      });
+    return () => controller.abort();
+  }, [listUrl, requestKey, page, pageSize]);
 
   const loginAsCollege = async (college) => {
     if (!college?.id || !college.hasActiveCollegeAdmin) return;
@@ -65,10 +132,6 @@ export default function AdminCollegesPage() {
   };
 
   useEffect(() => {
-    loadColleges();
-  }, [loadColleges]);
-
-  useEffect(() => {
     if (redirectedView.current) return;
     const viewId = String(searchParams.get('view') || '').trim();
     if (!viewId) return;
@@ -76,38 +139,33 @@ export default function AdminCollegesPage() {
     router.replace(`/dashboard/admin/colleges/${viewId}`);
   }, [router, searchParams]);
 
-  const {
-    search,
-    setSearch,
-    filter,
-    setFilter,
-    sort,
-    setSort,
-    filtered: displayColleges,
-    filteredCount,
-    totalCount,
-    hasActiveFilters,
-    clearFilters,
-  } = useDataTableQuery(colleges, {
-    getSearchText: (c) => [c.name, c.city, c.naac].filter(Boolean).join(' '),
-    filterFn: statusActiveFilterFn,
-    sortOptions: COMMON_SORT_OPTIONS,
-  });
-
-  const getExportRows = (scope = 'current') => {
-    const headers = ['College', 'City', 'NAAC', 'Students', 'Placed', 'Rate', 'Status'];
-    const source = scope === 'full' ? colleges : displayColleges;
-    const rows = source.map((c) => [
-      c.name,
-      c.city,
-      c.naac,
-      String(c.students),
-      String(c.placed),
-      `${collegePlacementRate(c.students, c.placed)}%`,
-      collegePlatformStatusLabel(collegeStatusKey(c)),
-    ]);
-    return { headers, rows };
+  const fromFirstPage = (setter, fallback) => (value) => {
+    setter(value || fallback);
+    setPage(1);
   };
+
+  const hasActiveFilters = Boolean(searchInput.trim() || search || filter || sort !== DEFAULT_SORT);
+  const clearFilters = () => {
+    setSearchInput('');
+    setSearch('');
+    setFilter('');
+    setSort(DEFAULT_SORT);
+    setPage(1);
+  };
+
+  // Export covers every page for the chosen scope (filtered or all).
+  const getExportRows = useCallback(
+    async (scope = 'current') => {
+      const filters = scope === 'full' ? { sort } : { sort, status: filter, q: search };
+      const all = await fetchAllAdminColleges((url) => fetchColleges(url), filters);
+      return { headers: CSV_HEADERS, rows: all.map(collegeToCsvRow) };
+    },
+    [sort, filter, search],
+  );
+
+  const firstRow = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastRow = Math.min(total, page * pageSize);
+  const noun = total === 1 ? 'college' : 'colleges';
 
   return (
     <div className="animate-fadeIn flex flex-col gap-4 pb-8">
@@ -120,8 +178,8 @@ export default function AdminCollegesPage() {
         <div className="flex flex-wrap gap-2">
           <ExportCsvSplitButton
             filenameBase="admin_colleges"
-            currentCount={displayColleges.length}
-            fullCount={colleges.length}
+            currentCount={total}
+            fullCount={totalAll}
             getRows={getExportRows}
           />
           <Button variant="outline" render={<Link href="/dashboard/admin/pending-registrations" />}>Onboard colleges & employers</Button>
@@ -129,20 +187,29 @@ export default function AdminCollegesPage() {
         </div>
       </div>
 
-      {!isLoading && totalCount > 0 ? (
+      {listError ? (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center gap-3">
+            {listError}
+            <Button type="button" variant="outline" size="sm" onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {totalAll > 0 || hasActiveFilters ? (
         <DataTableToolbar
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search college, city, or NAAC…"
+          search={searchInput}
+          onSearchChange={setSearchInput}
+          searchPlaceholder="Search college, email, contact, city, or NAAC…"
           filter={filter}
-          onFilterChange={setFilter}
+          onFilterChange={fromFirstPage(setFilter, '')}
           filterOptions={STATUS_FILTER_OPTIONS}
           filterLabel="Status"
           sort={sort}
-          onSortChange={setSort}
+          onSortChange={fromFirstPage(setSort, DEFAULT_SORT)}
           sortOptions={COMMON_SORT_OPTIONS}
-          filteredCount={filteredCount}
-          totalCount={totalCount}
+          filteredCount={total}
+          totalCount={totalAll}
           hasActiveFilters={hasActiveFilters}
           onClear={clearFilters}
         />
@@ -151,24 +218,39 @@ export default function AdminCollegesPage() {
       <Card className="gap-0 py-0">
         <CardHeader className="border-b py-4">
           <CardTitle>College directory</CardTitle>
-          <CardDescription>{displayColleges.length} of {colleges.length} colleges</CardDescription>
+          <CardDescription aria-live="polite">
+            {isLoading
+              ? 'Loading…'
+              : listError
+                ? 'Colleges could not be loaded'
+                : total === 0
+                  ? '0 colleges'
+                  : `Showing ${firstRow.toLocaleString()}–${lastRow.toLocaleString()} of ${total.toLocaleString()} ${noun}`}
+          </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-        <Table>
+        <Table aria-busy={isLoading}>
           <TableHeader>
             <TableRow>
               {['College','City','NAAC','Students','Placed','Rate','Status','Actions'].map((label) => <TableHead key={label}>{label}</TableHead>)}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {displayColleges.length === 0 && totalCount > 0 ? (
+            {isLoading ? (
               <TableRow>
                 <TableCell colSpan={8} className="text-muted-foreground h-24 text-center">
-                  No colleges match your search or filters.
+                  Loading…
                 </TableCell>
               </TableRow>
             ) : null}
-            {displayColleges.map((c) => (
+            {!isLoading && !listError && colleges.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} className="text-muted-foreground h-24 text-center">
+                  {totalAll > 0 ? 'No colleges match your search or filters.' : 'No colleges found.'}
+                </TableCell>
+              </TableRow>
+            ) : null}
+            {!isLoading && colleges.map((c) => (
               <TableRow
                 key={c.id}
                 className="admin-row-clickable"
@@ -183,7 +265,7 @@ export default function AdminCollegesPage() {
                   }
                 }}
               >
-                <TableCell className="font-semibold">
+                <TableCell className="max-w-md min-w-56 font-semibold whitespace-normal">
                   <button
                     type="button"
                     className="admin-entity-name-btn"
@@ -194,6 +276,9 @@ export default function AdminCollegesPage() {
                   >
                     {c.name}
                   </button>
+                  {c.adminEmail || c.email ? (
+                    <div className="text-muted-foreground text-sm font-normal break-all">{c.adminEmail || c.email}</div>
+                  ) : null}
                 </TableCell>
                 <TableCell>{c.city}</TableCell>
                 <TableCell><StatusBadge tone="indigo">{c.naac || '—'}</StatusBadge></TableCell>
@@ -224,16 +309,21 @@ export default function AdminCollegesPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!isLoading && totalCount === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="text-muted-foreground h-24 text-center">
-                  {listError || 'No colleges found.'}
-                </TableCell>
-              </TableRow>
-            ) : null}
           </TableBody>
         </Table>
         </CardContent>
+        {!listError && total > 0 ? (
+          <TablePagination
+            label="Colleges pagination"
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={setPage}
+            onPageSizeChange={fromFirstPage(setPageSize, ADMIN_COLLEGES_PAGE_SIZE)}
+            pageSizes={ADMIN_COLLEGES_PAGE_SIZES}
+            disabled={isLoading}
+          />
+        ) : null}
       </Card>
     </div>
   );

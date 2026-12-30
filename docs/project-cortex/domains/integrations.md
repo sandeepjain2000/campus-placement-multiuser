@@ -36,7 +36,7 @@ Detailed AI limits, defaults and release gates: `ai-opportunity-search.md`, `res
 
 ## Email retry queue (2026-12-30)
 
-On Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` and GitHub `main`. AWS: authorised by the owner on 2026-12-30, not deployed when this was committed. Full rules: `src/lib/mailQueue/README.md`.
+On Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` and GitHub `main`. Live on AWS as `20261230-mail-queue` (2026-12-30), with migration 133 and a crontab entry every 5 minutes. Full rules: `src/lib/mailQueue/README.md`.
 
 - Every `sendMail` call reserves a daily slot under one database lock. At the limit the email is stored encrypted in `mail_queue` and `sendMail` returns `{ skipped: true, reason, queued: true, queueId, nextAttemptAt }`.
 - Order: password reset, verification, approval / enrollment key / welcome, offers and interviews, default, notices. Up to 5 retries. Account, link, key and offer state are checked again before sending.

@@ -21,7 +21,43 @@ import { getPasswordValidationError, validateEmail, validatePersonName } from '@
 import { SP_ACTIVE_ON } from '@/lib/studentProfileActive';
 import { auditNewValues, getRequestClientIp, writeAuditLog } from '@/lib/auditLog';
 import { healCollegeTenantsWithoutActiveAdmin } from '@/lib/adminOrganizationActive';
-import { COLLEGE_ADMIN_STATUS_FLAGS_SQL, collegeStatusFromRow } from '@/lib/collegePlatformStatus';
+import { COLLEGE_ACTIVE_SQL, COLLEGE_ADMIN_STATUS_FLAGS_SQL, collegeStatusFromRow } from '@/lib/collegePlatformStatus';
+import { parseAdminCollegesQuery } from '@/lib/adminCollegesList';
+
+/** Whitelisted sorts (values match COMMON_SORT_OPTIONS). `t.id` keeps page order stable. */
+const ORDER_BY = {
+  name_asc: `LOWER(t.name) ASC, t.id ASC`,
+  name_desc: `LOWER(t.name) DESC, t.id DESC`,
+  date_desc: `t.created_at DESC NULLS LAST, t.id DESC`,
+  date_asc: `t.created_at ASC NULLS LAST, t.id ASC`,
+};
+
+/** Escape LIKE wildcards so user input is matched literally. */
+function escapeLike(value) {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+const searchable = (expr) => `regexp_replace(${expr}, '\\s+', ' ', 'g')`;
+
+function buildFilterSql({ status, q }) {
+  const params = [];
+  let sql = '';
+  if (status === 'active') sql += ` AND ${COLLEGE_ACTIVE_SQL}`;
+  if (status === 'inactive') sql += ` AND NOT ${COLLEGE_ACTIVE_SQL}`;
+  if (q) {
+    params.push(`%${escapeLike(q)}%`);
+    const like = `ILIKE $1 ESCAPE '\\'`;
+    sql += ` AND (
+      ${searchable(`CONCAT_WS(' ', t.name, t.city, t.naac_grade, t.email, t.communication_email)`)} ${like}
+      OR EXISTS (
+        SELECT 1 FROM users u
+        WHERE u.tenant_id = t.id AND u.role = 'college_admin'
+          AND ${searchable(`CONCAT_WS(' ', u.first_name, u.last_name, u.email, u.communication_email)`)} ${like}
+      )
+    )`;
+  }
+  return { sql, params };
+}
 
 export const dynamic = 'force-dynamic';
 import { withApiHandlers } from '@/lib/platformErrorRoute';
@@ -37,6 +73,11 @@ async function __platform_GET(request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { searchParams } = new URL(request.url);
+    const parsed = parseAdminCollegesQuery(searchParams);
+    if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 });
+    const { page, limit, offset, sort } = parsed;
+
     // Align tenant flags before listing so employer campus lists stay consistent too.
     try {
       await healCollegeTenantsWithoutActiveAdmin(query);
@@ -44,13 +85,16 @@ async function __platform_GET(request) {
       console.warn('healCollegeTenantsWithoutActiveAdmin:', healErr?.message || healErr);
     }
 
-    const { searchParams } = new URL(request.url);
-    const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10));
-    const limit = Math.min(100, Math.max(1, Number.parseInt(searchParams.get('limit') || '50', 10)));
-    const offset = (page - 1) * limit;
+    // Filters shared by the COUNT and the page query, so both cover every college.
+    const filter = buildFilterSql(parsed);
+    const fromSql = `FROM tenants t WHERE t.type = 'college'${filter.sql}`;
+    const pageParams = [...filter.params, limit, offset];
 
-    const result = await query(
-      `SELECT
+    const [countRes, allRes, result] = await Promise.all([
+      query(`SELECT COUNT(*)::int AS n ${fromSql}`, filter.params),
+      query(`SELECT COUNT(*)::int AS n FROM tenants t WHERE t.type = 'college'`),
+      query(
+        `SELECT
         t.id,
         t.name,
         t.slug,
@@ -58,17 +102,23 @@ async function __platform_GET(request) {
         t.naac_grade,
         t.is_active,
         t.created_at,
+        t.email,
+        (
+          SELECT u.email FROM users u
+          WHERE u.tenant_id = t.id AND u.role = 'college_admin'
+          ORDER BY u.created_at ASC
+          LIMIT 1
+        ) AS admin_email,
         COUNT(sp.id) AS students,
         SUM(CASE WHEN sp.placement_status = 'placed' THEN 1 ELSE 0 END) AS placed,
         ${COLLEGE_ADMIN_STATUS_FLAGS_SQL}
-      FROM tenants t
+      FROM (SELECT t.* ${fromSql} ORDER BY ${ORDER_BY[sort]} LIMIT $${pageParams.length - 1} OFFSET $${pageParams.length}) t
       LEFT JOIN student_profiles sp ON sp.tenant_id = t.id AND ${SP_ACTIVE_ON}
-      WHERE t.type = 'college'
-      GROUP BY t.id, t.name, t.slug, t.city, t.naac_grade, t.is_active, t.created_at
-      ORDER BY t.created_at DESC
-      LIMIT $1 OFFSET $2`,
-      [limit, offset]
-    );
+      GROUP BY t.id, t.name, t.slug, t.city, t.naac_grade, t.is_active, t.created_at, t.email
+      ORDER BY ${ORDER_BY[sort]}`,
+        pageParams
+      ),
+    ]);
 
     const rows = result?.rows || [];
     return NextResponse.json({
@@ -88,10 +138,15 @@ async function __platform_GET(request) {
           activateAction: status.activateAction,
           hasActiveCollegeAdmin: Boolean(r.has_active_college_admin),
           createdAt: r.created_at || null,
+          email: r.email || '',
+          adminEmail: r.admin_email || '',
         };
       }),
+      total: countRes?.rows?.[0]?.n ?? 0,
+      totalAll: allRes?.rows?.[0]?.n ?? 0,
       page,
       limit,
+      sort,
     });
   } catch (error) {
     console.error('Failed to load admin colleges:', error.message);

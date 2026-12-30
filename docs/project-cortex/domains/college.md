@@ -102,9 +102,12 @@ flowchart LR
 | Sections | Removed |
 | Photo URL | Optional, saved when filled |
 | Academic Year | Default 2026-27, stored as `academicYearLabel` |
-| New-student password | `SANDBOX_DEFAULT_PASSWORD` |
+| New-student password | `SANDBOX_DEFAULT_PASSWORD`. The AWS pack keeps the existing constant |
+| Failed row | Undone on its own with a savepoint and gets no welcome email; other rows still import (PH-FN-31) |
+| Skills `None` | Treated as blank (PH-FN-33) |
+| Missing semester in export | Blank cell, so the file can be re-imported (PH-FN-32) |
 
-Template: `/api/college/students/import-template`. Do not import fake addresses.
+Template: `/api/college/students/import-template`. Do not import fake addresses. On AWS since 2026-12-30 without migration 124, so the AWS pack stores gender as `Male` / `Female`. The three fixes above are on AWS and in the local working tree, not yet on Vercel or GitHub. See `../work/2026-12-30-aws-bulk-registration-only/`.
 
 ### Permanent delete (2026-12-23, PH-DATA-01)
 

@@ -9,6 +9,7 @@ import { COMMON_SORT_OPTIONS } from '@/lib/tableQueryPresets';
 import { useToast } from '@/components/ToastProvider';
 import { formatDate } from '@/lib/utils';
 import { auditReportsFetcher, AUDIT_CLIENT_ERRORS } from '@/lib/auditReportsFetcher';
+import { fetchAllAdminColleges } from '@/lib/adminCollegesList';
 import ValidatedDateInput from '@/components/form/ValidatedDateInput';
 import { FIELD_IDS } from '@/lib/inputConstraints';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -21,6 +22,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import AdminFilterSelect from '@/components/AdminFilterSelect';
 
 const swrQuiet = { shouldRetryOnError: false, revalidateOnFocus: false };
+
+/** The college filter needs every college, and the API returns at most 100 per page. */
+async function fetchCollegeOptions() {
+  const colleges = await fetchAllAdminColleges(auditReportsFetcher, { sort: 'name_asc' });
+  return { colleges };
+}
 
 function toYmd(d) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -44,7 +51,7 @@ export default function AuditReportsPage({ scopeLabel = 'Audit Reports' }) {
 
   const { data: collegesData } = useSWR(
     isSuperAdmin ? '/api/admin/colleges?limit=100' : null,
-    auditReportsFetcher,
+    fetchCollegeOptions,
     swrQuiet,
   );
   const colleges = collegesData?.colleges || [];

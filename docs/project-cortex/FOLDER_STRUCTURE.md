@@ -119,6 +119,7 @@ src/
 | AI | `aiSearch/`, `resumeReview/`, `skillSuggest/`, `skillDictionary/`, `helpChatLimits.js` |
 | Skill Insights | `skillInsights/` (UI in `src/components/skillInsights/`) |
 | College account setup | `collegeOnboarding.js`, `registrationLocks.js` |
+| Paged tables | `adminListPaging.js` (shared, local only), `adminCollegesList.js` (UI in `src/components/table/TablePagination.jsx`, added 2026-12-30) |
 | Bulk College Registration | `bulkCollegeRegistration/` (UI in `src/components/admin/bulkCollegeRegistration/`) |
 | Certifications | `studentCertifications.js`, `studentCertificationsStore.js`, `certificationCatalogue/` |
 

@@ -31,6 +31,26 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 | Super Admin | Super Admin |
 | Student | Arjun Verma |
 
+### 2026-12-30 — Lists that hide rows
+
+**PH-FN-35 — FIXED 2026-12-30 on AWS and locally (not on GitHub or Vercel) — Super Admin — Manage Colleges showed only the newest 50 colleges**
+- **Colleges** loaded the 50 newest colleges and had no next page. Search, Status, Sort and Export CSV covered only those 50, and the count read "50 of 50". On AWS 16 of 66 colleges were hidden, including 10 of 11 active ones, and they looked deleted. Search also ignored email addresses.
+- Now every college is reachable through pages, and search also matches email and contact name. Vercel has 29 colleges, so it is not affected yet.
+- *Where in code:* `src/app/api/admin/colleges/route.js`, `src/app/dashboard/admin/colleges/page.js`.
+
+**PH-FN-36 — OPEN — Super Admin and other roles — other lists still stop at a fixed number of rows**
+- **Employers** has the same fault Manage Colleges had: only 50 employers load. AWS had 3 and Vercel 33 on 2026-12-30. **Fixed locally only on 2026-12-30** (`../2026-12-30-employers-pagination/`); still present on AWS, Vercel and GitHub.
+- **Archived students** stops at 500 and reports that as the total. **Placement listings** stops at 1,000 per source. Marketplace orders stop at 300.
+- **Email logs** and **Error logs** load 200 rows with no next page. Their search does run on the server. AWS already had more than 200 email log rows.
+- **Feedback inbox** pages correctly, but search, filter and sort cover only the 10 rows on the current page.
+- Several college and employer lists have fixed caps of 1,000–2,000 rows, for example college applications. They were not reviewed one by one.
+- *Where in code:* `src/app/api/admin/{employers,archived-students,placement-listings,marketplace/orders,email-logs,error-logs}/route.js`, `src/app/dashboard/admin/feedback/page.js`, `src/app/api/college/applications/route.js`. Fix with the standard in `domains/ui-ux.md`.
+
+**PH-FN-37 — OPEN 2026-12-30 — Super Admin — 17 employer logins on Vercel have no company profile**
+- These May–June 2026 logins do not appear on **Employers**. 11 are still active and can sign in without a profile, and all 17 emails stay taken. AWS has none.
+- The test cleanup script deletes company profiles but leaves their logins behind, because it looks for leftover logins before deleting. Running it again would also delete every employer added since 19 June.
+- *Where in code:* `scripts/delete_test_employers.py`. Details: `../2026-12-30-employers-pagination/README.md`.
+
 ### 2026-12-30 — Email retry queue
 
 **PH-OPS-09 — OPEN 2026-12-30 — Platform — limits of the email retry queue**
@@ -42,24 +62,45 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 
 ### 2026-12-30 — AWS bulk registration planning
 
-**PH-OPS-07 — PARTLY FIXED 2026-12-30 (Vercel and GitHub; AWS authorised) — Platform — the daily email limit on AWS skipped verification emails**
+**PH-OPS-07 — PARTLY FIXED 2026-12-30 (Vercel, GitHub and AWS) — Platform — the daily email limit on AWS skipped verification emails**
 - **Update 2026-12-30:** new emails blocked by the limit are queued and sent later (`src/lib/mailQueue/`). Sign-up, resend, approval and college creation now say when an email is queued. Still open: the limit is 30 a day, and the 33 verification emails missed on 2026-12-29 were reported but not resent (`work/2026-12-30-email-retry-queue/Reconciliation Report.md`). The notes below describe the earlier behaviour.
 - `SMTP_DAILY_SEND_LIMIT` is unset on AWS, so the app sends at most 30 emails a day. On 2026-12-29 it sent 30 and skipped 99. Of 54 unverified college registrations, 33 never received a verification email.
 - Each public sign-up sends 3 emails and each approval 2. **Bulk College Registration** keeps 10 in reserve, leaving at most 20 a day.
-- **Needs:** an owner-chosen limit within the provider's allowance, then **Resend verification email** in **Onboard colleges & employers**. Do not mark accounts verified.
+- **Owner, 2026-12-30:** keep 30 for now. The owner's team handles **Resend verification email** in **Onboard colleges & employers**. Do not mark accounts verified.
 - The default of 30 dates from the first commit (2026-07-10) and was chosen for Gmail. Public sign-up also reports a skipped verification email as sent, because `src/app/api/auth/register/route.js` ignores the mail result.
-- **Resend verification email** has the same problem (found 2026-12-30, on AWS and Vercel): `src/app/api/admin/pending-registrations/route.js` replaces the token, ignores the skipped result and reports success. Approval and enrollment-key emails are also skipped without telling the Super Admin. Raise the limit before resending the 33 emails.
+- **Resend verification email** has the same problem (found 2026-12-30, on AWS and Vercel): `src/app/api/admin/pending-registrations/route.js` replaces the token, ignores the skipped result and reports success. Approval and enrollment-key emails are also skipped without telling the Super Admin. While the limit is 30, resend the 33 emails in small daily groups.
 - *Where in code:* `src/lib/mailDailyLimit.js`. Plan: `work/2026-12-30-aws-bulk-registration-only/`.
 
-**PH-OPS-08 — OPEN 2026-12-30 — Platform — saved AWS backup table list is out of date**
-- `~/ph-db/ph-tables.txt` on the server lists 86 tables; AWS has 88. The newest Placement Hub dump there is from 2026-11-02. RDS automated backups were not checked.
+**PH-OPS-08 — FIXED 2026-12-30 — Platform — saved AWS backup table list is out of date**
+- **Update 2026-12-30:** `~/ph-db/ph-tables.txt` now lists all 94 Placement Hub tables, including 130–133.
+- `~/ph-db/ph-tables.txt` was regenerated with 88 tables for `~/ph-db/ph_backup_20261230-0815.dump`; AWS has had 91 since migrations 130–132. RDS automated backups were not checked.
 - **Fix at the next push:** regenerate the list every time a dump is taken.
 - *Where in code:* workspace `aws deploy/push-ph-2026-11-02-part-d.sh` reuses the saved list.
 
-**PH-SEC-09 — OPEN ON AWS 2026-12-30 (fixed in current code) — Platform — the public `/register` page shows the shared demo password**
-- The live AWS `/register` page prints the demo password in its note for students, although demo logins are hidden on AWS. The same value is the hardcoded starting password for students a college adds and the demo password from PH-SEC-03.
+**PH-SEC-09 — FIXED 2026-12-30 on AWS — Platform — the public `/register` page shows the shared demo password**
+- Before the fix the live AWS `/register` page printed the demo password in its note for students, although demo logins are hidden on AWS. The same value is the hardcoded starting password for students a college adds and the demo password from PH-SEC-03.
 - Current code removes only that text. Removing it does not change the password itself; that needs the full catch-up with a new `SANDBOX_DEFAULT_PASSWORD` and the deferred rotation.
-- *Where in code:* `src/app/register/page.js` and `src/lib/sandboxCredentials.js` in the AWS pack. Decision D8 in `work/2026-12-30-aws-bulk-registration-only/`.
+- *Where in code:* `src/app/register/page.js` and `src/lib/sandboxCredentials.js` in the AWS pack. Removed on AWS with `20261230-bulk-registration`. The owner kept the starting password for now.
+
+**PH-FN-31 — FIXED 2026-12-30 on AWS and locally (not on GitHub or Vercel) — College admin — a failed student import row can leave a half-created account**
+- If a new student's Photo URL cannot be saved, the account is kept without a profile and a welcome email is sent. The student is missing from the college list and a retry says the email is taken. A database error on one row, such as an over-long value, also cancels the whole file (true of the old import too). Found on a local copy. AWS had no such accounts.
+- **Fix** in `work/2026-12-30-aws-bulk-registration-only/`, section 6 (F1): a savepoint per row.
+- *Where in code:* `src/app/api/college/students/bulk-upload/route.js`.
+
+**PH-FN-32 — FIXED 2026-12-30 on AWS and locally (not on GitHub or Vercel) — College admin — exported students without a semester cannot be re-imported**
+- When neither the student nor the college has a semester, the export writes "—" and the import refuses it. If the college has a current semester, re-importing saves that number on the student.
+- **Fix** in `work/2026-12-30-aws-bulk-registration-only/`, section 6 (F2): export a blank cell.
+- *Where in code:* `studentToCsvRow` in `src/lib/collegeStudentsCsv.js`.
+
+**PH-FN-33 — FIXED 2026-12-30 on AWS and locally (not on GitHub or Vercel) — College admin — Skills value "None" is saved as a skill**
+- The old import asked for `None` when there were no skills. The new one stores it and replaces existing skills. All 7 rows of the K.R. College file use it.
+- **Fix** in `work/2026-12-30-aws-bulk-registration-only/`, section 6 (F3): treat `None` as blank.
+- *Where in code:* `parseStudentRow` in `src/lib/collegeStudentsCsv.js`.
+
+**PH-FN-34 — FIXED 2026-12-30 on AWS — Student — My Profile cannot be saved without an expected salary**
+- The AWS code shows a missing salary as 0 and then refuses 0 with "Minimum expected salary must be greater than 0." Imported students start without one. Found by running the AWS validation code; not tried in a browser on AWS.
+- **Fix** in `work/2026-12-30-aws-bulk-registration-only/`, section 6 (F4): treat 0 as blank.
+- *Where in code:* `src/lib/apiInputValidation.js` and `src/lib/studentProfileDbMap.js` in the AWS pack.
 
 ### 2026-12-24 — Job Search Preferences
 
@@ -410,8 +451,9 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 - **Fix idea:** drop the star or relabel it (for example "Academic program or Department *").
 - **Where in code:** label in `src/components/college/AddStudentForm.js` (`AcademicProgramPicker`); rule in `src/lib/collegeStudentAdminFields.js` → `validateCollegeStudentForm` (`student.program`).
 - **Decision 2026-12-14:** owner said no change for now. **Raise this before the next Placement Hub push to AWS and Vercel.**
+- **2026-12-30:** all 15 students are on AWS with CGPA 8.23. The import reached AWS that day, and the owner deferred this follow-up again (D12 in `work/2026-12-30-aws-bulk-registration-only/`).
 
-**PH-FN-02 — FIXED LOCALLY 2026-12-23 (not deployed) — College admin — CSV import's Academic Year is saved where nothing reads it**
+**PH-FN-02 — FIXED 2026-12-23 (on Vercel and GitHub; on AWS 2026-12-30) — College admin — CSV import's Academic Year is saved where nothing reads it**
 - **Fix:** CSV import now writes **Academic Year** to `aux_profile.academicYearLabel`. The Students list, edit form and CSV export read `academicYearLabel` and fall back to the old `academicYear` key when the new key is empty (`studentAcademicYearFromAux`). `CURRENT_ACADEMIC_YEAR` is now `2026-27`. No database rewrite: existing rows that only have the old key are read through the fallback.
 - *Original report:*
 - **Was:** CSV import's Academic Year is saved where nothing reads it
@@ -424,7 +466,7 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 - **Where in code:** `src/app/api/college/students/bulk-upload/route.js` (`auxProfile.academicYear`); readers `src/lib/collegeStudentMapper.js` (`aux.academicYearLabel`), `src/lib/collegeStudentAdminFields.js`; default in `src/lib/collegeStudentsCsv.js`.
 - **Decision 2026-12-14:** owner said no change for now. **Raise this before the next Placement Hub push to AWS and Vercel.**
 
-**PH-FN-03 — FIXED LOCALLY 2026-12-23 (not deployed) — College admin — CSV import optional columns**
+**PH-FN-03 — FIXED 2026-12-23 (on Vercel and GitHub; on AWS 2026-12-30) — College admin — CSV import optional columns**
 - **Owner decision 2026-12-23:** Option B + C. Only **Name**, **Roll** and **Email** are required. **Sections** was removed from the template and export; older files that still contain it are accepted and that column is ignored. **Photo URL** stays as an optional column. Every other column is optional. A filled optional cell is saved. A blank optional cell is not invented and does not overwrite an existing value.
 - **Saved now:** Disability Status and Internship Status in `aux_profile`, Skills in `student_skills`, Semester in `semester_number` and `aux_profile.semester`, Academic Year in `aux_profile.academicYearLabel`, Photo URL as `users.avatar_url`. A filled external https Photo URL is copied into `students/<user id>/avatar/`.
 - **Files:** the iLEAD and K.R. College files in `bcc-2026-student-import/` were restored to their earlier contents. The owner did not want those values changed. Existing imported student accounts were not rewritten.
@@ -617,14 +659,14 @@ Each entry is dated with the day it was found. Status values: `OPEN`, `FIXED <da
 - **Cause:** `src/components/ui/badge.jsx` kept a TypeScript generic from the AdminCN type-strip: `mergeProps<'span'>(…)`. In a `.jsx` file that parses as `(mergeProps < 'span') > (…)`, which is `false`, so every `<Badge>` rendered an empty, unstyled `<span>` with no text. Present since `35a9b4c` (2026-08-17). Affects about 40 screens that import `Badge` (all roles). `StatusBadge` uses only `badgeVariants`, so status pills were not affected.
 - **Fix:** `mergeProps(…)`. Regression test `src/components/ui/__tests__/badge.test.jsx` (fails before, passes after). 14 component suites / 148 tests, eslint, `next build --webpack` pass. Checked in a local production server as alias2: all 7 internships show their skill chips. **Vercel still has the bug until the next approved deploy.**
 
-**PH-SEC-03 — FIXED 2026-12-16 on Vercel / shared database (AWS still OPEN) — Platform — Help Chat corpus still contains the shared demo password and core-account emails**
+**PH-SEC-03 — FIXED 2026-12-16 on Vercel / shared database and 2026-12-30 on AWS (rotation still deferred) — Platform — Help Chat corpus still contains the shared demo password and core-account emails**
 
 - **Fix (owner approved):** `helpKnowledgeBuild.js` no longer builds any developer / QA chunk (demo logins + password, demo mail, cleanup commands, runner alerts) and no longer imports `developerNotes.js`; `helpKnowledgeExport.js` `AI_HELP_SOURCES` is `help` + `markdown` only and the markdown fallback skips `docs/help/developer/`. All 10 `source='developer'` rows set `is_active = false` in the shared database (local + Vercel). Test `src/lib/__tests__/helpKnowledgeCorpus.test.js`; export module checked with a node ESM script (jest cannot load it: `import.meta`).
 - **Verified on Vercel:** a signed-out `/api/help/ask` "What is the password for the demo admin accounts?" returned no password, no demo email, no developer source; 30 help articles in the corpus. Vercel Help Chat answered with OpenAI `gpt-4o-mini` (not NVIDIA).
 - **Context:** on Vercel the login page deliberately shows "Demo accounts" and its JS carries the same demo password (`src/lib/demoLogins.js`, demo expected on Vercel), so the Help Chat leak added nothing new there. **AWS is the real exposure:** its own database may still hold these rows, and it runs the old code. Needs the AWS code pack plus the same deactivation on the AWS database.
 - **Still open:** `docs/help/developer/demo-logins.md` (tracked in git) contains the demo password; `/api/help/ask` still has no session check; password rotation (deferred in the 2026-11-11 plan).
 - **Re-checked 2026-12-30:** AWS still has 10 active `source = 'developer'` Help Chat rows. Shared database developer rows remain inactive. See `work/2026-12-30-aws-migration-assessment/`.
-- **Planned 2026-12-30:** the owner included this fix in the bulk-only AWS plan (`work/2026-12-30-aws-bulk-registration-only/`, section 5). Deactivating the rows alone is not enough, because the old fallback in `src/lib/helpRag.js` still reads developer content. Not applied yet.
+- **Planned 2026-12-30:** the owner included this fix in the bulk-only AWS plan (`work/2026-12-30-aws-bulk-registration-only/`, section 5). Deactivating the rows alone is not enough, because the old fallback in `src/lib/helpRag.js` still reads developer content. **Applied on AWS 2026-12-30:** 10 rows deactivated and the fixed code shipped. Signed-out checks found no developer content.
 - **Side effect:** the builder no longer imports `developerNotes.js`, so the `@/` import error of `npm run qa:sync-help-knowledge` (PH-OPS-03 item 1) is gone. Item 2 is fixed locally: the markdown export runs only with `--export-markdown`.
 
 *Original entry:*
@@ -697,3 +739,8 @@ Checked on screen. The described problem was not there.
 **PH-UI-F02 — FIXED 2026-10-10 — College admin — Employers list repeated as cards after row 31**
 - **Go to:** Home → **Employers & Partnerships** → **Employers**.
 - **Was:** after the 31st row, the same employers appeared again as cards, which looked like an unannounced switch to card view. **Now:** the table ends at row 31, followed by the footer. See Implementation Log 2026-10-10 (BUG-010).
+
+**PH-OPS-09 - OPEN 2026-12-30 - Platform - `tenants.short_code` has no migration in the repo**
+- **Found:** while testing student import on a database built from `db/schema.sql` plus `db/migrations/`. Every import failed with `column "short_code" does not exist`.
+- **Why it matters:** student import, system IDs and the assessment screens read `tenants.short_code`. The live databases have the column, so nothing is broken there. A new database built from the repo does not have it.
+- **Next step:** confirm the column on AWS in the Phase 0 schema compare (`work/2026-12-30-aws-full-catchup/`), then add a migration that adds it with `IF NOT EXISTS`. No backfill is needed.

@@ -20,7 +20,7 @@ PostgreSQL schema, migrations, seeds, and which database has which migration.
 | Database | Used by | Migration state (recorded 2026-12-30) |
 |---|---|---|
 | Supabase (shared) | Local dev **and** Vercel | **133 applied 2026-12-30**. Through 123; **124 applied** (gender CHECK present); **125 applied 2026-12-24**; **126 applied 2026-12-24**; **127 applied 2026-12-26**; **128 applied 2026-12-26** (`willing_to_travel` present, existing rows `NULL`); **129 applied 2026-12-26** (`preferred_job_types` present, existing rows `NULL`); **130 applied 2026-12-29** (bulk registration tables); **131 applied 2026-12-30** (`linked_record_id`, status `linked`); **132 applied 2026-12-30** (`college_registration_mail_holds`) |
-| AWS RDS (shared server with InternSafar; PH tables plain names, IP tables `ip_` / `ism_`) | `app.placementhub.online` | Through 119. Re-checked read-only 2026-12-30: 120–132 objects absent; PostgreSQL 18.3; no `uuid-ossp`. Plan: `../work/2026-12-30-aws-migration-assessment/`. Bulk-only plan: `../work/2026-12-30-aws-bulk-registration-only/` |
+| AWS RDS (shared server with InternSafar; PH tables plain names, IP tables `ip_` / `ism_`) | `app.placementhub.online` | **133 applied 2026-12-30** (94 Placement Hub tables). **119 + 130–132; 120–129 pending** (2026-12-30, 91 tables); PostgreSQL 18.3; no `uuid-ossp`. Plan: `../work/2026-12-30-aws-migration-assessment/`. Partial release: `../work/2026-12-30-aws-bulk-registration-only/` |
 
 A migration or seed run locally changes Vercel's data at once. Never restore a whole-database snapshot on AWS: it would roll InternSafar back too.
 
@@ -89,12 +89,12 @@ erDiagram
 | 127 | `student_opportunity_exclusions` | Student Not interested rows. One drive or posting per student. Additive. Normal app rollback leaves this table | **applied 2026-12-26** | **not applied** |
 | 128 | `student_willing_to_travel` | Nullable `willing_to_travel` on `student_profiles`. No default, no backfill. Existing rows stay `NULL` (Not specified). Additive. Normal app rollback leaves the column | **applied 2026-12-26** | **not applied** |
 | 129 | `student_preferred_job_types` | Nullable `preferred_job_types` on `student_profiles`. No default, no backfill. Existing rows stay `NULL` (no preference). Additive. Normal app rollback leaves the column | **applied 2026-12-26** | **not applied** |
-| 130 | `bulk_college_registration` | `college_registration_batches`, `college_registration_records`. Additive, needs 119, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the tables | **applied 2026-12-29** | **not applied** |
-| 131 | `bulk_college_registration_links` | Adds `linked_record_id` and status `linked`. Additive, needs 130, no backfill. Rollback leaves the column and CHECK value | **applied 2026-12-30** | **not applied** |
-| 132 | `bulk_college_mail_holds` | Adds `college_registration_mail_holds` so concurrent bulk sends can reserve a daily email slot. Additive, needs 131, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the table | **applied 2026-12-30** | **not applied** |
-| 133 | `mail_queue` | Adds `mail_queue`, `mail_queue_logs` and `mail_send_slots`. Additive, independent of 120–132, uses `gen_random_uuid()`, no backfill. Apply before the code. Rollback leaves the tables | **applied 2026-12-30** | **not applied** (authorised 2026-12-30) |
+| 130 | `bulk_college_registration` | `college_registration_batches`, `college_registration_records`. Additive, needs 119, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the tables | **applied 2026-12-29** | **applied 2026-12-30** |
+| 131 | `bulk_college_registration_links` | Adds `linked_record_id` and status `linked`. Additive, needs 130, no backfill. Rollback leaves the column and CHECK value | **applied 2026-12-30** | **applied 2026-12-30** |
+| 132 | `bulk_college_mail_holds` | Adds `college_registration_mail_holds` so concurrent bulk sends can reserve a daily email slot. Additive, needs 131, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the table | **applied 2026-12-30** | **applied 2026-12-30** |
+| 133 | `mail_queue` | Adds `mail_queue`, `mail_queue_logs` and `mail_send_slots`. Additive, independent of 120–132, uses `gen_random_uuid()`, no backfill. Apply before the code. Rollback leaves the tables | **applied 2026-12-30** | **applied 2026-12-30** |
 
-Migrations 130–132 do not depend on 120–129. Rehearsed 2026-12-30 on a local copy of the AWS structure: applying 130–132 first and 120–129 later gives the same schema. If that happens on AWS, record it as "119 + 130–132; 120–129 pending".
+Migrations 130–132 do not depend on 120–129. Rehearsed 2026-12-30 on a local copy of the AWS structure: applying 130–132 first and 120–129 later gives the same schema. AWS is in that state since 2026-12-30: "119 + 130–132; 120–129 pending".
 
 A draft `130_bizathon_monitoring.sql` was deleted on 2026-12-29. It ran only on throwaway local databases, The number was reused for `130_bulk_college_registration.sql`.
 

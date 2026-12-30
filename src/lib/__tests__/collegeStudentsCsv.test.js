@@ -174,6 +174,27 @@ describe('collegeStudentsCsv strict import', () => {
     expect(parsed.student.skills).toEqual(['Python', 'SQL']);
   });
 
+  it('treats "None" in Skills as blank', () => {
+    const idx = buildHeaderIndex(STUDENT_CSV_HEADERS);
+    for (const cell of ['None', 'none', ' NONE ']) {
+      const parsed = parseStudentRow(fullRow({ Skills: cell }), idx, 2);
+      if (!parsed.ok) throw new Error(parsed.error);
+      expect(parsed.student.skills).toEqual([]);
+    }
+    const mixed = parseStudentRow(fullRow({ Skills: 'None; SQL' }), idx, 2);
+    expect(mixed.student.skills).toEqual(['SQL']);
+  });
+
+  it('exports a missing semester blank, so the row uploads again', () => {
+    const col = STUDENT_CSV_HEADERS.indexOf('Semester');
+    const exported = studentToCsvRow({ semester: '—', skills: [] })[col];
+    expect(exported).toBe('');
+    expect(studentToCsvRow({ semester: '5', skills: [] })[col]).toBe('5');
+    const parsed = parseStudentRow(fullRow({ Semester: exported }), buildHeaderIndex(STUDENT_CSV_HEADERS), 2);
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.student.semester).toBeNull();
+  });
+
   it.each([
     ['Male', 'male'],
     ['male', 'male'],

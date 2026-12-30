@@ -391,7 +391,7 @@ export default function AdminErrorLogsPage() {
               <TableBody>
                 {logs.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap text-sm">{formatDateTime(row.created_at)}</TableCell>
+                    <TableCell className="min-w-28 whitespace-normal text-sm">{formatDateTime(row.created_at)}</TableCell>
                     <TableCell className="font-mono text-xs">
                       <div>{row.reference || formatLogReference(row.id)}</div>
                       {row.error_code ? <div className="text-muted-foreground text-xs">{row.error_code}</div> : null}
@@ -404,14 +404,14 @@ export default function AdminErrorLogsPage() {
                     <TableCell className="min-w-36 text-sm">
                       {contextLabel(row.context)}
                     </TableCell>
-                    <TableCell className="max-w-40 font-mono text-xs">
+                    <TableCell className="w-56 min-w-48 max-w-56 whitespace-normal break-all font-mono text-xs">
                       {row.route || parseLogDetails(row).route || '—'}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="whitespace-normal break-words text-sm">
                       <div>{row.user_name || '—'}</div>
                       <div className="text-muted-foreground text-xs">{row.user_email || '—'}</div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <StatusBadge tone={severityTone(row.severity)}>
                         {row.status_code ?? '—'}
                       </StatusBadge>

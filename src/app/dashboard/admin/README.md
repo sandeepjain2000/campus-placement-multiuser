@@ -8,8 +8,8 @@ Role `super_admin`. Operates the whole platform: onboarding, directory, support,
 |---|---|---|---|
 | Overview | Platform overview | `overview/` | `/api/admin/dashboard` |
 | | Getting Started | `getting-started/` | `GettingStartedPage` |
-| Platform Directory | Colleges | `colleges/` | `/api/admin/colleges` (college profile screen: `components/admin/AdminCollegeProfileScreen.jsx`) |
-| | Employers | `employers/` | `/api/admin/employers` |
+| Platform Directory | Colleges | `colleges/` | `/api/admin/colleges` (server-side paging since 2026-12-30; college profile screen: `components/admin/AdminCollegeProfileScreen.jsx`) |
+| | Employers | `employers/` | `/api/admin/employers` (server-side paging since 2026-12-30) |
 | | Students | `students/` | `/api/admin/students` (server-side paging since 2026-12-02) |
 | | Placement listings | `placement-listings/` | `/api/admin/placement-listings` (+ compose email to a listing) |
 | | Marketplace | `marketplace/` | `AdminMarketplacePage` → `/api/admin/marketplace/providers`, `/services`, `/orders` |
@@ -29,6 +29,7 @@ Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`) 
 
 ## Rules that are easy to break
 
+- **Lists must be complete.** Do not run `useDataTableQuery` over one page of a capped API. Follow `colleges/page.js` or `employers/page.js` and `docs/project-cortex/domains/ui-ux.md` → "Lists and data tables". Lists that still have caps: PH-FN-36.
 - **Approval sets two things.** Approving a registration activates the user (`users.is_active`) and stamps `registration_approved_at`. "Active" vs "pending" labels for colleges and employers come from `src/lib/adminOrganizationActive.js` / `collegePlatformStatus.js`; do not compute them separately on a page.
 - **Proxy login** writes an audit entry and keeps the real admin in `impersonatorId`. Never let a proxied session change the super admin's own account.
 - **Platform settings** merge DB values (`platform_settings`) over client-safe defaults (`platformSettingsDefaults.js`). Validation is in `adminSettingsValidate.js`.

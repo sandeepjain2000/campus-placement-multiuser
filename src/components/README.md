@@ -9,7 +9,7 @@ All client components (`.jsx` / `.js`). Page-specific pieces often live next to 
 | `ui/` | shadcn / AdminCN primitives (`Button`, `Card`, `Table`, `Dialog`, `Field`, `Input`, `Select`, `Tabs`, `Badge`, `StatusBadge`, …) | [`ui/README.md`](ui/README.md) |
 | `form/` | Validated inputs: `ValidatedTextInput`, `ValidatedEmailInput`, `ValidatedNumberInput`, `ValidatedDateInput`, `SegmentedDateInput`, `CurrencyAmountInput` | — |
 | `layout/` | Page chrome: `AppPageHeader`, `AppContentCard`, `AppStatCard` | — |
-| `table/` | `TableBulkActionBar` (with `hooks/useTableRowSelection`) | — |
+| `table/` | `TableBulkActionBar` (with `hooks/useTableRowSelection`), `TablePagination` (standard pager for paged tables) | — |
 | `filters/` | `MultiSelectDropdown` | — |
 | `export/`, `import/` | `ExportCsvSplitButton`, `ImportCsvSplitButton` (CSV download/upload split buttons) | — |
 | `mobile/` | `ResponsiveWrapper` (desktop vs mobile render), `MobileHeader`, `MobileHamburgerMenu` | — |

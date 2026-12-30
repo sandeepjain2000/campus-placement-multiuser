@@ -35,6 +35,24 @@ flowchart TD
   K --> V[Verify in the running app]
 ```
 
+## Lists and data tables: never hide rows (owner, 2026-12-30)
+
+**Incident:** Manage Colleges called `GET /api/admin/colleges`, which returned the newest 50 colleges by default, and then searched, filtered, sorted and exported only those in the browser. The screen said "50 of 50". When AWS passed 50 colleges on 2026-12-29, older colleges disappeared and looked deleted. The same kind of cap had been fixed on Super Admin Students on 2026-12-02. Test data is usually smaller than the cap, so this stays invisible until production grows.
+
+Rules for every new or changed list, table, picker or export:
+
+1. **No silent caps.** If an API limits rows, it returns the real `total` and accepts paging. Raising the limit is not a fix. A deliberate "latest N" preview must say so on screen and link to the full list.
+2. **Server-side for lists that can grow.** Directories, logs and anything fed by bulk import page on the server. Search, filters and sort run in SQL before `LIMIT`, and the count uses the same `WHERE`. Add a unique tie-breaker such as `id` to every `ORDER BY`.
+3. **Client-side only for complete data.** `useDataTableQuery` is allowed only when the API returns every row. Never apply it to one page of a paged API.
+4. **Truthful counts.** The toolbar shows matching of all (`total` of `totalAll`). The table shows the range, for example "Showing 26–50 of 66".
+5. **Standard pager.** Use `src/components/table/TablePagination.jsx`: range, rows per page, Previous, "Page X of Y", Next. Changing search, filter, sort or page size returns to page 1. A page past the end moves to the last page. Ignore stale responses.
+6. **Export and pickers cover everything.** CSV export includes every matching row across all pages. Dropdowns and pickers load every option or search on the server.
+7. **Search what people have.** For people and organisations, search by email and contact name as well as the display name, and say so in the placeholder.
+8. **States.** Show loading, no data, no matches and a load error with a way to retry. An error must not look like an empty list.
+9. **Test past the cap.** Test with more rows than the page size and the API maximum. Find a row that is not on the first page, and check that the export count equals the total.
+
+Reference: `src/app/api/admin/colleges/route.js`, `src/lib/adminCollegesList.js`, `src/app/dashboard/admin/colleges/page.js`. Reuse the shared helpers in `src/lib/adminListPaging.js` (local only), as `src/app/api/admin/employers/route.js` and `src/app/dashboard/admin/employers/page.js` do. After an in-place edit, reload the page of results so filters and totals stay right. Also `src/app/api/admin/students/route.js` and the Bulk College Registration tracking table. Lists that still break these rules: PH-FN-36 in `../work/project-health/Known Gaps.md`.
+
 ## Confirmed behaviour
 
 - UI migration uses only the template the user names for that batch. Every screen in a batch gets the same depth.

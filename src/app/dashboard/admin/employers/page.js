@@ -4,12 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import DataTableToolbar from '@/components/DataTableToolbar';
-import { useDataTableQuery } from '@/hooks/useDataTableQuery';
+import { TablePagination } from '@/components/table/TablePagination';
+import { COMMON_SORT_OPTIONS, EMPLOYER_VERIFIED_FILTER_OPTIONS } from '@/lib/tableQueryPresets';
 import {
-  COMMON_SORT_OPTIONS,
-  EMPLOYER_VERIFIED_FILTER_OPTIONS,
-  employerVerifiedFilterFn,
-} from '@/lib/tableQueryPresets';
+  ADMIN_LIST_PAGE_SIZE,
+  ADMIN_LIST_PAGE_SIZES,
+  adminListUrl,
+  fetchAllAdminListRows,
+  normalizeListSearch,
+} from '@/lib/adminListPaging';
 import { ExportCsvSplitButton } from '@/components/export/ExportCsvSplitButton';
 import { StandardTableIconAction } from '@/components/ui/StandardTableIconAction';
 import AdminRecordModal from '@/components/admin/AdminRecordModal';
@@ -33,11 +36,27 @@ import {
   platformNoActivateReason,
 } from '@/lib/collegePlatformStatus';
 
+const LIST_PATH = '/api/admin/employers';
+const DEFAULT_SORT = 'name_asc';
+const SEARCH_DEBOUNCE_MS = 300;
+const CSV_HEADERS = ['Company', 'Industry', 'Total Hires', 'Verified', 'Account'];
+
+async function fetchEmployers(url, signal) {
+  const res = await fetch(url, { credentials: 'include', signal });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error || 'Failed to load employers');
+  return json;
+}
+
 /** Status key for a list row (`active`) or a detail record (`accountActive`). */
 function employerStatusKey(e) {
   if (e?.platformStatus) return e.platformStatus;
   const on = e?.accountActive ?? e?.active;
   return on !== false ? 'active' : 'inactive';
+}
+
+function employerToCsvRow(e) {
+  return [e.name, e.industry, String(e.hires), e.verified ? 'Yes' : 'No', collegePlatformStatusLabel(employerStatusKey(e))];
 }
 
 /** List-row fields that follow from a detail record returned by the API. */
@@ -86,8 +105,18 @@ export default function AdminEmployersPage() {
   const [proxyError, setProxyError] = useState('');
   const openedFromQuery = useRef(false);
   const [employers, setEmployers] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [listError, setListError] = useState('');
+  const [total, setTotal] = useState(0);
+  const [totalAll, setTotalAll] = useState(0);
+  const [settled, setSettled] = useState({ key: '', url: '', error: '' });
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Server-side query state. Any search, filter, sort or page size change goes back to page 1.
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(ADMIN_LIST_PAGE_SIZE);
+  const [sort, setSort] = useState(DEFAULT_SORT);
+  const [filter, setFilter] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
 
   const [panelMode, setPanelMode] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
@@ -104,24 +133,49 @@ export default function AdminEmployersPage() {
     setForm((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const loadEmployers = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch('/api/admin/employers');
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || 'Failed to load employers');
-      setEmployers(Array.isArray(json.employers) ? json.employers : []);
-      setListError('');
-    } catch (e) {
-      setListError(e.message || 'Failed to load employers');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  useEffect(() => {
+    const next = normalizeListSearch(searchInput);
+    if (next === search) return undefined;
+    const t = setTimeout(() => {
+      setSearch(next);
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [searchInput, search]);
+
+  const listUrl = adminListUrl(LIST_PATH, { page, limit: pageSize, sort, status: filter, q: search });
+  const requestKey = `${reloadKey}:${listUrl}`;
+  const isFetching = settled.key !== requestKey;
+  // A refresh after an edit keeps the current rows on screen.
+  const isLoading = isFetching && (settled.url !== listUrl || Boolean(settled.error));
+  const listError = isFetching ? '' : settled.error;
+  const reloadEmployers = () => setReloadKey((k) => k + 1);
 
   useEffect(() => {
-    loadEmployers();
-  }, [loadEmployers]);
+    const controller = new AbortController();
+    fetchEmployers(listUrl, controller.signal)
+      .then((json) => {
+        if (controller.signal.aborted) return;
+        const nextTotal = Number.isFinite(json.total) ? json.total : 0;
+        const lastPage = Math.max(1, Math.ceil(nextTotal / pageSize));
+        // Page beyond the end (an edit moved the last row out of the filter): jump to the last real page.
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+        setEmployers(Array.isArray(json.employers) ? json.employers : []);
+        setTotal(nextTotal);
+        setTotalAll(Number.isFinite(json.totalAll) ? json.totalAll : nextTotal);
+        setSettled({ key: requestKey, url: listUrl, error: '' });
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return;
+        setEmployers([]);
+        setTotal(0);
+        setSettled({ key: requestKey, url: listUrl, error: e.message || 'Failed to load employers' });
+      });
+    return () => controller.abort();
+  }, [listUrl, requestKey, page, pageSize]);
 
   const canLoginAsEmployer = (e) => Boolean(e?.id && e?.userId && e?.active !== false);
 
@@ -136,23 +190,19 @@ export default function AdminEmployersPage() {
     }
   };
 
-  const {
-    search,
-    setSearch,
-    filter,
-    setFilter,
-    sort,
-    setSort,
-    filtered: displayEmployers,
-    filteredCount,
-    totalCount,
-    hasActiveFilters,
-    clearFilters,
-  } = useDataTableQuery(employers, {
-    getSearchText: (e) => [e.name, e.industry].filter(Boolean).join(' '),
-    filterFn: employerVerifiedFilterFn,
-    sortOptions: COMMON_SORT_OPTIONS,
-  });
+  const fromFirstPage = (setter, fallback) => (value) => {
+    setter(value || fallback);
+    setPage(1);
+  };
+
+  const hasActiveFilters = Boolean(searchInput.trim() || search || filter || sort !== DEFAULT_SORT);
+  const clearFilters = () => {
+    setSearchInput('');
+    setSearch('');
+    setFilter('');
+    setSort(DEFAULT_SORT);
+    setPage(1);
+  };
 
   const closePanel = () => {
     setPanelMode(null);
@@ -232,6 +282,7 @@ export default function AdminEmployersPage() {
             : e,
         ),
       );
+      reloadEmployers();
       setPanelMode('view');
       setSaveError('');
     } catch (e) {
@@ -276,6 +327,7 @@ export default function AdminEmployersPage() {
           e.id === json.employer.id ? { ...e, ...employerStatusFields(json.employer) } : e,
         ),
       );
+      reloadEmployers();
       addToast(
         !nextActive
           ? 'Employer account deactivated.'
@@ -293,18 +345,19 @@ export default function AdminEmployersPage() {
     }
   };
 
-  const getExportRows = (scope = 'current') => {
-    const headers = ['Company', 'Industry', 'Total Hires', 'Verified', 'Account'];
-    const source = scope === 'full' ? employers : displayEmployers;
-    const rowsList = source.map((e) => [
-      e.name,
-      e.industry,
-      String(e.hires),
-      e.verified ? 'Yes' : 'No',
-      collegePlatformStatusLabel(employerStatusKey(e)),
-    ]);
-    return { headers, rows: rowsList };
-  };
+  // Export covers every page for the chosen scope (filtered or all).
+  const getExportRows = useCallback(
+    async (scope = 'current') => {
+      const filters = scope === 'full' ? { sort } : { sort, status: filter, q: search };
+      const all = await fetchAllAdminListRows(LIST_PATH, 'employers', (url) => fetchEmployers(url), filters);
+      return { headers: CSV_HEADERS, rows: all.map(employerToCsvRow) };
+    },
+    [sort, filter, search],
+  );
+
+  const firstRow = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastRow = Math.min(total, page * pageSize);
+  const noun = total === 1 ? 'employer' : 'employers';
 
   const selectedName = detail?.name || employers.find((e) => e.id === selectedId)?.name || 'Employer';
 
@@ -320,44 +373,69 @@ export default function AdminEmployersPage() {
           <Button variant="outline" render={<Link href="/dashboard/admin/pending-registrations" />}>Onboard colleges & employers</Button>
           <ExportCsvSplitButton
             filenameBase="admin_employers"
-            currentCount={displayEmployers.length}
-            fullCount={employers.length}
+            currentCount={total}
+            fullCount={totalAll}
             getRows={getExportRows}
           />
         </div>
       </div>
 
-      {!isLoading && totalCount > 0 ? (
+      {listError ? (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center gap-3">
+            {listError}
+            <Button type="button" variant="outline" size="sm" onClick={reloadEmployers}>Try again</Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {totalAll > 0 || hasActiveFilters ? (
         <DataTableToolbar
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search company or industry…"
+          search={searchInput}
+          onSearchChange={setSearchInput}
+          searchPlaceholder="Search company, email, contact, or industry…"
           filter={filter}
-          onFilterChange={setFilter}
+          onFilterChange={fromFirstPage(setFilter, '')}
           filterOptions={EMPLOYER_VERIFIED_FILTER_OPTIONS}
           filterLabel="Verification"
           sort={sort}
-          onSortChange={setSort}
+          onSortChange={fromFirstPage(setSort, DEFAULT_SORT)}
           sortOptions={COMMON_SORT_OPTIONS}
-          filteredCount={filteredCount}
-          totalCount={totalCount}
+          filteredCount={total}
+          totalCount={totalAll}
           hasActiveFilters={hasActiveFilters}
           onClear={clearFilters}
         />
       ) : null}
 
       <Card className="gap-0 py-0">
-        <CardHeader className="border-b py-4"><CardTitle>Employer directory</CardTitle><CardDescription>{displayEmployers.length} of {employers.length} employers</CardDescription></CardHeader>
+        <CardHeader className="border-b py-4">
+          <CardTitle>Employer directory</CardTitle>
+          <CardDescription aria-live="polite">
+            {isLoading
+              ? 'Loading…'
+              : listError
+                ? 'Employers could not be loaded'
+                : total === 0
+                  ? '0 employers'
+                  : `Showing ${firstRow.toLocaleString()}–${lastRow.toLocaleString()} of ${total.toLocaleString()} ${noun}`}
+          </CardDescription>
+        </CardHeader>
         <CardContent className="p-0">
-        <Table>
+        <Table aria-busy={isFetching}>
           <TableHeader><TableRow>{['Company','Industry','Total Hires','Verified','Account','Actions'].map((label) => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
           <TableBody>
-            {displayEmployers.length === 0 && totalCount > 0 ? (
+            {isLoading ? (
               <TableRow><TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  No employers match your search or filters.
+                  Loading…
               </TableCell></TableRow>
             ) : null}
-            {displayEmployers.map((e) => (
+            {!isLoading && !listError && employers.length === 0 ? (
+              <TableRow><TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
+                  {totalAll > 0 ? 'No employers match your search or filters.' : 'No employers found.'}
+              </TableCell></TableRow>
+            ) : null}
+            {!isLoading && employers.map((e) => (
               <TableRow
                 key={e.id}
                 className="admin-row-clickable"
@@ -372,7 +450,7 @@ export default function AdminEmployersPage() {
                   }
                 }}
               >
-                <TableCell className="font-semibold" onClick={(ev) => ev.stopPropagation()}>
+                <TableCell className="max-w-md min-w-56 font-semibold whitespace-normal" onClick={(ev) => ev.stopPropagation()}>
                   <div className="flex flex-wrap items-center gap-1">
                     <button
                       type="button"
@@ -390,8 +468,11 @@ export default function AdminEmployersPage() {
                       />
                     ) : null}
                   </div>
+                  {e.accountEmail ? (
+                    <div className="text-muted-foreground text-sm font-normal break-all">{e.accountEmail}</div>
+                  ) : null}
                 </TableCell>
-                <TableCell>{e.industry}</TableCell>
+                <TableCell className="max-w-64 whitespace-normal">{e.industry}</TableCell>
                 <TableCell>{e.hires}</TableCell>
                 <TableCell>
                   {e.blacklisted ? (
@@ -408,7 +489,7 @@ export default function AdminEmployersPage() {
                   </StatusBadge>
                 </TableCell>
                 <TableCell onClick={(ev) => ev.stopPropagation()}>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex items-center gap-1">
                     <StandardTableIconAction action="view" onClick={() => openPanel(e.id, 'view')} />
                     <StandardTableIconAction action="edit" onClick={() => openPanel(e.id, 'edit')} />
                     <StandardTableIconAction
@@ -426,14 +507,21 @@ export default function AdminEmployersPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!isLoading && totalCount === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
-                  {listError || 'No employers found.'}
-              </TableCell></TableRow>
-            ) : null}
           </TableBody>
         </Table>
         </CardContent>
+        {!listError && total > 0 ? (
+          <TablePagination
+            label="Employers pagination"
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={setPage}
+            onPageSizeChange={fromFirstPage(setPageSize, ADMIN_LIST_PAGE_SIZE)}
+            pageSizes={ADMIN_LIST_PAGE_SIZES}
+            disabled={isLoading}
+          />
+        ) : null}
       </Card>
 
       <AdminRecordModal

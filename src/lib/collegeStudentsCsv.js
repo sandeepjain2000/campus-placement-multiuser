@@ -190,7 +190,8 @@ export function studentToCsvRow(s) {
     if (h === 'CGPA') return String(s.cgpa ?? '');
     const map = {
       'Academic Year': s.academicYear,
-      Semester: s.semester,
+      // The list shows "—" when there is no semester; export it blank so the file uploads again.
+      Semester: s.semester === '—' ? '' : s.semester,
       Batch: s.batch || s.joiningAcademicYear || '',
       'Admission Year': s.batchYear != null ? String(s.batchYear) : '',
       'Graduation Year': s.graduationYear != null ? String(s.graduationYear) : '',
@@ -287,10 +288,11 @@ export function parseStudentRow(cells, idx, line, options = {}) {
   if (!email || !email.includes('@')) return { ok: false, error: `Line ${line}: Valid Email is required` };
 
   const skillsRaw = g('Skills');
+  // Older imports asked for "None" when a student had no skills. Treat it as blank.
   const skills = skillsRaw
     .split(/[;,]/)
     .map((x) => x.trim())
-    .filter(Boolean);
+    .filter((x) => x && x.toLowerCase() !== 'none');
   const tooLongSkill = skills.find((skill) => skill.length > 100);
   if (tooLongSkill) {
     return { ok: false, error: `Line ${line}: Each skill must be 100 characters or fewer` };

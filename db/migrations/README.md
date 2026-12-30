@@ -34,12 +34,12 @@ The runner wraps the file in one transaction. It uses the database in the curren
 | 127 | `student_opportunity_exclusions` | Student Not interested rows. One drive or posting per student. Additive. Normal app rollback leaves this table so saved exclusions stay. | **applied 2026-12-26** | **not applied** |
 | 128 | `student_willing_to_travel` | Nullable `willing_to_travel` on `student_profiles`. No default, no backfill. Existing rows stay `NULL` (Not specified). Additive. Normal app rollback leaves the column. | **applied 2026-12-26** | **not applied** |
 | 129 | `student_preferred_job_types` | Nullable `preferred_job_types` on `student_profiles`. No default, no backfill. Existing rows stay `NULL` (no preference). Additive. Normal app rollback leaves the column. | **applied 2026-12-26** | **not applied** |
-| 130 | `bulk_college_registration` | `college_registration_batches`, `college_registration_records`. Additive, needs 119, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the tables | **applied 2026-12-29** | **not applied** |
-| 131 | `bulk_college_registration_links` | Adds `linked_record_id` and status `linked`. Additive, needs 130, no backfill. Rollback leaves the column and CHECK value | **applied 2026-12-30** | **not applied** |
-| 132 | `bulk_college_mail_holds` | `college_registration_mail_holds` for concurrent bulk email-slot reservation. Additive, needs 131, no backfill. Rollback leaves the table | **applied 2026-12-30** | **not applied** |
-| 133 | `mail_queue` | `mail_queue`, `mail_queue_logs`, `mail_send_slots`. Additive, independent of 120–132, no backfill. Apply before the code. Rollback leaves the tables | **applied 2026-12-30** | **not applied** (authorised 2026-12-30) |
+| 130 | `bulk_college_registration` | `college_registration_batches`, `college_registration_records`. Additive, needs 119, no backfill. Holds no passwords, hashes or tokens. Rollback leaves the tables | **applied 2026-12-29** | **applied 2026-12-30** |
+| 131 | `bulk_college_registration_links` | Adds `linked_record_id` and status `linked`. Additive, needs 130, no backfill. Rollback leaves the column and CHECK value | **applied 2026-12-30** | **applied 2026-12-30** |
+| 132 | `bulk_college_mail_holds` | `college_registration_mail_holds` for concurrent bulk email-slot reservation. Additive, needs 131, no backfill. Rollback leaves the table | **applied 2026-12-30** | **applied 2026-12-30** |
+| 133 | `mail_queue` | `mail_queue`, `mail_queue_logs`, `mail_send_slots`. Additive, independent of 120–132, no backfill. Apply before the code. Rollback leaves the tables | **applied 2026-12-30** | **applied 2026-12-30** |
 
-AWS status above was re-checked read-only on 2026-12-30: objects for 120–132 are absent. Confirm again immediately before any AWS apply. Assessment: `docs/project-cortex/work/2026-12-30-aws-migration-assessment/`.
+AWS state on 2026-12-30: **119 + 130–132; 120–129 pending**. Do not describe it as "through 132". Confirm again immediately before any AWS apply. Assessment: `docs/project-cortex/work/2026-12-30-aws-migration-assessment/`.
 
 ## Writing a new migration
 
