@@ -163,6 +163,7 @@ db/
 | `next.config.mjs`, `securityHeaders.mjs` | Next config; CSP. Production builds force SWC even though Jest keeps `babel.config.js` |
 | `deploy.bat` / `deploy.ps1`, `push-vercel-env.ps1` | Only Vercel deploy and env push path |
 | `PlacementHub_AWS_First_Time_Setup_Guide.docx` | First-time AWS commands. Placeholders only in git |
+| `Namecheap_DNS_A_Record_General_Steps.md` | Namecheap A-record steps for one public hostname. Same file in `docs/project-cortex/`. No secrets |
 
 ## How to use this map
 

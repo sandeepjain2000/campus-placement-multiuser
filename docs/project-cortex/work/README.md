@@ -25,7 +25,7 @@ Each piece of work gets a folder here once it starts. Project health is the catc
 | `2026-12-08-login-throttle/` | Executed 2026-12-08 on GitHub, Vercel and AWS — `398670d` sign-in throttle (10 failed per email / 50 per IP in 15 min). **No schema / no backfill.** |
 | `2026-12-02-approval-status/` | Executed 2026-12-02/03 — `bfc8c0e` + migration **119** (`registration_approved_at` + trigger), blank-fill 39 local / 8 AWS. Fixes "Reactivate" on new registrations. |
 | `2026-11-11-security-findings-remediation/` | Candidate security test verification (PH-01…PH-04 + zip screenshots). **Plan only — no fixes yet.** See `Implementation Plan.md`. |
-| AWS first-time setup | Standing ops plan in `domains/deployment.md` (server/tables done 2026-10-21; app URL answers) |
+| AWS first-time setup | Standing ops plan in `domains/deployment.md` (server/tables done 2026-10-21; app URL answers). Namecheap A record: `Namecheap_DNS_A_Record_General_Steps.md` |
 
 Work done on Vercel only since 2026-12-14 (Job Tracker, AI opportunity search, CV review, fixes) has no folder here yet; its record is in `domains/deployment.md`, the two AI ops notes and Known Gaps. Feature specs (requirements, design, tasks) for that work live outside the repo in the workspace `.kiro/specs/`: `ai-nl-job-search`, `ai-resume-strength-review`, `batch-year-fix`, `dev-notes-password`, `job-tracker`, `skill-dictionary-management`.
 

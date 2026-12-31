@@ -3,6 +3,8 @@
 Changes to this folder, not to the product.
 
 ## 2026-12-31
+- Added the Namecheap A-record step to the AWS runbook and current AWS plans. Guide: `Namecheap_DNS_A_Record_General_Steps.md` (repo root and this pack). Updated `domains/deployment.md`, `domains/push-checklist.md`, `DECISIONS.md`, `FOLDER_STRUCTURE.md`, `PROJECT_INDEX.md`, `work/README.md`, `work/2026-12-30-aws-full-catchup/Implementation Plan.md` and `work/2026-12-30-aws-bulk-registration-only/Implementation Plan.md`.
+- Rechecked AWS app folders: Placement Hub live `~/placementhub` and latest rollback `~/placementhub-old-20261230-1206` only. Removed unused leftover `~/placementhub-20261223-ui.tar.gz`. Left database dumps, `.env` backups and InternSafar folders. Updated `STATUS.md` and `domains/deployment.md`.
 - Recorded AWS AI setup: `DEEPSEEK_API_KEY` added (Help Chat and AI search on), CV review Super Admin switch written off on the server, Suggest Skills left off (notice not approved). Updated `STATUS.md`.
 - Recorded the AWS full catch-up release `20261230-full-catchup` (GitHub `fff6e0b`), migrations 120-122 and 125-129 (2026-12-30) and post-deploy 123 plus 124 (2026-12-31). AWS schema now matches the shared database. Updated `STATUS.md`.
 

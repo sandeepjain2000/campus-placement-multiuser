@@ -23,7 +23,7 @@ Locked decisions. Details and commands stay in `domains/deployment.md` and the s
 | Server, database, EC2 | The same server, the same database, and the same EC2. The only thing different is the domain |
 | Public address | `https://app.placementhub.online/` |
 | Homepage | `placementhub.online` and `www` stay on the current homepage |
-| DNS | One A record for the subdomain, in Namecheap. Do not change `@` or `www` |
+| DNS | One A record for the subdomain, in Namecheap. Click-path: `Namecheap_DNS_A_Record_General_Steps.md`. Do not change `@` or `www`. A routine AWS app update leaves DNS unchanged. A new public hostname needs that one A record, then a new Nginx site and HTTPS for that name only |
 | Public IP | The server’s existing address. A second public IP is not required |
 | Process | Placement Hub on port 3001. InternSafar stays on port 3000 |
 | Memory | Add 4 GB swap for the build. Do not resize the server |

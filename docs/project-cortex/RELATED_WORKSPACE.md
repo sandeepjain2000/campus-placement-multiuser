@@ -10,7 +10,7 @@ Open the folders below only when the task needs them.
 |--------|------|----------------|
 | `campus-placement-multiuser` | Live edit + Vercel deploy tree | Always for product work |
 | `.kiro/specs/` | Feature specs | When a domain cites a spec |
-| `aws deploy` | AWS guides, packs and push plans | AWS deploy planning. Do not copy secrets into Cortex |
+| `aws deploy` | AWS guides, packs and push plans | AWS deploy planning. Do not copy secrets into Cortex. Namecheap A-record steps: `Namecheap_DNS_A_Record_General_Steps.md` in the app root and in this pack |
 | `Aws deployment documents` | Formal runbooks | Human runbooks |
 | `admincn-free` | AdminCN template | UI migration only when the user names it |
 | `gemini-tsx-handoff` | Gemini HTML mocks | InternSafar redesigns |

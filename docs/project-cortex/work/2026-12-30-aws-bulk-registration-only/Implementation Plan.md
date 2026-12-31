@@ -14,7 +14,7 @@ Reference: the full catch-up assessment in [`../2026-12-30-aws-migration-assessm
 | Data change | Deactivate 10 developer Help Chat rows (BF-HELP). No rows deleted |
 | Env changes | None. New students keep today's starting password (D10). The daily email limit stays at 30 for now (D3) |
 | New package | `xlsx` 0.20.3 from `cdn.sheetjs.com` (reachable from EC2 on 2026-12-30) |
-| Nginx, cron, S3 | No change |
+| Nginx, cron, S3, DNS | No change. A later hostname uses `Namecheap_DNS_A_Record_General_Steps.md` |
 | Downtime | One restart of PM2 `placementhub`, a few seconds. No write pause needed |
 | Rollback | Rename the previous app folder back. The new tables stay |
 | Biggest risk | The daily email limit of 30. It already blocked 99 emails on 2026-12-29, and each imported student needs a welcome email from the same 30 |

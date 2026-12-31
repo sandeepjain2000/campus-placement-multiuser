@@ -13,6 +13,7 @@ AWS setup, the AWS push runbook, every push since, and Vercel deploy rules.
 | `STATUS.md` | Current versions on each host |
 | `domains/push-checklist.md` | What must ship with the next push |
 | `PlacementHub_AWS_First_Time_Setup_Guide.docx` | Exact commands for first-time AWS setup |
+| `Namecheap_DNS_A_Record_General_Steps.md` (repo root and this pack) | Namecheap A-record click-path for one public hostname. No secrets. Added 2026-12-31 |
 | Workspace `aws deploy/PlacementHub/PlacementHub_AWS_Update_Redeployment_Guide.docx` | September 2026 update guide; where it differs, the runbook below reflects later pushes |
 | Workspace `aws deploy/AWS-PUSH-PLAN-*.md`, `aws deploy/push-*/` | Dated plans, scripts and packs for each push |
 
@@ -25,7 +26,7 @@ Recorded 2026-12-29. Done on 2026-10-21; reference only. Do not repeat on the li
 3. Back up the shared database and record InternSafar's tables and user count. Copy only Placement Hub's table structure from Supabase.
 4. Scan Supabase, load only the starting data the owner approves, and reset platform settings to production values. The full Supabase copy was not run.
 5. Build and start PM2 `placementhub` on 3001, then `pm2 save`.
-6. Add one Namecheap A record for `app`, a second Nginx site and HTTPS for that name only. Leave `@` and `www` alone.
+6. Add one Namecheap A record for `app` using `Namecheap_DNS_A_Record_General_Steps.md` (Host is the label only; copy the Value from the existing working record). Then add a second Nginx site and HTTPS for that name only. Leave `@` and `www` alone.
 7. Set up the crontab job for `/api/cron/semester-rollover` from the guide (`0 3 1,15 5,6 *` UTC, needs `CRON_SECRET`), then check the app, the homepage and InternSafar.
 
 ## General runbook: pushing an update to AWS
@@ -36,7 +37,17 @@ Plan (read-only):
 
 1. **Compare code.** Find the live version in `STATUS.md` and compare it with the code to ship (workspace `aws deploy/compare-head-vs-aws.ps1 -Ref <commit>`). A partial pack such as `20261223-ui` will show differences from its base commit; keep those live edits. List migrations, changed rules, env names, packages, cron and data writes at runtime. Go through `push-checklist.md` with the owner.
 2. **Compare databases read-only.** There is no migration table, so check the real columns and tables on AWS. Check free disk (a staged build is about 2.3 GB) and note both PM2 process IDs.
-3. **Write the plan** in workspace `aws deploy/AWS-PUSH-PLAN-<date>.md`, with scripts in `aws deploy/push-<date>-<name>/`. Cover scope, schema, backfill, affected accounts, env, steps, rollback and folders to delete. **Stop for owner approval.** Example: `AWS-PUSH-PLAN-2026-12-08-ph-throttle.md`.
+3. **Write the plan** in workspace `aws deploy/AWS-PUSH-PLAN-<date>.md`, with scripts in `aws deploy/push-<date>-<name>/`. Cover scope, schema, backfill, affected accounts, env, DNS, steps, rollback and folders to delete. **Stop for owner approval.** Example: `AWS-PUSH-PLAN-2026-12-08-ph-throttle.md`.
+
+## Namecheap A record (required when a public hostname is added)
+
+Recorded 2026-12-31. Click-path, isolation rules and `nslookup` checks: `Namecheap_DNS_A_Record_General_Steps.md`.
+
+- A routine Path B update of `app.placementhub.online` leaves Namecheap unchanged. Confirm the existing `app` record still answers, and leave `@`, `www` and mail records alone.
+- If the release adds a new public hostname, add that one A record first. Open Namecheap domain `placementhub.online`. Host is the label only, such as `app` or `competitions`. Copy the Value from the existing `app` record. Do not type the full hostname. Do not create a duplicate.
+- After DNS answers, add a **new** Nginx site and HTTPS for that name only. Do not edit the InternSafar or CMS Nginx files.
+- Do not point `placementhub.online` or `www.placementhub.online` at the EC2 address. Those names stay on the GitHub Pages homepage.
+- InternSafar is a different Namecheap domain (`internSafar.com`). Do not open it for a Placement Hub hostname.
 
 Execute (after approval):
 
@@ -60,7 +71,18 @@ Conditions:
 
 AWS first-time setup — plan for 2026-10-19.
 
-Current state is in `STATUS.md`: AWS live on `20261230-colleges-paging` (Manage Colleges pagination added to `20261230-mail-queue`, which added migration 133 and the email queue added to `20261230-bulk-registration`; 2026-12-30: `20261223-ui` plus Bulk College Registration and the simpler student import; migrations 119 + 130–132; 120–129 pending); Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` (2026-12-30). Shared database has migrations 128, 129, 130, 131, 132 and 133. GitHub `main` has Bulk College Registration (`fd47432`) and the History fix (`fafb41e`); the 2026-12-30 follow-up, migrations 131 and 132 and the shared password change were pushed on top of `fafb41e` the same day. Read-only AWS catch-up assessment 2026-12-30: `../work/2026-12-30-aws-migration-assessment/`. No AWS change was made during that assessment.
+Current state is in `STATUS.md`: AWS live on `20261230-full-catchup`. Folder check 2026-12-31: Placement Hub app copies are live `~/placementhub` and the latest rollback `~/placementhub-old-20261230-1206` only. The unused leftover `~/placementhub-20261223-ui.tar.gz` was removed the same day (local copy remains under workspace `aws deploy/push-2026-12-23-ph-ui/`). Database dumps, `.env` backups, InternSafar live and InternSafar rollback were left in place. Disk 57% used. Login `/login` returned 200. Both PM2 process IDs were unchanged.
+
+## AWS folder check (2026-12-31)
+
+Owner asked whether the server still had only the live app folder and the latest backup, and to remove any redundant copy.
+
+- Live Placement Hub runs from `~/placementhub` (PM2 `placementhub`, port 3001).
+- Latest Placement Hub rollback is `~/placementhub-old-20261230-1206`. No other `~/placementhub-old-*` folder was present. `~/placementhub-new` was absent.
+- InternSafar runs from `~/internship-portal`. Its latest rollback `~/internship-portal-old-20261104115812` was left alone.
+- Removed unused leftover `~/placementhub-20261223-ui.tar.gz` (52 MB). Nothing on the server opened it. The same pack remains in the workspace.
+- Left in place: `~/ph-db` dumps, Placement Hub and InternSafar `.env` backups, `~/db-backups`, and old `~/push-*` script folders (they are not app copies).
+- Disk 57% used (13 GB free). Both PM2 PIDs unchanged. `https://app.placementhub.online/login` 200.
 
 ## Manage Colleges pagination AWS release (2026-12-30) — executed
 
@@ -129,7 +151,7 @@ It will be the same server, and it will be the same database and the same EC2. T
 - InternSafar: existing public address → Nginx → port 3000.
 - Placement Hub: subdomain → the same public address → Nginx → port 3001.
 - Nginx chooses by the requested name.
-- One new A record, for the subdomain only, in Namecheap (Domain List → Manage `placementhub.online` → Advanced DNS). Host is the label only, such as `app`. Value is the existing address, written in the guide as `<ELASTIC_IP>`.
+- One new A record, for the subdomain only, in Namecheap. Follow `Namecheap_DNS_A_Record_General_Steps.md` (Domain List → Manage `placementhub.online` → Advanced DNS). Host is the label only, such as `app`. Value is the existing address, written in the guide as `<ELASTIC_IP>`.
 - Do not change `@`, `www`, or the nameservers. Do not also add the name in Route 53.
 
 The owner does not need a new AWS account login for these steps. Namecheap is required for the DNS record. Secret values are typed on the server, not into this file.
@@ -146,7 +168,7 @@ File storage stays on the bucket Placement Hub already uses on Vercel. InternSaf
 6. Scan Supabase. Copy every row only if the only accounts left are the core accounts the owner lists, and every activity count is zero. If that is not true, stop.
 7. Build with extra swap memory. Do not resize.
 8. Start Placement Hub on port 3001 beside InternSafar on 3000.
-9. Add the one Namecheap A record.
+9. Add the one Namecheap A record using `Namecheap_DNS_A_Record_General_Steps.md`.
 10. Turn on HTTPS for the subdomain only.
 11. Check the subdomain app, the homepage, and InternSafar.
 

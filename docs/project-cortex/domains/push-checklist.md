@@ -9,6 +9,7 @@ Items that must ship with the next push or deploy.
 | Topic | File |
 |-------|------|
 | Step-by-step AWS push process, AWS setup and every push since (latest AWS: `20261230-colleges-paging`, 2026-12-30), Vercel deploy rules | `deployment.md` |
+| Namecheap A record when a public hostname is added | `Namecheap_DNS_A_Record_General_Steps.md` and `deployment.md` |
 | AI opportunity search (env names, kill switch, limits, how to push Vercel env values) | `ai-opportunity-search.md` |
 | CV review (AI Resume Strength Review): env names, limits, retention, release checklist | `resume-strength-review.md` |
 | Current version on each host | `../STATUS.md` |
@@ -17,6 +18,8 @@ Items that must ship with the next push or deploy.
 ## Before the next Placement Hub push (AWS + Vercel)
 
 Remind the owner of these before packing or running `deploy.bat`. Ask whether to include each one. Do not change them without a yes.
+
+AWS DNS: a routine update of `app.placementhub.online` leaves Namecheap unchanged. If the release adds a new public hostname, add that one A record first using `Namecheap_DNS_A_Record_General_Steps.md`, then Nginx and HTTPS for that name only. Leave `@` and `www` on the homepage.
 
 | Added | Item | Details |
 |-------|------|---------|

@@ -16,7 +16,7 @@ This plan covers what is still on Vercel and locally after the AWS releases `202
 | Backfill | One: 23 student gender values are rewritten by migration 124 itself. Nothing else |
 | Required setting | `SANDBOX_DEFAULT_PASSWORD`. Without it colleges cannot add or import students |
 | AI | Recommended off for this release. Search, Suggest Skills and Help Chat work without it |
-| Packages, Nginx, cron, S3 | No new packages. No Nginx, cron or bucket change |
+| Packages, Nginx, cron, S3, DNS | No new packages. No Nginx, cron or bucket change. Namecheap stays unchanged: `app.placementhub.online` already has its A record. If a later release adds a public hostname, follow `Namecheap_DNS_A_Record_General_Steps.md` before Nginx and HTTPS |
 | Downtime | One restart of `placementhub`, a few seconds. No write pause |
 | Rollback | Simple until migration 124. After 124, drop its constraint first |
 
@@ -180,6 +180,7 @@ Values are added only to the staged copy of the live `.env`. No existing key is 
 
 ### Phase 5: swap and check
 
+- **DNS:** leave Namecheap unchanged. This release does not add a hostname. If a later release adds one, add that A record with `Namecheap_DNS_A_Record_General_Steps.md` before Nginx and HTTPS.
 - **Scope:** confirm no bulk run is active, swap folders, restart only `placementhub`.
 - **Verification, signed out:** `/login` and `/register/complete` 200; new pages redirect to `/login`; the other new APIs refuse access (401); `/api/registration/complete` with a bad token 400; cron without a secret 401 (`/api/cron/mail-queue` and the other cron routes); Help Chat shows no developer content; PM2 stable; InternSafar PID unchanged. Within 10 minutes after the swap, the crontab entry still exists and the mail queue log shows a successful run.
 - **Verification, signed in (owner's team):** open Job Tracker, My Profile, My CVs, Skill Insights, college Students, Skill Demand, Reports, the employer dashboard, the three new Platform Settings tabs, and the pending colleges list.
