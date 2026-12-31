@@ -391,3 +391,59 @@ export async function syncDefaultCvOnProfile(client, studentId, fileUrl) {
     }
   }
 }
+
+/**
+ * Resume presence for many students in a fixed number of queries. Same decision as
+ * `getStudentCvApplyState`: an active `student_cvs` row (archived rows excluded), otherwise the legacy
+ * path (`student_profiles.resume_url` plus `student_documents` resume rows) accepted only when the
+ * resolved URL is authoritative. `loadStudentCvVerificationSummaries` is not enough on its own because it
+ * counts `student_cvs` only. Used by Instant Job Alerts recipient selection.
+ *
+ * @param {{ studentId: string, resumeUrl?: string | null }[]} students `resumeUrl` is `student_profiles.resume_url`
+ * @returns {Promise<Map<string, boolean>>}
+ */
+export async function loadStudentHasResumeBulk(students) {
+  const map = new Map();
+  const list = Array.isArray(students) ? students : [];
+  const ids = list.map((s) => String(s.studentId));
+  if (!ids.length) return map;
+
+  const withActiveCv = new Set();
+  if (await isStudentCvsTableReady()) {
+    const r = await query(
+      `SELECT DISTINCT student_id FROM student_cvs
+       WHERE student_id = ANY($1::uuid[]) AND archived_at IS NULL`,
+      [ids],
+    );
+    for (const row of r.rows) withActiveCv.add(String(row.student_id));
+  }
+
+  const legacyIds = ids.filter((id) => !withActiveCv.has(id));
+  const docsByStudent = new Map();
+  if (legacyIds.length) {
+    const d = await query(
+      `SELECT student_id, document_type AS type, file_url AS url, uploaded_at AS "uploadedAt"
+       FROM student_documents WHERE student_id = ANY($1::uuid[])`,
+      [legacyIds],
+    );
+    for (const row of d.rows) {
+      const key = String(row.student_id);
+      if (!docsByStudent.has(key)) docsByStudent.set(key, []);
+      docsByStudent.get(key).push(row);
+    }
+  }
+
+  for (const s of list) {
+    const id = String(s.studentId);
+    if (withActiveCv.has(id)) {
+      map.set(id, true);
+      continue;
+    }
+    const resumeUrl = resolveStudentResumeUrl({
+      resumeUrl: s.resumeUrl,
+      documents: docsByStudent.get(id) || [],
+    });
+    map.set(id, isAuthoritativeResumeUrl(resumeUrl));
+  }
+  return map;
+}

@@ -55,3 +55,7 @@ AWS DNS: a routine update of `app.placementhub.online` leaves Namecheap unchange
 Remove a row once it ships or the owner drops it.
 
 Commands with Ctrl+H placeholders live in `PlacementHub_AWS_First_Time_Setup_Guide.docx` at the repo root. This folder records the decisions and the server check. It does not replace the guide.
+
+## Instant Job Alerts (2026-12-31)
+
+Done 2026-12-31: migration 134 and the code are on the shared database, Vercel, AWS and GitHub. Remaining: do not enable the platform email switch or set any campus to In-app and email without owner approval (D12, gates G-1 to G-6 in `job-alerts.md`).

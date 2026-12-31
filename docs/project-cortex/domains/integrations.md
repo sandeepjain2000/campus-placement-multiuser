@@ -52,3 +52,7 @@ On Vercel `dpl_G8koCTb1LQWMGMbDo3UQWakpNU17` and GitHub `main`. Live on AWS as `
 - Adding an env name: read it on the server only, document it here (name only), add it to `.env.vercel.production.local` and the AWS env with the next push, and list it in `push-checklist.md` until both hosts have it.
 - Never blank or rewrite an env file. `deploy.bat` rewrites `.env.local` through the Vercel CLI; check its keys after each deploy.
 - The email provider's name must never appear on screen (see `src/lib/email/README.md`).
+
+## Job alert email env name (2026-12-31)
+
+`JOB_ALERT_EMAIL_ISOLATED_TEST` (value `1`) allows job-alert email only against a local provider URL and a `ph_isolated_*` database, for tests. Never set it on Vercel or AWS. Job-alert email otherwise sends only when `VERCEL_ENV=production`. It uses the provider API only (no SMTP fallback). See `job-alerts.md`.

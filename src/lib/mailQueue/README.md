@@ -48,3 +48,16 @@ Not queued: `*_yop_copy` copies, and emails whose caller reports the failure or 
 ## Schema and tests
 
 `db/migrations/133_mail_queue.sql`. Without it, `sendMail` behaves as before. Tests: `__tests__/`.
+
+## Job-alert email context (2026-12-30, off by default)
+
+`job_alert_notice` (Instant Job Alerts, `src/lib/jobAlerts/`) is **not queued** and has the lowest priority. It uses the capacity reservation but not the retry queue, and it is stricter than any other context. The flags live in `policy.js` (`STRICT_CONTEXTS`):
+
+| Flag | Effect |
+|---|---|
+| `noSmtpFallback` | A provider failure never falls back to SMTP |
+| `requireZepto` | Sent only through the approved provider API; skipped when it is not configured |
+| `keepSlotOnUncertain` | An uncertain outcome keeps its capacity slot counted instead of releasing it |
+| `exactRecipientOnly` | Skipped when a redirect, override or demo/bounce rewrite would change the recipient |
+
+`reserveSlot(context, opts)` accepts optional `ceiling`, `state`, `guard`, `onGranted` and `timeoutsMs`, run inside the existing transaction and lock. Only the job-alert claim passes them; every other caller behaves exactly as before. `sendMail` accepts `queue.reservedSlotId` (a slot the caller already reserved, never reserved twice) and the pre-dispatch guards `abortSignal`, `deadlineAt` and `preSendCheck`. A handed-over slot is refused when migration 133 is missing.

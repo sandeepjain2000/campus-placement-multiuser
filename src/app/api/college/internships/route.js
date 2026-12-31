@@ -7,6 +7,8 @@ import { AND_JP_NOT_DELETED } from '@/lib/softDeleteSql';
 import { patchCollegeJobListingApproval } from '@/lib/collegeJobListingApproval';
 
 export const dynamic = 'force-dynamic';
+// Explicit function duration. The post-response job-alert email work is sized against this (src/lib/jobAlerts/limits.js).
+export const maxDuration = 120;
 import { withApiHandlers } from '@/lib/platformErrorRoute';
 export const revalidate = 0;
 

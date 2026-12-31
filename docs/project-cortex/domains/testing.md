@@ -186,3 +186,7 @@ Jest: `src/lib/__tests__/adminEmployersList.test.js` and `src/app/dashboard/admi
 ## Manage Colleges pagination (2026-12-30)
 
 Jest: `src/lib/__tests__/adminCollegesList.test.js` and `src/app/dashboard/admin/colleges/__tests__/page.test.jsx`. 73 targeted tests passed across 8 suites. A production build of the AWS tree with this change was checked against an isolated database with 131 colleges: paging, rows per page, sort, status filter, email search, full CSV export, profile and back, empty and error states, 390 px width and the Audit reports college filter. Any new list needs a test with more rows than its page size (`ui-ux.md` → "Lists and data tables").
+
+## Instant Job Alerts tests (2026-12-31)
+
+Isolated database suites under `src/lib/jobAlerts/__tests__/` clone `ph_isolated_ja_template` (built by `qa/jobAlerts/setup-isolated-db.mjs`). Browser walkthrough: `qa/jobAlerts/browser-walkthrough.cjs` (35 checks, local sink, synthetic accounts). Last full run: Jest 248 suites passed, 1 skipped (3382 passed, 1 skipped). No real email is sent by any of these. Commands and caveats: `job-alerts.md` Testing.

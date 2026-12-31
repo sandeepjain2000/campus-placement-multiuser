@@ -171,3 +171,7 @@ db/
 2. Open its README.
 3. Open the matching `domains/*.md`.
 4. Open live source.
+
+## Instant Job Alerts (2026-12-31)
+
+`src/lib/jobAlerts/` (README), `src/app/api/admin/job-alerts/`, `src/app/api/student/alert-preferences/`, `src/components/admin/JobAlertsSettingsTab.jsx`, `src/components/alerts/`, `src/app/dashboard/alerts/README.md`, `src/lib/alertsReturn.js`, `src/lib/safeInternalPath.js`, `qa/jobAlerts/`. Domain: `domains/job-alerts.md`.

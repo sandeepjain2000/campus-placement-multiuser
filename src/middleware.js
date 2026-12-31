@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { LEGACY_SESSION_COOKIE_NAMES, SESSION_COOKIE_NAME } from '@/lib/sessionPolicy';
+import { ALERTS_RETURN_PATH, isAlertsReturn } from '@/lib/alertsReturn';
 import { isPlacementApiPath } from '@/lib/placementReadRoute';
 import {
   ALUMNI_BROWSE_JOBS_PATH,
@@ -209,7 +210,10 @@ export default async function proxy(request) {
         secureCookie: SESSION_COOKIE_NAME.startsWith('__Secure-'),
       });
       if (token?.role) {
-        const dest = ROLE_HOME_PATHS[token.role] || '/dashboard';
+        // Signed in already and sent here from an alerts link: go to Alerts (exact allowlist, see lib/alertsReturn).
+        const dest = isAlertsReturn(request.nextUrl.searchParams)
+          ? ALERTS_RETURN_PATH
+          : (ROLE_HOME_PATHS[token.role] || '/dashboard');
         return redirectTo(redirectTarget(request, dest), request, nonce);
       }
     }
@@ -227,9 +231,11 @@ export default async function proxy(request) {
       secureCookie: SESSION_COOKIE_NAME.startsWith('__Secure-'),
     });
 
-    // Unauthenticated → login
+    // Unauthenticated → login. Only the Alerts page carries a return value, and only that exact value.
     if (!token?.role) {
-      return redirectTo(redirectTarget(request, '/login'), request, nonce);
+      const login = redirectTarget(request, '/login');
+      if (pathname === ALERTS_RETURN_PATH) login.searchParams.set('next', ALERTS_RETURN_PATH);
+      return redirectTo(login, request, nonce);
     }
 
     const role = token.role;

@@ -1,5 +1,7 @@
 import { query } from '@/lib/db';
 import { notifyStudentsListingApproved } from '@/lib/jobPostingCollegeApproval';
+import { handleApproval } from '@/lib/jobAlerts/process';
+import { kindForJobType } from '@/lib/jobAlerts/recipients';
 import { AND_JP_NOT_DELETED } from '@/lib/softDeleteSql';
 
 /**
@@ -32,7 +34,7 @@ export async function patchCollegeJobListingApproval({
        AND jp.status = 'published'
        AND jp.job_type = ANY($7::varchar[])
        ${AND_JP_NOT_DELETED}
-     RETURNING jp.id, jp.title, jp.job_type, ep.company_name, jpv.college_status`,
+     RETURNING jp.id, jp.title, jp.job_type, ep.company_name, jpv.college_status, jpv.approved_at`,
     [nextStatus, userId, rejectionReason, jobId, tenantId, fromStatuses, jobTypes],
   );
 
@@ -60,11 +62,21 @@ export async function patchCollegeJobListingApproval({
 
   const row = updated.rows[0];
   if (row.college_status === 'approved') {
-    await notifyStudentsListingApproved(null, {
+    // Instant Job Alerts decides between the targeted path and today's broadcast per campus. When the campus is
+    // Off (or the feature is not installed) the callback below runs exactly as before, with the same error behaviour.
+    await handleApproval({
       tenantId,
-      title: row.title,
+      kind: kindForJobType(row.job_type),
+      opportunityId: row.id,
+      approvedAt: row.approved_at,
       jobType: row.job_type,
-      companyName: row.company_name,
+      title: row.title,
+      legacy: () => notifyStudentsListingApproved(null, {
+        tenantId,
+        title: row.title,
+        jobType: row.job_type,
+        companyName: row.company_name,
+      }),
     });
   }
 

@@ -335,14 +335,20 @@ export {
  */
 export async function sendMail(opts) {
   const { queue: queueMeta, ...mail } = opts || {};
-  if (!(await isMailQueueReady())) return deliverMail(mail);
-  const run = { meta: queueMeta || {}, slotId: null, logId: null, outcome: null, managed: true };
+  if (!(await isMailQueueReady())) {
+    // A slot reserved by the caller only means something when the reservation tables exist.
+    if (queueMeta?.reservedSlotId) return { skipped: true, reason: 'capacity_mechanism_missing' };
+    return deliverMail(mail);
+  }
+  // reservedSlotId: the caller already reserved capacity (job alerts), so deliverMail must not reserve again.
+  const run = { meta: queueMeta || {}, slotId: queueMeta?.reservedSlotId || null, logId: null, outcome: null, managed: true };
   let result;
   try {
     result = await deliverMail(mail, run);
   } catch (err) {
-    await settleSlot(run.slotId);
     const policy = mailPolicy(mail.context);
+    // An uncertain outcome may have reached the recipient, so contexts that ask for it keep the slot counted.
+    await settleSlot(run.slotId, { keepCounted: policy.keepSlotOnUncertain && run.outcome === 'uncertain' });
     if (run.outcome === 'transient' && policy.queueOnFailure && !run.meta.skip) {
       const queued = await tryEnqueue(mail, run.meta, {
         code: 'send_failed',
@@ -418,6 +424,7 @@ async function deliverMail(opts, run = null) {
   const zeptoFrom = zeptoReady ? getZeptoFrom(platform) : null;
   const gmailFrom = formatFrom(platform);
   const transport = createTransport();
+  const strict = mailPolicy(context);
   const logBase = {
     context: context || 'unspecified',
     originalTo,
@@ -425,6 +432,13 @@ async function deliverMail(opts, run = null) {
     userId,
     recipientUserId,
   };
+
+  // Contexts that must only leave through the approved provider never fall back to another transport.
+  if (strict.requireZepto && !(zeptoReady && zeptoFrom)) {
+    console.warn(`${logCtx} skip: the approved provider is not configured`);
+    await persistMailDeliveryLog({ ...logBase, status: 'skipped', skipReason: 'provider_not_configured', resolvedTo: null });
+    return { skipped: true, reason: 'provider_not_configured' };
+  }
 
   if (!zeptoFrom && !gmailFrom) {
     console.warn(`${logCtx} skip: no From address (set ZEPTOMAIL_FROM_EMAIL or EMAIL_FROM / SMTP_USER)`);
@@ -474,6 +488,16 @@ async function deliverMail(opts, run = null) {
 
   const routedTo = resolveRecipients(afterBounceGuard, platform, { skipRecipientRedirect });
   const to = withAlsoDeliverTo(routedTo, alsoDeliverTo);
+  if (strict.exactRecipientOnly) {
+    // No redirect, override, rewrite or extra recipient may move this email outside the approved destination.
+    const same = String(normalizeTo(to)).trim().toLowerCase() === String(normalizeTo(originalTo)).trim().toLowerCase()
+      && !String(alsoDeliverTo || '').trim();
+    if (!same) {
+      console.warn(`${logCtx} skip: the recipient would be changed by a redirect or guard`);
+      await persistMailDeliveryLog({ ...logBase, status: 'skipped', skipReason: 'recipient_would_change', afterCommunicationTo, resolvedTo: to });
+      return { skipped: true, reason: 'recipient_would_change' };
+    }
+  }
   const redirected =
     String(normalizeTo(afterBounceGuard)) !== String(Array.isArray(routedTo) ? routedTo.join(',') : routedTo);
   if (redirected) {
@@ -514,6 +538,8 @@ async function deliverMail(opts, run = null) {
   let dailyLimit = { reached: false };
   if (run?.queueId) {
     // The queue worker already reserved this slot.
+  } else if (run?.slotId) {
+    // The caller reserved the slot in its own capacity transaction (job alerts). Never reserve twice.
   } else if (run) {
     const slot = await reserveSlot(context);
     run.slotId = slot.slotId;
@@ -547,6 +573,14 @@ async function deliverMail(opts, run = null) {
     };
   }
 
+  // Last gate before anything leaves the process: deadline, cancellation and the caller's own revalidation.
+  const stopReason = await preDispatchStop(run?.meta);
+  if (stopReason) {
+    console.warn(`${logCtx} skip before dispatch: ${stopReason}`);
+    await persistMailDeliveryLog({ ...logBase, status: 'skipped', skipReason: stopReason, afterCommunicationTo, resolvedTo: to });
+    return { skipped: true, reason: stopReason };
+  }
+
   const html = mailOpts.html || (mailOpts.text ? mailOpts.text.replace(/\n/g, '<br/>') : '');
   let zeptoError = null;
 
@@ -560,6 +594,7 @@ async function deliverMail(opts, run = null) {
         replyTo,
         from: zeptoFrom,
         platform,
+        ...(run?.meta?.abortSignal ? { signal: run.meta.abortSignal } : {}),
       });
       console.info(
         `${logCtx} sent ok via=zeptomail to=%s subject=%s messageId=%s response=%s`,
@@ -599,7 +634,8 @@ async function deliverMail(opts, run = null) {
 
   const zeptoOutcome = zeptoError ? classifySendError(zeptoError, 'http') : null;
   // A queued retry must not go out twice when the first provider may have accepted it.
-  const stopFallback = Boolean(run?.queueId) && zeptoOutcome === 'uncertain';
+  const stopFallback = (Boolean(run?.queueId) && zeptoOutcome === 'uncertain')
+    || (strict.noSmtpFallback && Boolean(zeptoError));
 
   if (!transport || !gmailFrom || stopFallback) {
     const e = zeptoError || new Error('No Gmail SMTP backup available after ZeptoMail failure');
@@ -682,6 +718,32 @@ async function deliverMail(opts, run = null) {
     });
     throw err;
   }
+}
+
+/**
+ * Checks that run immediately before a provider call, for callers that pass them in `queue`:
+ *   abortSignal   the caller cancelled this send
+ *   deadlineAt    epoch ms after which no new provider call may start
+ *   preSendCheck  async () => ({ ok, reason }) re-validation of the recipient and platform state
+ * A send abandoned by the caller must never start later, so the deadline is checked again after the revalidation.
+ * @returns {Promise<string | null>} a short reason to skip, or null to go ahead
+ */
+async function preDispatchStop(meta) {
+  if (!meta) return null;
+  const late = () => (meta.deadlineAt && Date.now() >= meta.deadlineAt ? 'deadline_passed' : null);
+  if (meta.abortSignal?.aborted) return 'send_aborted';
+  if (late()) return late();
+  if (typeof meta.preSendCheck === 'function') {
+    try {
+      const r = await meta.preSendCheck();
+      if (!r?.ok) return `revalidation_${String(r?.reason || 'failed')}`.slice(0, 60);
+    } catch {
+      return 'revalidation_error';
+    }
+    if (meta.abortSignal?.aborted) return 'send_aborted';
+    if (late()) return late();
+  }
+  return null;
 }
 
 function mailAppOrigin() {

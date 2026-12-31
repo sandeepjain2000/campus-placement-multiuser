@@ -44,17 +44,36 @@ export async function notifyCollegeAdminsOfTenant(tenantId, { title, message, ty
   });
 }
 
-/** One row per active student on the tenant (e.g. new internship published). */
+/**
+ * One row per active CAMPUS student on the tenant (e.g. new internship published). Alumni accounts are not
+ * included: campus opportunities are not visible to them (`studentAlumni.js`). A student with no profile row is
+ * still included, as before. Alumni jobs go through `notifyAlumniStudentsOfTenant` instead.
+ */
 export async function notifyStudentsOfTenant(tenantId, { title, message, type = 'info', link = null }, client = null) {
   const q = client ? client.query.bind(client) : query;
   const t = clipTitle(title);
-  const result = await q(
-    `INSERT INTO notifications (user_id, title, message, type, link)
-     SELECT id, $2, $3, $4, $5
-     FROM users
-     WHERE tenant_id = $1::uuid AND role = 'student' AND is_active = true`,
-    [tenantId, t, message, type, link],
-  );
+  let result;
+  try {
+    result = await q(
+      `INSERT INTO notifications (user_id, title, message, type, link)
+       SELECT u.id, $2, $3, $4, $5
+       FROM users u
+       LEFT JOIN student_profiles sp ON sp.user_id = u.id
+       WHERE u.tenant_id = $1::uuid AND u.role = 'student' AND u.is_active = true
+         AND COALESCE(sp.is_alumni, false) = false`,
+      [tenantId, t, message, type, link],
+    );
+  } catch (e) {
+    // Older schemas without student_profiles.is_alumni keep the original behaviour.
+    if (e?.code !== '42703') throw e;
+    result = await q(
+      `INSERT INTO notifications (user_id, title, message, type, link)
+       SELECT id, $2, $3, $4, $5
+       FROM users
+       WHERE tenant_id = $1::uuid AND role = 'student' AND is_active = true`,
+      [tenantId, t, message, type, link],
+    );
+  }
   await mirrorInAppAlertToYopmail({
     title: t,
     message,

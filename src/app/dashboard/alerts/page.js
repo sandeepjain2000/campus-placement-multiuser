@@ -2,8 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
+import Link from 'next/link';
 import { RotateCcw, Star, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ToastProvider';
+import JobAlertEmailPreference from '@/components/alerts/JobAlertEmailPreference';
+import { safeInternalPath } from '@/lib/safeInternalPath';
 import { getInitials, timeAgo } from '@/lib/utils';
 import AlertsInboxSkeleton from '@/components/AlertsInboxSkeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -61,6 +64,8 @@ export default function AlertsEmailPage() {
             time: timeAgo(n.created_at),
             read: Boolean(n.is_read),
             starred: Boolean(n.is_starred),
+            // Only a same-site path is ever used as a destination (shared with the notification bell).
+            link: safeInternalPath(n.link),
           }))
         : [],
     [data],
@@ -213,6 +218,8 @@ export default function AlertsEmailPage() {
           ) : null}
         </div>
       </header>
+
+      <JobAlertEmailPreference />
 
       <Card className="alerts-inbox-card">
         <div className="alerts-inbox-nav">
@@ -417,6 +424,11 @@ export default function AlertsEmailPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                     <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>{email.subject}</h2>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      {email.link && mailbox !== 'trash' ? (
+                        <Button render={<Link href={email.link} />} nativeButton={false} size="sm" data-testid="alert-open-link">
+                          Open
+                        </Button>
+                      ) : null}
                       {mailbox !== 'trash' ? (
                         <>
                           <Button

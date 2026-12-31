@@ -47,3 +47,19 @@ Locked decisions. Details and commands stay in `domains/deployment.md` and the s
 File storage stays on the bucket Placement Hub already uses. Do not create or change a bucket for this setup. The database login stays the existing one on that server. A separate Placement Hub login is not a new server or a new database, and it is not part of this setup.
 
 Still open: what happens to the Vercel site after AWS is up.
+
+## Instant Job Alerts (2026-12-31, owner-approved; details in `domains/job-alerts.md`)
+
+| Decision | Outcome |
+|---|---|
+| Not AI | Rule-based eligibility, no AI matching |
+| Per-campus mode | Off (default), In-app only, In-app and email; Super Admin controls it |
+| Cutover | Switching on never alerts earlier approvals; uncertain history is skipped and shown as "Opportunities left out" |
+| Alumni | Legacy approval broadcast no longer sends to alumni |
+| Email content | One generic email, link `/dashboard/alerts`, no opportunity details |
+| Limits | One email per person per 24 h; capacity ceiling 15 of the shared limit |
+| Sign-in return | Only the exact `/dashboard/alerts` value is honoured after sign-in |
+| D12 | Actual email delivery stays disabled until separately approved (pending) |
+| D16 | Initial email pilot limited to 2 or 3 owner-confirmed genuine aliases (max 3), matched by hash of the exact login email; `communication_email` differing means skip, not redirect |
+| No fallback | No SMTP fallback, no recipient redirect, no retry for job-alert mail |
+| G-3 | Real-runtime latency is resolved only by a separately authorised single-recipient pilot |

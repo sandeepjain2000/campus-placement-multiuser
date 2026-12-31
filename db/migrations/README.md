@@ -1,6 +1,6 @@
 # `db/migrations/` — numbered schema and data changes
 
-134 SQL files, `002_…` to `133_…` (123 lives in `post-deploy/`). There is no migration table: nothing records which files ran. Each database is tracked by hand in the cortex (`docs/project-cortex/domains/deployment.md`, `STATUS.md`, Known Gaps).
+135 SQL files, `002_…` to `134_…` (123 lives in `post-deploy/`). There is no migration table: nothing records which files ran. Each database is tracked by hand in the cortex (`docs/project-cortex/domains/deployment.md`, `STATUS.md`, Known Gaps).
 
 ## How to apply
 
@@ -49,3 +49,14 @@ AWS state on 2026-12-30: **119 + 130–132; 120–129 pending**. Do not describe
 4. Code that reads a new column or table must cope with it missing until every database has the migration (see `hasColumn` / table probes in `src/lib`).
 5. Update `schema.sql` only if the team decides to; today migrations are the source of truth for later tables.
 6. Record it in the cortex: `domains/deployment.md` pending list and `STATUS.md`.
+
+### 134 `instant_job_alerts` (2026-12-30; applied 2026-12-31 to the shared database and AWS, tables empty, email off)
+
+`job_alert_campus_settings` (mode per campus, `activated_at`), `job_alert_events` (one row per campus and opportunity: `baseline` and `armed` snapshot rows written at activation, then `processing`, `done`, `skipped`, `error`; carries the once-per-event email job marker), `job_alert_deliveries` (the permanent per-recipient record that prevents a repeated alert, separate from `notifications` because users delete those rows), `job_alert_user_prefs` (the user's email switch and the owner-confirmed pilot marker, stored as a one-way hash of the login email), `job_alert_email_attempts` (claims and outcomes, `UNIQUE (event_id, user_id)`).
+
+- Additive, idempotent, no backfill, no existing row changed. With the tables empty every campus is Off, so applying the file or deploying the code activates nothing.
+- Needs `tenants` and `users`. Email delivery also needs 133 (`mail_send_slots`); the application checks that before every send.
+- Apply to the target database **before** the code that uses it. The code treats missing tables as "not installed" and keeps today's behaviour (plus the alumni fix).
+- Rollback: leave the tables. Dropping `job_alert_deliveries` removes the only duplicate record.
+- Preview: `SELECT to_regclass('public.job_alert_campus_settings'), to_regclass('public.job_alert_events'), to_regclass('public.job_alert_deliveries'), to_regclass('public.job_alert_user_prefs'), to_regclass('public.job_alert_email_attempts');`
+- Local rehearsal only: `node qa/jobAlerts/apply-migration-isolated.mjs db/migrations/134_instant_job_alerts.sql` (refuses anything but the isolated local database).

@@ -402,3 +402,47 @@ export async function clearExclusionAfterSuccess({ studentId, driveId = null, jo
     console.error('clearExclusionAfterSuccess failed (ignored)', err?.message || err);
   }
 }
+
+/**
+ * Students, out of a candidate list, who must not be alerted about one opportunity because the listing
+ * would already treat it as theirs: a Not interested mark, a saved draft, or an application record under
+ * the listing's own definition (`applicationBlocksHideSql`: not soft-deleted, or soft-deleted and
+ * withdrawn). Fixed number of queries, whatever the number of candidates. Used by Instant Job Alerts.
+ *
+ * @param {{ kind: 'drive' | 'job', opportunityId: string, studentIds: string[] }} params
+ * @returns {Promise<Set<string>>} student ids to leave out
+ */
+export async function loadStudentsWithOpportunityRecordsBulk({ kind, opportunityId, studentIds }) {
+  const out = new Set();
+  const ids = [...new Set((studentIds || []).filter(Boolean).map(String))];
+  if (!ids.length || !opportunityId) return out;
+  const column = kind === 'drive' ? 'drive_id' : 'job_id';
+
+  if (await exclusionsTablePresent()) {
+    const ex = await query(
+      `SELECT student_id FROM student_opportunity_exclusions
+       WHERE ${column} = $1::uuid AND student_id = ANY($2::uuid[])`,
+      [opportunityId, ids],
+    );
+    for (const r of ex.rows) out.add(String(r.student_id));
+    if (await draftsTablePresent()) {
+      const dr = await query(
+        `SELECT student_id FROM student_application_drafts
+         WHERE ${column} = $1::uuid AND student_id = ANY($2::uuid[])`,
+        [opportunityId, ids],
+      );
+      for (const r of dr.rows) out.add(String(r.student_id));
+    }
+  }
+
+  const table = kind === 'drive' ? 'applications' : 'program_applications';
+  const alias = kind === 'drive' ? 'a' : 'pa';
+  const clause = await applicationBlocksHideSql(alias, table);
+  const apps = await query(
+    `SELECT ${alias}.student_id FROM ${table} ${alias}
+     WHERE ${alias}.${column} = $1::uuid AND ${alias}.student_id = ANY($2::uuid[]) ${clause}`,
+    [opportunityId, ids],
+  );
+  for (const r of apps.rows) out.add(String(r.student_id));
+  return out;
+}

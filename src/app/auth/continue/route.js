@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { publicRedirectUrl } from '@/lib/email/appOrigin';
+import { ALERTS_RETURN_PATH, isAlertsReturn } from '@/lib/alertsReturn';
 import { SESSION_COOKIE_NAME } from '@/lib/sessionPolicy';
 import { getRequestIp, writePlatformErrorLog } from '@/lib/platformErrorLog';
 
@@ -38,7 +39,11 @@ export async function GET(request) {
   }
 
   if (token?.role && ROLE_HOME_PATHS[token.role]) {
-    const dest = ROLE_HOME_PATHS[token.role];
+    // Sign-in started from an alerts link: return to Alerts, but only for the exact allowlisted value.
+    // Every other `next` (or none) goes to the role home exactly as before.
+    const dest = isAlertsReturn(new URL(request.url).searchParams)
+      ? ALERTS_RETURN_PATH
+      : ROLE_HOME_PATHS[token.role];
     return NextResponse.redirect(publicRedirectUrl(dest, request.url));
   }
 

@@ -395,6 +395,10 @@ These share the same tenant and partnership model as hiring but do not replace t
 
 ---
 
+### Job alerts (live, email off)
+
+When a college approves a drive, internship or job, eligible students on that campus get an in-app alert linking to Alerts. A Super Admin switches each campus Off, In-app only, or In-app and email (Platform Settings, Job alerts tab). Switching on never alerts earlier approvals. Email is a pilot for at most 3 owner-confirmed recipients, one generic email per person per day, and stays disabled until the owner approves it. Alumni no longer receive the older campus-wide approval broadcast.
+
 ## 12. Related documentation
 
 | Document | Use when |

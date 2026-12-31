@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { safeInternalPath } from '@/lib/safeInternalPath';
 import useSWR from 'swr';
 import { Bell } from 'lucide-react';
 import { getNotificationIconTitle } from '@/lib/appVersion';
@@ -150,18 +151,20 @@ export default function NotificationDropdown() {
                 tabIndex={0}
                 onClick={() => {
                   if (!n.is_read) markOneRead(n.id);
-                  if (n.link) {
+                  const target = safeInternalPath(n.link);
+                  if (target) {
                     setOpen(false);
-                    router.push(n.link);
+                    router.push(target);
                   }
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     if (!n.is_read) markOneRead(n.id);
-                    if (n.link) {
+                    const target = safeInternalPath(n.link);
+                    if (target) {
                       setOpen(false);
-                      router.push(n.link);
+                      router.push(target);
                     }
                   }
                 }}

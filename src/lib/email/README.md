@@ -8,6 +8,7 @@ React Email templates rendered to HTML + text, then delivered by `src/lib/mailer
 | `index.js` | Re-exports the send helpers |
 | `appOrigin.js` | Absolute app origin for links in emails (`NEXT_PUBLIC_APP_URL` / `NEXTAUTH_URL`) |
 | `sendVerification.js` | Registration email verification |
+| `sendJobAlertNotice.js` | Generic "you have new alerts" email for Instant Job Alerts (template `JobAlertNoticeEmail.jsx`). Rendered once per job; sent only with a slot the caller already reserved, to the exact login address, never through SMTP. Not part of the normal send path: see `src/lib/jobAlerts/README.md` |
 | `sendPasswordReset.js` | Forgot password link |
 | `sendStudentWelcome.js` | Welcome + temporary password when a college adds a student |
 | `sendApplicationStatus.js` | Application received / status update |

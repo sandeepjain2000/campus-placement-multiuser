@@ -1,4 +1,5 @@
 import { query } from '@/lib/db';
+import { hasColumn } from '@/lib/migrationReady';
 import { getCollegeOfferRules } from '@/lib/offerPlacementRules';
 import { isAuthoritativeResumeUrl, resolveStudentResumeUrl } from '@/lib/studentResumeUrl';
 import { getStudentCvApplyState } from '@/lib/studentCv';
@@ -139,4 +140,68 @@ export async function markStudentPlacedAfterOfferAccept(studentId) {
      WHERE id = $1::uuid AND COALESCE(LOWER(TRIM(placement_status)), 'unplaced') = 'unplaced'`,
     [studentId],
   );
+}
+
+/**
+ * Placement lock for many students in a fixed number of queries. Same rules as
+ * `getStudentPlacementApplyLock`: alumni are never locked; `placed`, `opted_out` and `higher_studies`
+ * lock; otherwise accepted, non-deleted offers at or above the college maximum
+ * (`college_settings.max_offers_per_student`, default 1, taken from the student's own campus) lock.
+ * Used by Instant Job Alerts recipient selection.
+ *
+ * @param {{ studentId: string, placementStatus?: string | null, tenantId?: string | null, isAlumni?: boolean }[]} students
+ * @param {string | null} [fallbackTenantId] campus used when a profile has no tenant
+ * @returns {Promise<Map<string, boolean>>} student id to locked
+ */
+export async function loadStudentPlacementLocksBulk(students, fallbackTenantId = null) {
+  const locks = new Map();
+  const list = Array.isArray(students) ? students : [];
+  const needOffers = [];
+  for (const s of list) {
+    const id = String(s.studentId);
+    if (s.isAlumni) {
+      locks.set(id, false);
+      continue;
+    }
+    const status = String(s.placementStatus || '').trim().toLowerCase();
+    if (PLACEMENT_STATUS_LOCK.has(status)) {
+      locks.set(id, true);
+      continue;
+    }
+    locks.set(id, false);
+    needOffers.push(s);
+  }
+  if (!needOffers.length) return locks;
+
+  const deletedClause = (await hasColumn('offers', 'is_deleted')) ? 'AND COALESCE(is_deleted, false) = false' : '';
+  const accepted = await query(
+    `SELECT student_id, COUNT(*)::int AS n FROM offers
+     WHERE student_id = ANY($1::uuid[]) AND LOWER(TRIM(status)) = 'accepted' ${deletedClause}
+     GROUP BY student_id`,
+    [needOffers.map((s) => String(s.studentId))],
+  );
+  const acceptedBy = new Map(accepted.rows.map((r) => [String(r.student_id), r.n]));
+
+  const tenantIds = [...new Set(needOffers.map((s) => s.tenantId || fallbackTenantId).filter(Boolean).map(String))];
+  const maxByTenant = new Map();
+  if (tenantIds.length) {
+    const rules = await query(
+      `SELECT tenant_id, max_offers_per_student FROM college_settings WHERE tenant_id = ANY($1::uuid[])`,
+      [tenantIds],
+    );
+    for (const r of rules.rows) {
+      maxByTenant.set(String(r.tenant_id), Math.max(1, Number(r.max_offers_per_student ?? 1)));
+    }
+  }
+
+  for (const s of needOffers) {
+    const tenant = s.tenantId || fallbackTenantId;
+    // Same default as getCollegeOfferRules: no tenant or no settings row means a maximum of 1.
+    const maxOffers = tenant ? (maxByTenant.get(String(tenant)) ?? 1) : 1;
+    const count = acceptedBy.get(String(s.studentId)) ?? 0;
+    if (Number.isFinite(maxOffers) && maxOffers > 0 && count >= maxOffers) {
+      locks.set(String(s.studentId), true);
+    }
+  }
+  return locks;
 }

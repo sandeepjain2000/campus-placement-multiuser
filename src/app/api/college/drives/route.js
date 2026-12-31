@@ -13,7 +13,10 @@ import {
 } from '@/lib/calendarClashDetection';
 
 export const dynamic = 'force-dynamic';
+// Explicit function duration. The post-response job-alert email work is sized against this (src/lib/jobAlerts/limits.js).
+export const maxDuration = 120;
 import { withApiHandlers } from '@/lib/platformErrorRoute';
+import { handleApproval } from '@/lib/jobAlerts/process';
 export const revalidate = 0;
 
 function getTenantId(session) {
@@ -240,7 +243,7 @@ async function __platform_PATCH(request) {
        WHERE id = $3::uuid
          AND tenant_id = $4::uuid
          AND status = 'requested'
-       RETURNING id, status, title, drive_date, drive_type, tenant_id, employer_id`,
+       RETURNING id, status, title, drive_date, drive_type, tenant_id, employer_id, approved_at`,
       [nextStatus, session.user.id, driveId, tenantId],
     );
 
@@ -287,6 +290,21 @@ async function __platform_PATCH(request) {
         driveType: row.drive_type,
         driveId: row.id,
       }).catch((err) => console.error('[mail] placement drive approved', err));
+
+      // Instant Job Alerts: targeted student alerts for a campus that has been activated. Never changes the
+      // approval response: errors are logged and swallowed here, and the module itself does nothing when the
+      // campus is Off, the feature is not installed, or the setting cannot be read.
+      try {
+        await handleApproval({
+          tenantId: row.tenant_id,
+          kind: 'drive',
+          opportunityId: row.id,
+          approvedAt: row.approved_at,
+          title: row.title,
+        });
+      } catch (alertError) {
+        console.error('[job-alerts] drive approval alert handling failed', alertError);
+      }
     }
 
     return NextResponse.json({ success: true, drive: { id: row.id, status: row.status } });

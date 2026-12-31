@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useToast } from '@/components/ToastProvider';
 import { getDashboardPath, cn } from '@/lib/utils';
+import { ALERTS_RETURN_PATH, ALERTS_RETURN_QUERY, isAlertsReturn } from '@/lib/alertsReturn';
 import { DEMO_LOGINS, DEMO_SEED_PASSWORD, isDemoLoginsEnabled, SEEDED_EMPLOYER_CREDENTIALS } from '@/lib/demoLogins';
 import { ArrowRight, ChevronDown, ChevronUp, KeyRound, GraduationCap, Building2, School, ShieldCheck, Users, Eye, EyeOff, MessageCircleQuestion, BookOpen, ClipboardList } from 'lucide-react';
 import LoginCaptchaField from '@/components/auth/LoginCaptchaField';
@@ -304,7 +305,9 @@ function LoginPageInner() {
     if (forceLogin && status === 'authenticated' && !signingOut.current) {
       signingOut.current = true;
       console.log('LoginPage: force login requested and user is authenticated. Performing full redirecting signout...');
-      void signOut({ callbackUrl: '/login' });
+      // A valid Alerts return value survives the forced sign-out; anything else is dropped as before.
+      const keepAlertsReturn = isAlertsReturn(new URLSearchParams(window.location.search));
+      void signOut({ callbackUrl: keepAlertsReturn ? `/login?${ALERTS_RETURN_QUERY}` : '/login' });
     }
   }, [forceLogin, status]);
 
@@ -337,7 +340,11 @@ function LoginPageInner() {
     }
 
     if (marker === '1') {
-      router.replace(getDashboardPath(session.user.role));
+      router.replace(
+        isAlertsReturn(new URLSearchParams(window.location.search))
+          ? ALERTS_RETURN_PATH
+          : getDashboardPath(session.user.role),
+      );
     }
   }, [status, session, router, forceLogin]);
 
@@ -414,7 +421,11 @@ function LoginPageInner() {
 
         // /auth/continue reads the session cookie server-side — no need to wait for SessionProvider.
         if (typeof window !== 'undefined') {
-          window.location.replace(`${window.location.origin}/auth/continue`);
+          // Carry the Alerts return value to the continue route only when it is exactly the allowlisted one.
+          const continuePath = isAlertsReturn(new URLSearchParams(window.location.search))
+            ? `/auth/continue?${ALERTS_RETURN_QUERY}`
+            : '/auth/continue';
+          window.location.replace(`${window.location.origin}${continuePath}`);
         } else {
           router.replace('/auth/continue');
         }

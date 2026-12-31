@@ -84,6 +84,8 @@ Owner asked whether the server still had only the live app folder and the latest
 - Left in place: `~/ph-db` dumps, Placement Hub and InternSafar `.env` backups, `~/db-backups`, and old `~/push-*` script folders (they are not app copies).
 - Disk 57% used (13 GB free). Both PM2 PIDs unchanged. `https://app.placementhub.online/login` 200.
 
+## Instant Job Alerts AWS release (2026-12-31) - executed
+Live tree matched GitHub `5c35e8b` (1593 of 1593 files) before the push. Overlay of 27 modified and 49 new `src` and `db` files (sha256 `861d08c9...09d5d`), scripts in workspace `aws deploy/push-2026-12-31-job-alerts/` and `~/push-2026-12-31-ja/`. Migration 134 applied to the AWS database before the swap (5 empty tables). No env, cron or package change. Checks after the swap: public pages 200, `/dashboard/alerts` redirects to `/login?next=`, new APIs 401, crontab and InternSafar pid unchanged, no new errors. Rollback: `bash ~/push-2026-12-31-ja/rollback.sh 20261231-1035` (database tables stay). Older rollback `20261230-1206` removed with owner approval; disk 60% after. A second PM2 app `cms4ph` (port 3002) now shares the server.
 ## Manage Colleges pagination AWS release (2026-12-30) — executed
 
 Log: `../work/2026-12-30-colleges-pagination/README.md`. Released at the owner's direct request.

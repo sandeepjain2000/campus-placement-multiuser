@@ -78,6 +78,8 @@ function toZeptoRecipients(to) {
  *   replyTo?: string,
  *   from?: { address: string, name?: string },
  *   platform?: object,
+ *   signal?: AbortSignal,
+ *   timeoutMs?: number,
  * }} opts
  * @returns {Promise<{ messageId: string | null, response: string, requestId: string | null, data: unknown }>}
  */
@@ -128,7 +130,9 @@ export async function sendViaZeptoMail(opts) {
         'Content-Type': 'application/json',
         Authorization: authorizationHeader(apiKey),
       },
-      timeout: 30_000,
+      timeout: Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : 30_000,
+      // Optional caller-supplied cancellation: aborting really cancels the HTTP request.
+      ...(opts.signal ? { signal: opts.signal } : {}),
       validateStatus: () => true,
     });
 

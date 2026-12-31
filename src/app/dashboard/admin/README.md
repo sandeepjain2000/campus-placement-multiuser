@@ -23,7 +23,7 @@ Role `super_admin`. Operates the whole platform: onboarding, directory, support,
 | | Email logs | `email-logs/` | `/api/admin/email-logs` (`mail_delivery_logs`), `/api/admin/email-logs/queue` (`mail_queue`) |
 | | Audit reports | `audit-reports/` | `AuditReportsPage` → `/api/audit/*` |
 | | Menu highlighting | `menu-highlight/` | `/api/admin/menu-highlight` (+ `/entities`), migration 118 |
-| | Settings | `settings/` | `/api/admin/settings` (platform settings, CV Review, Skill Dictionary and Certification catalogue tabs), `/api/auth/change-password` |
+| | Settings | `settings/` | `/api/admin/settings` (platform settings, CV Review, Skill Dictionary and Certification catalogue tabs), `/api/admin/job-alerts` (Job alerts tab: campus modes, the platform email switch and emergency stop, pilot recipients, opportunities left out), `/api/auth/change-password` |
 
 Related admin APIs without their own page: `/api/admin/impersonate` (+ `/stop`) for proxy login (writes an audit log entry), `/api/admin/resume-review/usage` (CV review usage, shown inside Settings by `components/admin/ResumeReviewSettingsTab.jsx`; Skill Dictionary tab is `SkillDictionarySettingsTab.jsx`; Certification catalogue tab is `CertificationCatalogueSettingsTab.jsx`, API `/api/admin/settings/certification-catalogue`).
 

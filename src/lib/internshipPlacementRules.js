@@ -134,3 +134,32 @@ export function mapProgramOpportunityRow(r) {
       : {}),
   };
 }
+
+/**
+ * Internship selection lock for many students in one query. Same rule as
+ * `getStudentInternshipSelectionLock`: a non-deleted `selected` application on a non-deleted internship
+ * posting, oldest selection first. Used by Instant Job Alerts recipient selection.
+ *
+ * @param {string[]} studentIds
+ * @returns {Promise<Map<string, string>>} student id to the job id of the selected internship
+ */
+export async function loadStudentInternshipSelectionLocksBulk(studentIds) {
+  const locks = new Map();
+  const ids = [...new Set((studentIds || []).filter(Boolean).map(String))];
+  if (!ids.length) return locks;
+  const paNotDeleted = await programApplicationNotDeletedSql('pa');
+  const jpNotDeleted = await jobPostingNotDeletedSql('jp');
+  const res = await query(
+    `SELECT DISTINCT ON (pa.student_id) pa.student_id, pa.job_id
+     FROM program_applications pa
+     JOIN job_postings jp ON jp.id = pa.job_id AND jp.job_type = 'internship'
+     WHERE pa.student_id = ANY($1::uuid[])
+       AND LOWER(TRIM(pa.status)) = 'selected'
+       ${paNotDeleted}
+       ${jpNotDeleted}
+     ORDER BY pa.student_id, pa.updated_at ASC NULLS LAST, pa.applied_at ASC NULLS LAST`,
+    [ids],
+  );
+  for (const r of res.rows) locks.set(String(r.student_id), String(r.job_id));
+  return locks;
+}

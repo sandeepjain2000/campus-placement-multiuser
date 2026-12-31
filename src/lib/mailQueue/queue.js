@@ -79,26 +79,69 @@ export async function getCapacity() {
   return { limit, sentToday: c.sent, used: c.used, resetsAt: c.resetsAt };
 }
 
+class CapacityDenied extends Error {
+  constructor(reason) {
+    super(String(reason));
+    this.denied = String(reason);
+  }
+}
+
+function wholeMs(value, name) {
+  if (!Number.isInteger(value) || value < 1 || value > 600_000) throw new Error(`${name} must be a whole number of milliseconds`);
+  return value;
+}
+
 /**
  * Reserve one slot for an immediate send. Due queued emails of the same or higher priority keep
  * their share, so a new email cannot overtake them.
+ *
+ * Optional behaviour (used only by the job-alert email context; every other caller passes nothing):
+ *   ceiling     lower total-usage limit for THIS context only. Other contexts keep the daily limit.
+ *   state       'held' (default, expires after the lease) or 'counted' (counts for the whole day).
+ *   timeoutsMs  { lock, statement } applied with SET LOCAL before the lock is taken.
+ *   guard       async (client, usage) => ({ ok: true } | { ok: false, reason }), run inside the lock.
+ *   onGranted   async (client, slotId, usage) => (null | { deny: reason } | extra fields), run in the same
+ *               transaction as the slot insert. A deny rolls the whole reservation back.
+ * Everything inside the callbacks must use the transaction client (single-connection pools).
  */
-export async function reserveSlot(context) {
+export async function reserveSlot(context, opts = {}) {
+  const { ceiling = null, state = 'held', guard = null, onGranted = null, timeoutsMs = null } = opts;
   const limit = getSmtpDailySendLimit();
   const { priority } = mailPolicy(context);
-  return transaction(async (client) => {
-    await client.query(LOCK_SQL);
-    const c = await usedToday(client);
-    const ahead = !isMailQueueWorkerEnabled() ? 0 : (await client.query(
-      `SELECT COUNT(*)::int AS n FROM mail_queue q WHERE ${DUE_SQL} AND q.priority <= $3`,
-      [mailQueueScope(), true, priority])).rows[0].n;
-    const allowed = c.used + ahead < allowanceFor(limit);
-    const base = { limit, sentToday: c.used, resetsAt: c.resetsAt, ahead };
-    if (!allowed) return { ...base, granted: false, slotId: null };
-    if (limit == null) return { ...base, granted: true, slotId: null };
-    const slotId = (await client.query(`INSERT INTO mail_send_slots DEFAULT VALUES RETURNING id`)).rows[0].id;
-    return { ...base, granted: true, slotId };
-  });
+  try {
+    return await transaction(async (client) => {
+      if (timeoutsMs) {
+        await client.query(`SET LOCAL lock_timeout = ${wholeMs(timeoutsMs.lock, 'lock timeout')}`);
+        await client.query(`SET LOCAL statement_timeout = ${wholeMs(timeoutsMs.statement, 'statement timeout')}`);
+      }
+      await client.query(LOCK_SQL);
+      const c = await usedToday(client);
+      const ahead = !isMailQueueWorkerEnabled() ? 0 : (await client.query(
+        `SELECT COUNT(*)::int AS n FROM mail_queue q WHERE ${DUE_SQL} AND q.priority <= $3`,
+        [mailQueueScope(), true, priority])).rows[0].n;
+      const cap = ceiling == null ? allowanceFor(limit) : Math.min(allowanceFor(limit), ceiling);
+      const allowed = c.used + ahead < cap;
+      const base = { limit, sentToday: c.used, resetsAt: c.resetsAt, ahead };
+      if (!allowed) return { ...base, granted: false, slotId: null, denied: 'capacity' };
+      if (guard) {
+        const g = await guard(client, c);
+        if (!g?.ok) return { ...base, granted: false, slotId: null, denied: g?.reason || 'guard' };
+      }
+      if (limit == null && ceiling == null) return { ...base, granted: true, slotId: null };
+      const slotId = state === 'counted'
+        ? (await client.query(`INSERT INTO mail_send_slots (state) VALUES ('counted') RETURNING id`)).rows[0].id
+        : (await client.query(`INSERT INTO mail_send_slots DEFAULT VALUES RETURNING id`)).rows[0].id;
+      let extra = null;
+      if (onGranted) {
+        extra = await onGranted(client, slotId, c);
+        if (extra?.deny) throw new CapacityDenied(extra.deny);
+      }
+      return { ...base, granted: true, slotId, ...(extra || {}) };
+    });
+  } catch (e) {
+    if (e instanceof CapacityDenied) return { granted: false, slotId: null, denied: e.denied, limit };
+    throw e;
+  }
 }
 
 /** Free a reservation, or keep it counted for today when no 'sent' log row records the email. */

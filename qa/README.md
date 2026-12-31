@@ -67,3 +67,16 @@ Voice setup: `pip install -r qa/data/requirements/requirements-voice.txt`. Full 
 - **Passwords** are read from `.env.local` at run time; never write them into a workbook, JSON result or doc.
 - **Sign-in helper:** `answerLoginCaptcha.js` `loginThroughUi` waits for the login page to finish the `?email=` replace and for the captcha question before filling the form. Do not open `/login` and then immediately open `/login?email=` in the same page.
 - Runners use the shared Supabase database, so anything they create is visible on Vercel. Clean up with the purge scripts only when the owner agrees.
+
+## Instant Job Alerts scripts (`qa/jobAlerts/`, 2026-12-30)
+
+Local only, isolated database only. They refuse to run against anything but `localhost` / `ph_isolated_test` (`PH_ISOLATED_TEST_DATABASE_URL`) and never read env files.
+
+| Script | Use |
+|---|---|
+| `setup-isolated-db.mjs` | Rebuilds the full-schema template database `ph_isolated_ja_template` from `db/schema.sql` and every migration (134 included). Each job-alert test suite clones its own throwaway database from it, so the older suites that drop and rebuild `ph_isolated_test` cannot collide with it |
+| `check-isolated-schema.mjs` | Read-only check that the template has the schema pieces job alerts depend on |
+| `apply-migration-isolated.mjs <file>` | Applies one migration twice to the isolated database to prove it is re-runnable |
+| `describe-tables.mjs <table...>` | Read-only: required columns and checks of tables in the template |
+
+`npm run` and `npx` fail in this folder because of the `&` in its name: call the tools through `node` (for example `node node_modules/jest/bin/jest.js`). Details and the exact test commands: `docs/project-cortex/domains/job-alerts.md`.

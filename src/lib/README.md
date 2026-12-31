@@ -17,6 +17,7 @@ Tests: `__tests__/` (about 100 Jest suites) plus `__tests__` inside feature subf
 | `mailQueue/` | Priority-based retry queue for emails blocked by the daily limit (2026-12-30) | [`mailQueue/README.md`](mailQueue/README.md) |
 | `certificationCatalogue/` | Certification catalogue for My Profile Certifications | [`certificationCatalogue/README.md`](certificationCatalogue/README.md) |
 | `email/` | React Email templates and the send helpers | [`email/README.md`](email/README.md) |
+| `jobAlerts/` | Instant Job Alerts (migration 134, off by default): approval entry point, activation and cutover rule, recipient selection, atomic email claim inside the mail capacity reservation, pilot-only email, Super Admin control | [`jobAlerts/README.md`](jobAlerts/README.md) |
 | `academicTaxonomy/` | Degree / discipline / program taxonomy (migration 096), seed data, tenant settings | [`academicTaxonomy/README.md`](academicTaxonomy/README.md) |
 | `userDataExport/` | `buildPayload.js`, `toCsv.js` for "My Data Export" (`/api/user/data-export`). Includes CVs, documents and CV reviews for students, with 7-day download links (PH-DATA-02, fixed locally) | — |
 | `domain/offers/` | `service.js`: offer domain operations | — |

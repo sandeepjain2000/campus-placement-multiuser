@@ -41,8 +41,15 @@ const CertificationCatalogueSettingsTab = dynamic(() => import('@/components/adm
   ),
 });
 
+/** Job alerts: campus modes, the platform email switch, pilot recipients. Own data and own controls. */
+const JobAlertsSettingsTab = dynamic(() => import('@/components/admin/JobAlertsSettingsTab'), {
+  ssr: false,
+  loading: () => (
+    <Card aria-busy="true"><CardHeader><CardTitle>Job alerts</CardTitle><CardDescription>Loading…</CardDescription></CardHeader></Card>
+  ),
+});
 /** Tabs with their own data and Save; the page's Save/Export buttons never write them. */
-const SELF_CONTAINED_TABS = new Set(['cv-review', 'skill-dictionary', 'certification-catalogue']);
+const SELF_CONTAINED_TABS = new Set(['cv-review', 'skill-dictionary', 'certification-catalogue', 'job-alerts']);
 
 const FALLBACK_TIMEZONES = [
   'UTC',
@@ -308,6 +315,7 @@ export default function AdminSettingsPage() {
           <TabsTrigger value="cv-review">CV review</TabsTrigger>
           <TabsTrigger value="skill-dictionary">Skill dictionary</TabsTrigger>
           <TabsTrigger value="certification-catalogue">Certification catalogue</TabsTrigger>
+          <TabsTrigger value="job-alerts">Job alerts</TabsTrigger>
         </TabsList>
         <TabsContent value="general">
           <Card><CardHeader><CardTitle>General</CardTitle><CardDescription>Public identity, support channels, and dashboard options.</CardDescription></CardHeader>
@@ -370,6 +378,9 @@ export default function AdminSettingsPage() {
         </TabsContent>
         <TabsContent value="certification-catalogue">
           <CertificationCatalogueSettingsTab />
+        </TabsContent>
+        <TabsContent value="job-alerts">
+          <JobAlertsSettingsTab />
         </TabsContent>
       </Tabs>
     </div>

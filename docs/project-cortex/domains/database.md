@@ -11,7 +11,7 @@ PostgreSQL schema, migrations, seeds, and which database has which migration.
 | `src/lib/db.js` | `pg` pool: `query`, `getClient`, `transaction`. Pool max 1 on serverless, 20 otherwise |
 | `src/lib/pgSsl.js` | SSL options |
 | `db/schema.sql` | Base schema. Not complete |
-| `db/migrations/` | Numbered changes `002`–`133` |
+| `db/migrations/` | Numbered changes `002`–`134` (134 applied 2026-12-31 to the shared database and AWS) |
 | `scripts/db_exec_sql_file.js` | Applies one SQL file in one transaction |
 | `docs/help/developer/database-schema.md` | Generated full schema (`npm run db:generate-docs`) |
 
@@ -58,6 +58,7 @@ erDiagram
 | Platform | `platform_settings` (JSON namespaces, including `skillDictionary` and `certificationCatalogue`), `menu_highlight_config` (118), `system_email_templates` (+ versions, 116), `notifications`, `documentation_help_chunks`, `feature_ideas`, `user_data_exports`, `login_support_messages`, `marketplace_*` (108) |
 | Logs | `platform_error_logs`, `mail_delivery_logs`, audit log tables |
 | Bulk college registration | `college_registration_batches`, `college_registration_records` (130, 131), `college_registration_mail_holds` (132). `registration_status`: pending, processing, initiated, failed, already_registered, excluded, linked. `linked_record_id` points at earlier outstanding work. `email_status`: not_sent, sending, sent, skipped, failed, unknown. Holds reserve one daily email slot (`held`, `consumed`, `released`). Links to `users` and `tenants` are ON DELETE SET NULL |
+| Instant Job Alerts (134, **applied 2026-12-31** to the shared DB and AWS, tables empty) | `job_alert_campus_settings`, `job_alert_events`, `job_alert_deliveries`, `job_alert_user_prefs`, `job_alert_email_attempts`. Applied only to isolated test databases. Existing rows need no fill: a missing campus row means Off. See `job-alerts.md`. |
 | Email retry queue | `mail_queue`, `mail_queue_logs`, `mail_send_slots` (133). `payload` is encrypted and cleared at a final state. |
 
 ## Migration eras

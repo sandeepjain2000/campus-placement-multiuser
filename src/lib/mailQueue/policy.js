@@ -28,6 +28,18 @@ const BY_CONTEXT = {
   college_bulk_student_notify: PRIORITY.LOW,
   college_student_bulk_import: PRIORITY.LOW,
   user_data_export: PRIORITY.LOW,
+  job_alert_notice: PRIORITY.LOW,
+};
+
+/**
+ * Contexts with stricter send rules than ordinary mail. Everything else keeps today's behaviour.
+ * noSmtpFallback        never fall back to SMTP after a provider failure
+ * requireZepto          send only through the ZeptoMail API; skip when it is not configured
+ * keepSlotOnUncertain   an uncertain outcome keeps its capacity slot counted instead of releasing it
+ * exactRecipientOnly    skip when any redirect, override or guard would change the recipient
+ */
+const STRICT_CONTEXTS = {
+  job_alert_notice: { noSmtpFallback: true, requireZepto: true, keepSlotOnUncertain: true, exactRecipientOnly: true },
 };
 
 /**
@@ -42,6 +54,7 @@ const NOT_QUEUED = new Set([
   'guest_confirmation',
   'sponsorship_donation_receipt',
   'sponsorship_donation_receipt_auto',
+  'job_alert_notice',
 ]);
 
 /** One live email per account for these. A newer link replaces an older waiting one. */
@@ -69,6 +82,10 @@ export function mailPolicy(context) {
     perAccount: PER_ACCOUNT.has(c),
     replaceable: REPLACEABLE.has(c),
     ttlHours: TTL_HOURS[priority],
+    noSmtpFallback: Boolean(STRICT_CONTEXTS[c]?.noSmtpFallback),
+    requireZepto: Boolean(STRICT_CONTEXTS[c]?.requireZepto),
+    keepSlotOnUncertain: Boolean(STRICT_CONTEXTS[c]?.keepSlotOnUncertain),
+    exactRecipientOnly: Boolean(STRICT_CONTEXTS[c]?.exactRecipientOnly),
   };
 }
 

@@ -100,6 +100,7 @@ Local writes hit the same database Vercel uses. AWS is separate.
 | CV review | `domains/resume-strength-review.md` | `src/lib/resumeReview/` |
 | Suggest Skills and Skill Dictionary | `domains/skill-suggest.md` | `src/lib/skillSuggest/`, `skillDictionary/` |
 | Certifications Entry | `domains/student.md`, `work/2026-12-23-certifications-entry/` | `src/lib/studentCertifications.js`, `src/lib/certificationCatalogue/` |
+| Instant Job Alerts (live, 134 applied, email off) | `domains/job-alerts.md` | `src/lib/jobAlerts/`, `src/app/api/admin/job-alerts/`, `src/app/api/student/alert-preferences/`, `db/migrations/134_instant_job_alerts.sql` |
 | Job Search Preferences | `domains/student.md`, `domains/college.md`, `domains/employer.md` | `src/lib/studentJobPreferences.js`, `src/lib/jobPreferenceVocabulary.js`, `src/app/dashboard/student/profile/page.js` |
 | Not interested | `domains/student.md` | `src/lib/studentOpportunityExclusions.js`, `/api/student/opportunity-exclusions` |
 | Skill Insights | `domains/student.md`, `domains/college.md` | `src/lib/skillInsights/`, `src/components/skillInsights/`, `/api/student/skill-insights`, `/api/college/reports/skills` |
@@ -154,6 +155,7 @@ PH-FN-06 to PH-FN-10 reached Vercel production on 2026-12-23 and GitHub `main` i
 13. **Local secret stores (2026-12-22).** Never open `data/cursor_prompts.sqlite` or anything under `nvidia_keys/` except its README, and never open env-page screenshots to copy values.
 14. **No secret values in Cortex (2026-12-23).** Env **names** only. No passwords, keys, tokens, database URLs, server addresses, or SSH paths. Personal inboxes are named only where a safety rule needs them.
 15. **No silently capped lists (2026-12-30).** A list API or screen must not cut rows off with a `LIMIT` the user cannot page past. Return and show the real total, and search, filter, sort and export across every row. Standard: `domains/ui-ux.md` → "Lists and data tables".
+16. **Job alert email is off (2026-12-31).** Migration 134 and the code are live. Do not turn on the platform switch, set a campus to In-app and email, or send any job-alert email until the owner approves D12 and the gates in `domains/job-alerts.md` are closed. Pilot recipients are at most 3 owner-confirmed genuine aliases, never the 20 core accounts or a bounce address.
 
 ---
 
