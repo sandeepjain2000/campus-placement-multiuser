@@ -2,6 +2,10 @@
 
 Changes to this folder, not to the product.
 
+## 2026-12-31
+- Recorded AWS AI setup: `DEEPSEEK_API_KEY` added (Help Chat and AI search on), CV review Super Admin switch written off on the server, Suggest Skills left off (notice not approved). Updated `STATUS.md`.
+- Recorded the AWS full catch-up release `20261230-full-catchup` (GitHub `fff6e0b`), migrations 120-122 and 125-129 (2026-12-30) and post-deploy 123 plus 124 (2026-12-31). AWS schema now matches the shared database. Updated `STATUS.md`.
+
 ## 2026-12-30
 - Last review of the remaining AWS catch-up (read-only, nothing pushed): added section 11 to `work/2026-12-30-aws-full-catchup/Implementation Plan.md` (the contact change must be committed before packaging, Manage Employers paging and error logs layout added to the release, disk space blocks Phase 3, package and old migration file findings) and test results to the test ledger.
 - Bulk College Registration: the Contact Person / TPO column is no longer validated (owner request). Any text is accepted, a blank cell uses the college name, and the column itself is optional. Deployed to Vercel (`campus-placement-6iv3q7lah`) and AWS (`20261230-contact-name`); not committed or pushed to GitHub. AWS holds no bulk records, so no data fix was needed. The shared Vercel/local database holds 11 saved records the old rule marked invalid (see `work/2026-12-30-aws-full-catchup/` notes); left as they are. Updated `STATUS.md`, `DECISIONS.md`, `domains/superadmin.md`, `src/lib/bulkCollegeRegistration/README.md`.
